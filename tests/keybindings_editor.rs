@@ -1,13 +1,13 @@
 //! The keybindings editor records a chord and applies it to the registry.
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::commands::{
     Command, CommandId, CommandRegistry, KeybindingChange, KeybindingsEditorState, KeybindingsLabels,
     show_keybindings_editor,
 };
 use crisol::egui::{self, Key, Modifiers};
 use crisol::theme;
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 struct State {
     editor: KeybindingsEditorState,
