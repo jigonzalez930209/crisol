@@ -1,7 +1,9 @@
 # Rename: `egui-workbench` → `crisol`
 
-> **Estado:** instrucciones aprobadas, pendientes de ejecutar.
-> **Regla:** este documento no se ejecuta a medias. El repo viejo no se archiva hasta que el nuevo compila, pasa la suite y está publicado en GitHub.
+> **Estado:** ejecutado el 2026-11-27. La importación creó 674 commits; los archivos
+> fuente van uno por commit y los assets se agruparon por carpeta (3.641 SVG en 3 grupos).
+> **Regla:** el repo viejo no se archiva hasta que el nuevo compila, pasa la suite y está
+> publicado en GitHub.
 
 ## 1. Decisión
 
@@ -197,7 +199,9 @@ Añadir una migración de una sola vez: si existe el directorio viejo y no el nu
 
 ## 6. Política de commits
 
-**Un commit = un archivo.** Sin excepciones durante el rename.
+**Un commit = un archivo**, con una excepción aprobada: los assets (SVG, PNG, fuentes,
+binarios) se agrupan por carpeta. En la ejecución real fueron 662 archivos fuente, uno por
+commit, más 12 grupos de assets; 3.641 SVG quedaron en 3 commits de iconos.
 
 - Nunca `git add -A`, `git add .` ni `git commit -a`.
 - Antes de cada commit: `git diff --cached --name-only` debe mostrar exactamente una ruta.
@@ -454,10 +458,12 @@ a new line at 0.1.3 with an egui-free core.
 
 ## 8. Script de importación
 
-> **Advertencia:** es una referencia, no un botón. Revisar el diff de cada archivo antes de commitear. El script no debe ejecutarse sobre un repo con cambios sin commitear.
+> **Advertencia:** es la base para archivos fuente. La ejecución real agrupó los assets por
+> carpeta; revisar el diff de cada archivo antes de commitear. El script no debe ejecutarse
+> sobre un repo con cambios sin commitear.
 
 <details>
-<summary>Script de importación, un archivo por commit</summary>
+<summary>Script base de importación, un archivo por commit</summary>
 
 ```bash
 #!/usr/bin/env bash
@@ -635,7 +641,7 @@ Reglas:
 ## 11. Verificación final
 
 - [ ] `git status` limpio en el repo nuevo.
-- [ ] `git log --oneline` muestra un archivo por commit (revisar una muestra).
+- [ ] `git log --oneline` muestra un archivo por commit, con los assets agrupados por carpeta.
 - [ ] `git grep` de nombres viejos solo en archivos históricos.
 - [ ] `cargo metadata` lista solo paquetes `crisol*`.
 - [ ] `cargo xtask check` verde.
@@ -666,7 +672,7 @@ Reglas:
 
 1. `$HOME/github/crisol` existe, compila y pasa `cargo xtask check`.
 2. El repo público `jigonzalez930209/crisol` está creado y con `main` subido.
-3. La historia del repo nuevo es un archivo por commit.
+3. La historia del repo nuevo es un archivo por commit, con los assets agrupados por carpeta.
 4. El repo viejo está archivado, con aviso y enlace al nuevo.
 5. No hay referencias a `egui-workbench` fuera de los archivos históricos permitidos.
 6. La publicación sigue desactivada y documentada.
