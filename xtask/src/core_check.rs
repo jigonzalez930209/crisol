@@ -8,9 +8,10 @@ use std::path::Path;
 
 use crate::util;
 
-const FEATURES: [&str; 11] = [
+const FEATURES: [&str; 17] = [
     "serde",
     "storage",
+    "state",
     "data",
     "csv",
     "workbook",
@@ -20,6 +21,11 @@ const FEATURES: [&str; 11] = [
     "ring",
     "channel",
     "conformance",
+    "spec",
+    "protocol",
+    "extensions",
+    "agent",
+    "schema",
 ];
 
 /// Dependencies that may appear directly with the default features (CORE-DEP-02).
@@ -135,7 +141,7 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
                 "wasm32-unknown-unknown",
                 "--no-default-features",
                 "--features",
-                "serde,storage,data,csv,workbook,arrow,parquet,ring,channel,conformance",
+                "serde,storage,state,data,csv,workbook,arrow,parquet,ring,channel,conformance,spec,protocol,extensions,agent,schema",
             ],
             &[],
         )?;
@@ -297,6 +303,9 @@ fn threads_guard(root: &Path) -> Result<(), Box<dyn Error>> {
     for file in util::files_with_extension(&root.join("crates/crisol-core/src"), "rs")? {
         let text = fs::read_to_string(&file)?;
         let relative = util::relative(root, &file);
+        if relative.ends_with("/tests.rs") || relative.contains("/tests/") {
+            continue;
+        }
         for (index, line) in text.lines().enumerate() {
             let forbidden = ["std::fs", "std::time::Instant", "std::thread"];
             if !forbidden.iter().any(|needle| line.contains(needle)) {
@@ -338,6 +347,9 @@ fn api_guard(root: &Path) -> Result<(), Box<dyn Error>> {
     for file in util::files_with_extension(&root.join("crates/crisol-core/src"), "rs")? {
         let text = fs::read_to_string(&file)?;
         let relative = util::relative(root, &file);
+        if relative.ends_with("/tests.rs") || relative.contains("/tests/") {
+            continue;
+        }
         for (index, line) in text.lines().enumerate() {
             let number = index + 1;
             let trimmed = line.trim_start();

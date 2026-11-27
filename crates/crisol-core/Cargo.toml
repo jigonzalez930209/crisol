@@ -18,7 +18,7 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-default = ["serde", "data", "storage", "state", "threads"]
+default = ["serde", "data", "spec", "protocol", "extensions", "agent", "storage", "state", "jobs", "threads"]
 
 # Native threads, the monotonic system clock, and file I/O.
 threads = []
@@ -28,6 +28,18 @@ serde = ["dep:serde", "dep:serde_json"]
 storage = ["serde"]
 # Documents, history, layout, workspace, and recovery.
 state = ["serde", "storage"]
+# The versioned host spec and its patches.
+spec = ["serde"]
+# JSON Schema generation for the spec.
+schema = ["dep:schemars", "spec"]
+# The length-prefixed protocol and its data buffers.
+protocol = ["serde", "spec", "data"]
+# Background jobs, cancellation, progress, and the event queue.
+jobs = []
+# Extension manifests, ranges, and capabilities.
+extensions = ["serde"]
+# Agent permissions and the accessibility tree.
+agent = ["serde", "spec"]
 # The typed, lazy data model.
 data = []
 # Delimited text connector.
@@ -56,6 +68,7 @@ arrow = { version = "60", optional = true, default-features = false, features = 
 parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }
 bytes = { version = "1", optional = true }
 rusqlite = { version = "0.32", optional = true, features = ["bundled"] }
+schemars = { version = "0.8", optional = true }
 
 [dev-dependencies]
 rayon = "1"

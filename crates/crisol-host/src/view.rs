@@ -371,6 +371,7 @@ fn render_widget(host: &mut Host, ui: &mut Ui, widget: &WidgetSpec, events: &mut
                 ui.label(RichText::new(format!("custom widget `{widget}` is not registered")).weak());
             }
         }
+        _ => {}
     }
 }
 

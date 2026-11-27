@@ -12,6 +12,7 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 crisol = { path = "..", default-features = false, features = ["csv", "workbook"] }
 crisol-host = { path = "../crates/crisol-host" }
+crisol-core = { path = "../crates/crisol-core", features = ["serde", "data", "state", "storage"] }
 
 [[bin]]
 name = "csv"
@@ -23,6 +24,27 @@ bench = false
 [[bin]]
 name = "workbook"
 path = "fuzz_targets/workbook.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "query"
+path = "fuzz_targets/query.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "persist"
+path = "fuzz_targets/persist.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "keybindings"
+path = "fuzz_targets/keybindings.rs"
 test = false
 doc = false
 bench = false

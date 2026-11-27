@@ -44,10 +44,9 @@ on the machine that ran the migration.
 
 ## Next step
 
-Phase 2 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md): move commands, `Key`/`Modifiers`,
-`KeyChord`/`KeySequence`, `when`, the registry, and the key sequence state into
-`crisol-core`, and add the egui adapter in `crisol`. Then phase 3 (application state)
-and phase 4 (spec/protocol/extensions/agent).
+Phase 5 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md): jobs, events, fuzzing, coverage, and
+the API freeze. Phases 1–4 are extracted: data/theme/storage, commands/keys,
+application state, and spec/protocol/extensions/agent.
 
 The phase 1 commands are already wired:
 

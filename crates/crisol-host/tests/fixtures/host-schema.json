@@ -1,0 +1,1155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "CommandSpec": {
+      "description": "One command.",
+      "properties": {
+        "category": {
+          "default": "",
+          "description": "Menu category.",
+          "type": "string"
+        },
+        "checked": {
+          "default": false,
+          "description": "Checked state.",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "description": "Enabled state.",
+          "type": "boolean"
+        },
+        "id": {
+          "default": "",
+          "description": "Stable namespaced id.",
+          "type": "string"
+        },
+        "shortcut": {
+          "default": null,
+          "description": "Default shortcut, such as `Ctrl+S`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "default": "",
+          "description": "Visible title.",
+          "type": "string"
+        },
+        "when": {
+          "default": null,
+          "description": "A `when` expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "DialogSpec": {
+      "description": "A dialog declaration.",
+      "properties": {
+        "cancel": {
+          "default": "",
+          "description": "Cancel label.",
+          "type": "string"
+        },
+        "confirm": {
+          "default": "",
+          "description": "Confirm label.",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "description": "Stable id.",
+          "type": "string"
+        },
+        "message": {
+          "default": "",
+          "description": "Message.",
+          "type": "string"
+        },
+        "open": {
+          "default": false,
+          "description": "Whether it starts open.",
+          "type": "boolean"
+        },
+        "title": {
+          "default": "",
+          "description": "Title.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "GroupSpec": {
+      "description": "One editor group.",
+      "properties": {
+        "active": {
+          "default": 0,
+          "description": "Active tab index.",
+          "format": "uint",
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "id": {
+          "default": "",
+          "description": "Stable id.",
+          "type": "string"
+        },
+        "tabs": {
+          "default": [],
+          "description": "Tabs in order.",
+          "items": {
+            "$ref": "#/definitions/TabSpec"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "LayoutSpec": {
+      "description": "Editor groups and tabs.",
+      "properties": {
+        "active": {
+          "default": 0,
+          "description": "Active group index.",
+          "format": "uint",
+          "minimum": 0.0,
+          "type": "integer"
+        },
+        "direction": {
+          "default": "horizontal",
+          "description": "Draw groups horizontally or vertically.",
+          "type": "string"
+        },
+        "groups": {
+          "default": [
+            {
+              "active": 0,
+              "id": "",
+              "tabs": []
+            }
+          ],
+          "description": "Groups left to right.",
+          "items": {
+            "$ref": "#/definitions/GroupSpec"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "MenuItemSpec": {
+      "description": "One menu row.",
+      "properties": {
+        "command": {
+          "default": null,
+          "description": "Command id, when the row runs a command.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "default": "",
+          "description": "Row label.",
+          "type": "string"
+        },
+        "separator": {
+          "default": false,
+          "description": "Draw a separator instead.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "MenuSpec": {
+      "description": "One top-level menu.",
+      "properties": {
+        "items": {
+          "default": [],
+          "description": "Rows.",
+          "items": {
+            "$ref": "#/definitions/MenuItemSpec"
+          },
+          "type": "array"
+        },
+        "title": {
+          "default": "",
+          "description": "Menu title.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "PanelsSpec": {
+      "description": "Visible panels.",
+      "properties": {
+        "bottom": {
+          "default": false,
+          "description": "Bottom panel.",
+          "type": "boolean"
+        },
+        "inspector": {
+          "default": false,
+          "description": "Right inspector.",
+          "type": "boolean"
+        },
+        "sidebar": {
+          "default": true,
+          "description": "Explorer.",
+          "type": "boolean"
+        },
+        "status": {
+          "default": true,
+          "description": "Status bar.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "SeriesSpec": {
+      "description": "A plot series in a spec.",
+      "properties": {
+        "color": {
+          "default": null,
+          "description": "Color as `#rrggbb`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dataset": {
+          "default": null,
+          "description": "Dataset name, when the points come from a dataset.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "default": "",
+          "description": "Series name.",
+          "type": "string"
+        },
+        "points": {
+          "default": [],
+          "description": "Inline points.",
+          "items": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "style": {
+          "default": "",
+          "description": "`line` or `scatter`.",
+          "type": "string"
+        },
+        "width": {
+          "default": null,
+          "description": "Line width or marker size.",
+          "format": "float",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "x": {
+          "default": null,
+          "description": "X column for a dataset series.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "y": {
+          "default": null,
+          "description": "Y column for a dataset series.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "StatusSpec": {
+      "description": "Status bar items.",
+      "properties": {
+        "left": {
+          "default": [],
+          "description": "Left-aligned items.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "right": {
+          "default": [],
+          "description": "Right-aligned items.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "TabSpec": {
+      "description": "One editor tab.",
+      "properties": {
+        "id": {
+          "default": "",
+          "description": "Stable id.",
+          "type": "string"
+        },
+        "pinned": {
+          "default": false,
+          "description": "Pinned tab.",
+          "type": "boolean"
+        },
+        "title": {
+          "default": "",
+          "description": "Visible title.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "ThemeSpec": {
+      "description": "Theme preferences.",
+      "properties": {
+        "follow_system": {
+          "default": false,
+          "description": "Follow the desktop light/dark preference.",
+          "type": "boolean"
+        },
+        "id": {
+          "default": "github-dark",
+          "description": "Theme id, such as `github-dark` or `dracula`.",
+          "type": "string"
+        },
+        "reduced_motion": {
+          "default": false,
+          "description": "Disable animations.",
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ToastSpec": {
+      "description": "A toast declaration.",
+      "properties": {
+        "description": {
+          "default": null,
+          "description": "Description.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "default": "",
+          "description": "`info`, `success`, `warning`, `error`, or `loading`.",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "description": "Title.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "TreeSpec": {
+      "description": "One explorer node.",
+      "properties": {
+        "children": {
+          "default": [],
+          "description": "Children.",
+          "items": {
+            "$ref": "#/definitions/TreeSpec"
+          },
+          "type": "array"
+        },
+        "expanded": {
+          "default": false,
+          "description": "Expanded state.",
+          "type": "boolean"
+        },
+        "icon": {
+          "default": null,
+          "description": "Icon name.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "key": {
+          "default": "",
+          "description": "Stable key.",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "Visible label.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "WidgetSpec": {
+      "description": "A widget in the spec tree.",
+      "oneOf": [
+        {
+          "description": "A label.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "label"
+              ],
+              "type": "string"
+            },
+            "size": {
+              "description": "Point size.",
+              "format": "float",
+              "type": "number"
+            },
+            "strong": {
+              "description": "Strong weight.",
+              "type": "boolean"
+            },
+            "text": {
+              "description": "Text.",
+              "type": "string"
+            },
+            "tone": {
+              "description": "`default`, `muted`, `accent`, `danger`, `success`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "size",
+            "strong",
+            "text",
+            "tone"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A button that emits its command id.",
+          "properties": {
+            "enabled": {
+              "description": "Enabled state.",
+              "type": "boolean"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "button"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            },
+            "variant": {
+              "description": "`primary`, `secondary`, `ghost`, `outline`, `danger`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "enabled",
+            "id",
+            "kind",
+            "label",
+            "variant"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A single-line text input.",
+          "properties": {
+            "hint": {
+              "description": "Hint.",
+              "type": "string"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "text_field"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            },
+            "value": {
+              "description": "Initial value.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "hint",
+            "id",
+            "kind",
+            "label",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A checkbox.",
+          "properties": {
+            "checked": {
+              "description": "Initial state.",
+              "type": "boolean"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "checkbox"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "checked",
+            "id",
+            "kind",
+            "label"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A switch.",
+          "properties": {
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "switch"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            },
+            "on": {
+              "description": "Initial state.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "label",
+            "on"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A select.",
+          "properties": {
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "select"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            },
+            "options": {
+              "description": "Options.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "selected": {
+              "description": "Selected index.",
+              "format": "uint",
+              "minimum": 0.0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "label",
+            "options",
+            "selected"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A slider.",
+          "properties": {
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "slider"
+              ],
+              "type": "string"
+            },
+            "label": {
+              "description": "Label.",
+              "type": "string"
+            },
+            "max": {
+              "description": "Maximum.",
+              "format": "double",
+              "type": "number"
+            },
+            "min": {
+              "description": "Minimum.",
+              "format": "double",
+              "type": "number"
+            },
+            "step": {
+              "description": "Step.",
+              "format": "double",
+              "type": "number"
+            },
+            "value": {
+              "description": "Value.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "label",
+            "max",
+            "min",
+            "step",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A horizontal rule.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "separator"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Empty space.",
+          "properties": {
+            "height": {
+              "description": "Height in points.",
+              "format": "float",
+              "type": "number"
+            },
+            "kind": {
+              "enum": [
+                "spacer"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "height",
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A horizontal row.",
+          "properties": {
+            "children": {
+              "description": "Children.",
+              "items": {
+                "$ref": "#/definitions/WidgetSpec"
+              },
+              "type": "array"
+            },
+            "gap": {
+              "description": "Gap in points.",
+              "format": "float",
+              "type": "number"
+            },
+            "kind": {
+              "enum": [
+                "row"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "children",
+            "gap",
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A vertical column.",
+          "properties": {
+            "children": {
+              "description": "Children.",
+              "items": {
+                "$ref": "#/definitions/WidgetSpec"
+              },
+              "type": "array"
+            },
+            "gap": {
+              "description": "Gap in points.",
+              "format": "float",
+              "type": "number"
+            },
+            "kind": {
+              "enum": [
+                "column"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "children",
+            "gap",
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A titled card.",
+          "properties": {
+            "children": {
+              "description": "Children.",
+              "items": {
+                "$ref": "#/definitions/WidgetSpec"
+              },
+              "type": "array"
+            },
+            "kind": {
+              "enum": [
+                "card"
+              ],
+              "type": "string"
+            },
+            "title": {
+              "description": "Title.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "children",
+            "kind",
+            "title"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A tab strip and its active content.",
+          "properties": {
+            "active": {
+              "description": "Active index.",
+              "format": "uint",
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "children": {
+              "description": "Content per tab.",
+              "items": {
+                "items": {
+                  "$ref": "#/definitions/WidgetSpec"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "tabs"
+              ],
+              "type": "string"
+            },
+            "tabs": {
+              "description": "Tabs.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "active",
+            "children",
+            "id",
+            "kind",
+            "tabs"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "An explorer-style tree.",
+          "properties": {
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "tree"
+              ],
+              "type": "string"
+            },
+            "nodes": {
+              "description": "Nodes.",
+              "items": {
+                "$ref": "#/definitions/TreeSpec"
+              },
+              "type": "array"
+            },
+            "selected": {
+              "description": "Selected key.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "nodes"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A typed data grid over a host dataset.",
+          "properties": {
+            "dataset": {
+              "description": "Dataset name registered with `Host::set_dataset`.",
+              "type": "string"
+            },
+            "height": {
+              "description": "Viewport height.",
+              "format": "float",
+              "type": "number"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "data_grid"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "dataset",
+            "height",
+            "id",
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A plot over points or a host dataset.",
+          "properties": {
+            "height": {
+              "description": "Height.",
+              "format": "float",
+              "type": "number"
+            },
+            "id": {
+              "description": "Stable id.",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "plot"
+              ],
+              "type": "string"
+            },
+            "renderer": {
+              "description": "`cpu` or `gpu`.",
+              "type": "string"
+            },
+            "series": {
+              "description": "Series.",
+              "items": {
+                "$ref": "#/definitions/SeriesSpec"
+              },
+              "type": "array"
+            },
+            "title": {
+              "description": "Title.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "height",
+            "id",
+            "kind",
+            "renderer",
+            "series",
+            "title"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "A Rust extension widget registered with `Host::register_custom`.",
+          "properties": {
+            "kind": {
+              "enum": [
+                "custom"
+              ],
+              "type": "string"
+            },
+            "props": {
+              "description": "Opaque properties passed to the extension."
+            },
+            "widget": {
+              "description": "Registered widget kind.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "props",
+            "widget"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "WindowSpec": {
+      "description": "Window title and size.",
+      "properties": {
+        "custom_title_bar": {
+          "default": true,
+          "description": "Use the workbench's undecorated title bar.",
+          "type": "boolean"
+        },
+        "height": {
+          "default": 720.0,
+          "description": "Initial height in points.",
+          "format": "float",
+          "type": "number"
+        },
+        "resizable": {
+          "default": true,
+          "description": "Allow resizing.",
+          "type": "boolean"
+        },
+        "title": {
+          "default": "Workbench",
+          "description": "Window title.",
+          "type": "string"
+        },
+        "width": {
+          "default": 980.0,
+          "description": "Initial width in points.",
+          "format": "float",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "description": "A complete application description.",
+  "properties": {
+    "commands": {
+      "default": [],
+      "description": "Commands, their shortcuts, and contexts.",
+      "items": {
+        "$ref": "#/definitions/CommandSpec"
+      },
+      "type": "array"
+    },
+    "dialogs": {
+      "default": [],
+      "description": "Dialogs declared by the spec.",
+      "items": {
+        "$ref": "#/definitions/DialogSpec"
+      },
+      "type": "array"
+    },
+    "explorer": {
+      "default": [],
+      "description": "Explorer tree.",
+      "items": {
+        "$ref": "#/definitions/TreeSpec"
+      },
+      "type": "array"
+    },
+    "layout": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/LayoutSpec"
+        }
+      ],
+      "default": {
+        "active": 0,
+        "direction": "horizontal",
+        "groups": [
+          {
+            "active": 0,
+            "id": "",
+            "tabs": []
+          }
+        ]
+      },
+      "description": "Editor groups and tabs."
+    },
+    "menus": {
+      "default": [],
+      "description": "Top-level menus.",
+      "items": {
+        "$ref": "#/definitions/MenuSpec"
+      },
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "default": {},
+      "description": "Extra application metadata.",
+      "type": "object"
+    },
+    "panels": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/PanelsSpec"
+        }
+      ],
+      "default": {
+        "bottom": false,
+        "inspector": false,
+        "sidebar": true,
+        "status": true
+      },
+      "description": "Which side and bottom panels are visible."
+    },
+    "status": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/StatusSpec"
+        }
+      ],
+      "default": {
+        "left": [],
+        "right": []
+      },
+      "description": "Status bar items."
+    },
+    "theme": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/ThemeSpec"
+        }
+      ],
+      "default": {
+        "follow_system": false,
+        "id": "github-dark",
+        "reduced_motion": false
+      },
+      "description": "Theme and motion preferences."
+    },
+    "toasts": {
+      "default": [],
+      "description": "Toasts queued on startup.",
+      "items": {
+        "$ref": "#/definitions/ToastSpec"
+      },
+      "type": "array"
+    },
+    "version": {
+      "default": 1,
+      "description": "Specification version. A host rejects a newer version.",
+      "format": "uint32",
+      "minimum": 0.0,
+      "type": "integer"
+    },
+    "widgets": {
+      "default": [
+        {
+          "kind": "label",
+          "size": 13.0,
+          "strong": false,
+          "text": "Hello from crisol-host",
+          "tone": "default"
+        }
+      ],
+      "description": "The content widget tree.",
+      "items": {
+        "$ref": "#/definitions/WidgetSpec"
+      },
+      "type": "array"
+    },
+    "window": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/WindowSpec"
+        }
+      ],
+      "default": {
+        "custom_title_bar": true,
+        "height": 720.0,
+        "resizable": true,
+        "title": "Workbench",
+        "width": 980.0
+      },
+      "description": "Window title and size."
+    }
+  },
+  "title": "HostSpec",
+  "type": "object"
+}

@@ -939,6 +939,7 @@ version = "0.1.3"
 dependencies = [
  "base64 0.22.1",
  "crisol",
+ "crisol-core",
  "crisol-host",
  "serde",
  "serde_json",
@@ -983,6 +984,7 @@ dependencies = [
  "proptest",
  "rayon",
  "rusqlite",
+ "schemars",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -993,6 +995,7 @@ dependencies = [
 name = "crisol-extensions"
 version = "0.1.3"
 dependencies = [
+ "crisol-core",
  "crisol-host",
  "egui",
  "serde",
@@ -1008,6 +1011,7 @@ name = "crisol-host"
 version = "0.1.3"
 dependencies = [
  "crisol",
+ "crisol-core",
  "eframe",
  "egui",
  "egui-wgpu",

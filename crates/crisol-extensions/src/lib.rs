@@ -19,4 +19,4 @@ pub use runtime::{
 pub use ui::{ExtensionManagerAction, ExtensionManagerState, show_extension_manager};
 
 /// The host API version implemented by this crate.
-pub const HOST_API_VERSION: &str = "0.15";
+pub use crisol_core::extensions::HOST_API_VERSION;

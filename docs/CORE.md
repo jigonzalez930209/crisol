@@ -18,11 +18,16 @@ explains how the repository satisfies it.
 | `storage` | Atomic file writes, `SessionPaths`, `Versioned<T>`, and version checks. |
 | `time` | `Clock`, `SystemClock`, `ManualClock`, and the wasm `PerformanceClock`. |
 | `commands` | `Command`, `CommandRegistry`, `When`, `Key`, `Modifiers`, `KeyChord`, `KeySequence`, and the keybindings file. |
+| `spec` | `HostSpec`, every sub-spec, and `Patch`; JSON Schema behind `schema`. |
+| `protocol` | `Message`, `Request`, `Response`, `HostEvent`, frames, and data buffers. |
+| `extensions` | `ExtensionManifest`, `ApiRange`, `Capability`, and validation. |
+| `agent` | `Permissions` and the accessibility tree. |
 | `state` | `Documents`, `History`, `CommandJournal`, `Macro`, `Layout`, `Workspace`, `Recovery`, `Stash`, `HotExit`, and the pure `CloseGuard`. |
+| `jobs` | `JobQueue`, `JobHandle`, `Progress`, `CancellationToken`, `Waker`, and `EventQueue`. |
 | `error` | The `CoreError` envelope. |
 
-The host spec, the protocol, extensions, and agent policy move in phase 4; the roadmap
-is the schedule.
+The runtime, the widgets, and the egui adapters stay in `crisol-host`, `crisol-extensions`,
+and `crisol-agent`; those crates re-export the core types. Jobs and events are phase 5.
 
 The UI never names `crisol_core` outside [`src/core.rs`](../src/core.rs) (SWAP-01).
 Widgets import the facade (`crate::core`), and `crisol` re-exports the stable paths the
@@ -58,6 +63,14 @@ sqlite     = ["data", "dep:rusqlite"]
 ring       = ["data"]
 channel    = ["data"]
 conformance = ["data"]
+spec       = ["serde"]
+schema     = ["dep:schemars", "spec"]
+protocol   = ["serde", "spec", "data"]
+extensions = ["serde"]
+agent      = ["serde", "spec"]
+storage    = ["serde"]
+state      = ["serde", "storage"]
+threads    = []
 ```
 
 With default features the direct dependencies are exactly `serde`, `serde_json`, and

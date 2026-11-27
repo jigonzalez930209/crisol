@@ -381,6 +381,9 @@ impl Host {
                             }
                         }
                     }
+                    _ => Response::Error {
+                        message: "unsupported request".to_owned(),
+                    },
                 };
                 Message::Response { id, response }
             }
@@ -402,6 +405,9 @@ impl Host {
             }
             Message::Response { .. } | Message::Event { .. } | Message::Error { .. } => Message::Error {
                 message: "the host cannot consume this message".to_owned(),
+            },
+            _ => Message::Error {
+                message: "unsupported message".to_owned(),
             },
         }
     }

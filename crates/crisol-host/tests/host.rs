@@ -7,6 +7,8 @@ use crisol_host::data::dataset_from_columns;
 use crisol_host::{Host, HostSpec, Message, Patch, Request, Response, SPEC_VERSION, WidgetSpec};
 use serde_json::json;
 
+// spec: SWAP-05
+
 #[test]
 fn a_default_spec_creates_a_host_and_a_schema() {
     let host = Host::new(HostSpec::default()).expect("host");
@@ -15,6 +17,19 @@ fn a_default_spec_creates_a_host_and_a_schema() {
     let schema = HostSpec::schema();
     assert!(schema.get("$schema").is_some());
     assert!(schema.to_string().contains("HostSpec"));
+}
+
+#[test]
+fn the_host_schema_matches_the_frozen_snapshot() {
+    // SWAP-05: a byte change in the generated schema fails without a committed review.
+    let text = serde_json::to_string_pretty(&HostSpec::schema()).expect("schema");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/host-schema.json");
+    if std::env::var("UPDATE_SNAPSHOTS").is_ok() {
+        std::fs::create_dir_all(path.parent().expect("fixtures")).expect("directory");
+        std::fs::write(&path, &text).expect("write schema");
+    }
+    let frozen = std::fs::read_to_string(&path).expect("schema fixture");
+    assert_eq!(frozen, text);
 }
 
 #[test]

@@ -26,9 +26,11 @@ The crate never depends on `egui`, `eframe`, `epaint`, `emath`, `ecolor`, `winit
 
 ## Features
 
-The default set is light: `serde`, `data`, and `storage`. Connectors are opt-in:
-`csv`, `workbook`, `arrow`, `parquet`, `sqlite`, `ring`, `channel`. `sqlite` is
-native-only; every other feature builds on `wasm32-unknown-unknown`.
+The default set is `serde`, `data`, `spec`, `protocol`, `extensions`, `agent`,
+`storage`, `state`, `jobs`, and `threads`. Connectors are opt-in: `csv`, `workbook`,
+`arrow`, `parquet`, `sqlite`, `ring`, `channel`; `schema` adds JSON Schema generation.
+`sqlite` is native-only; every other feature builds on `wasm32-unknown-unknown`, and
+without `threads` the core has no file I/O or `Instant`.
 
 ## License
 

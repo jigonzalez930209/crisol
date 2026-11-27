@@ -4,7 +4,9 @@
 > Fases 1–3 extraídas con paridad y gates verdes: datos/tema/almacenamiento, comandos y
 > teclas, y el estado de aplicación (workspace, historial, journal, layout, recuperación).
 > `crisol-core 0.2.0` pasa el dry-run; la publicación queda pendiente del tag. La fase 4
-> (spec/protocolo/extensiones/agente) es la siguiente.
+> movió el spec, el protocolo, los manifests de extensión y los permisos del agente al
+> core; host, extensions y agent los re-exportan. La fase 5 tiene jobs/eventos y fuzz;
+> cobertura y miri siguen abiertos.
 > **Requisitos y tests:** [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md) es la parte normativa.
 > Cada fase de abajo nombra los IDs que debe dejar en verde; sin eso no se cierra.
 > **Objetivo:** publicar un core estable, egui-free, sobre el que construir la UI y las
@@ -345,7 +347,7 @@ Tareas:
 
 **Publicación:** `crisol-core-v0.3.0`.
 
-### Fase 4 — `crisol-core 0.4.0`: spec, protocolo, extensiones y agente
+### Fase 4 — `crisol-core 0.4.0`: spec, protocolo, extensiones y agente 🟡
 
 **Objetivo:** que remote, agent y extensions dependan del core para los tipos.
 
@@ -362,16 +364,17 @@ Tareas:
 
 **Salida:**
 
-- El schema y los frames no cambian.
-- Los clientes de conformidad pasan.
-- Ningún crate de tipos depende de egui.
-- `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ El schema y los frames no cambian (`crates/crisol-host/tests/fixtures/host-schema.json`).
+- ✅ Los tests de protocolo y los fixtures de conformidad pasan; el cliente Go no se pudo
+  ejecutar en esta máquina porque falta `go`.
+- ✅ `crisol-host`, `crisol-agent` y `crisol-extensions` importan los tipos del core.
+- ✅ `cargo publish --dry-run -p crisol-core` pasa.
 
 **Aceptación:** SWAP-05, PLAT-08; snapshots de schema sin diff; `baseline --compare` sin diferencias de píxeles.
 
 **Publicación:** `crisol-core-v0.4.0`.
 
-### Fase 5 — `crisol-core 0.5.0`: jobs, eventos y hardening
+### Fase 5 — `crisol-core 0.5.0`: jobs, eventos y hardening 🟡
 
 **Objetivo:** completar las primitivas que faltan y congelar la API.
 
@@ -388,11 +391,11 @@ Tareas:
 
 **Salida:**
 
-- API freeze candidate.
-- Ningún `unwrap`/`expect`/`panic!` en producción.
-- Documentación completa.
-- Presupuestos de datos verdes.
-- `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ Jobs, cancelación, progreso y `EventQueue` en el core.
+- ✅ Fuzz de CSV, workbook, query, persistencia, keybindings y spec.
+- ✅ Ningún `unwrap`/`expect`/`panic!` en producción; documentación y presupuestos verdes.
+- 🟡 Cobertura 80.4 % (objetivo 85 %); `miri` no instalado.
+- ✅ `cargo publish --dry-run -p crisol-core` pasa.
 
 **Aceptación:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` sin diferencias de píxeles.
 

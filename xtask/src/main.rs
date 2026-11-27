@@ -21,6 +21,7 @@ use std::process::Command;
 mod baseline;
 mod core_check;
 mod doctor;
+mod fuzz;
 mod golden;
 mod pixels;
 mod spec_check;
@@ -60,6 +61,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         "pixels" => {
             let options: Vec<String> = arguments.collect();
             pixels::run(options.iter().any(|argument| argument == "--local"))
+        }
+        "fuzz" => {
+            let options: Vec<String> = arguments.collect();
+            let seconds = options
+                .iter()
+                .position(|argument| argument == "--time")
+                .and_then(|index| options.get(index + 1))
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(60);
+            fuzz::run(seconds)
         }
         "snapshots" => run(&["test", "--test", "snapshots"], &[("UPDATE_SNAPSHOTS", "1")]),
         "budgets" => run(
@@ -241,6 +252,7 @@ fn usage() {
          doctor                                         report missing tools and how to install them\n\
          wasm [--size-report]                           build the web package and its .tgz\n\
          pixels [--local]                               run the snapshot suite in the reference container\n\
+         fuzz [--time N]                                run every parser target for N seconds\n\
          budgets                                        run the ignored performance budgets in release mode\n\
          style-lint [--staged]                          reject literal radii/font sizes and mixed PNG commits\n\
          snapshots                                      update the PNG references\n\
