@@ -4,11 +4,11 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{self, Role, ViewportCommand, pos2};
 use crisol::metrics::TITLE_HEIGHT;
 use crisol::{IconState, Icons, Pill, TitleBar, TitleBarOutput, WindowAction};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 #[derive(Default)]
 struct State {
