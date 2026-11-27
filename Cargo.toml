@@ -4,12 +4,12 @@ version = "0.1.3"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
-description = "A desktop workbench shell for egui: themes, custom title bar, menus, tabs, explorer tree, dialogs, command palette, toasts, interactive plots, and a shadcn-style component layer."
+description = "Crisol: an IDE-style desktop workbench for egui with themes, custom chrome, commands, data views, plots, and a shadcn-style component layer."
 readme = "README.md"
 repository = "https://github.com/jigonzalez930209/crisol"
 homepage = "https://jigonzalez930209.github.io/crisol/"
 documentation = "https://docs.rs/crisol"
-keywords = ["egui", "gui", "desktop", "workbench", "widgets"]
+keywords = ["egui", "gui", "desktop", "workbench", "scientific"]
 categories = ["gui"]
 # Only the library and its embedded icons; examples, tests, and the docs site stay in git.
 include = ["/src/**", "/assets/**", "/locales/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
@@ -48,7 +48,7 @@ opt-level = 1
 
 # Release builds: symbol stripping cuts the shipped C library and host binary by about a
 # quarter (22 MB -> 16 MB) at no cost in build time, and the dynamic symbols that C callers
-# link against (`wb_*`) stay. Optimization is left at 3: opt-level 2 built no faster in
+# link against (`crisol_*`) stay. Optimization is left at 3: opt-level 2 built no faster in
 # measurements (96 s against 98 s), and the rendering code runs slower at 2.
 [profile.release]
 strip = "symbols"
