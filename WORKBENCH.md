@@ -1,11 +1,11 @@
-# Workbench UI Guide — a reusable desktop shell
+# Crisol UI Guide — a reusable desktop shell
 
 This guide specifies the visual core of the workbench: the window, title bar, menus, tabs,
 explorer tree, dialogs, settings, palette, status bar, icons, themes, and the rules that
 tie them together. It leaves out everything about content: file formats, document
 renderers, the editor internals, media, and file loading.
 
-The shell is packaged as a Rust crate, **`egui-workbench`** ([GitHub](https://github.com/jigonzalez930209/egui-workbench), [crates.io](https://crates.io/crates/egui-workbench)).
+The shell is packaged as a Rust crate, **`crisol`** ([GitHub](https://github.com/jigonzalez930209/crisol), [crates.io](https://crates.io/crates/crisol)).
 Use the crate to lay out a new application. Use this document as the specification: it
 gives every size, color, order, and behavior. You need it to extend the shell without
 drifting from the look, or to rebuild it on another toolkit.
@@ -73,7 +73,7 @@ Applications add one dependency; egui and eframe come from crates.io and are re-
 
 ```toml
 [dependencies]
-egui-workbench = "0.2"
+crisol = "0.1.3"
 ```
 
 egui 0.37's API differs from older egui releases in a few places you will meet:
@@ -268,7 +268,7 @@ faces for their own content views. Those faces are content, not shell.
 
 ---
 
-## 5. Size tokens (`egui_workbench::metrics`)
+## 5. Size tokens (`crisol::metrics`)
 
 | Constant | pt | Used by |
 |---|---|---|
@@ -307,7 +307,7 @@ use `Icons::put` in those buttons; use `Icons::paint` elsewhere.
 
 ### 6.1 Window
 
-- `egui_workbench::native_options("App")` builds a 980 × 720 window with a 640 × 420
+- `crisol::native_options("App")` builds a 980 × 720 window with a 640 × 420
   minimum, no decorations, and the glow renderer.
 - Moving the window: pressing the center region of the title bar sends
   `ViewportCommand::StartDrag`, and double-clicking it toggles maximize.
@@ -355,11 +355,11 @@ Right, right-to-left:
 ```rust
 let mut bar = TitleBar::new(&doc_name);
 bar.dirty = dirty;
-bar.maximized = egui_workbench::is_maximized(ui.ctx());
-let output = egui_workbench::show_title_bar(ui, &mut icons, &bar,
+bar.maximized = crisol::is_maximized(ui.ctx());
+let output = crisol::show_title_bar(ui, &mut icons, &bar,
     |ui, icons| { /* title_menu(...) ×5, action_button(back/forward) */ },
     |ui, icons| { /* action_button(settings), (command), (search), (sidebar) */ });
-if let Some(action) = output.window { egui_workbench::apply_window_action(ui.ctx(), action); }
+if let Some(action) = output.window { crisol::apply_window_action(ui.ctx(), action); }
 ```
 
 ### 6.3 Menus
@@ -724,11 +724,11 @@ clamped to 16–64 px. They are drawn **untinted**. Tree rows pass
 Start from `templates/app`; this is its shape, reduced to the essential wiring.
 
 ```rust
-use egui_workbench::app::{CloseGuard, Documents, ThemeState, WorkbenchApp, show_workbench};
-use egui_workbench::{eframe, egui, ThemeId};
+use crisol::app::{CloseGuard, Documents, ThemeState, WorkbenchApp, show_workbench};
+use crisol::{eframe, egui, ThemeId};
 
 fn main() -> eframe::Result {
-    eframe::run_native("App", egui_workbench::native_options("App"),
+    eframe::run_native("App", crisol::native_options("App"),
         Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx)))))
 }
 
@@ -903,7 +903,7 @@ the geometry.
 - [ ] Colors come from tokens or visuals only; it looks right in all nine themes.
 - [ ] Sizes come from `metrics`; any new size is added there with a doc comment.
 - [ ] Every action is a `Command`, reachable from a menu, the palette, and the keyboard.
-- [ ] New controls use `egui_workbench::components` builders instead of raw widgets.
+- [ ] New controls use `crisol::components` builders instead of raw widgets.
 - [ ] Icon-only buttons have tooltips, and disabled actions are drawn faded, not hidden.
 - [ ] `Esc` closes it and `Enter` runs the primary action; focus starts in the first field.
 - [ ] Text is translated at the call site, and long strings truncate with "…".
