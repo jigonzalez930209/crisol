@@ -172,11 +172,21 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
+          # Idempotent: a re-run skips versions already on crates.io. New crates hit the
+          # crates.io burst limit (429), so each one may wait up to about 15 minutes.
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "crisol") | .version')
           publish() {
-            for attempt in $(seq 1 20); do
+            name="${2:-crisol}"
+            if curl -sf -A "crisol-release (github actions)" \
+              "https://crates.io/api/v1/crates/$name/$version" > /dev/null; then
+              echo "$name $version is already published"
+              return 0
+            fi
+            for attempt in $(seq 1 30); do
               cargo publish "$@" --locked && return 0
-              echo "waiting for $* (attempt $attempt)"
-              sleep 10
+              echo "waiting for $name (attempt $attempt)"
+              sleep 30
             done
             return 1
           }
