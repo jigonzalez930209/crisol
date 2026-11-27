@@ -25,7 +25,7 @@ crate root keeps the original function API; `components` adds builders.
 | `PlotAnnotation`, `Colormap`, `ExportPreset`, `to_unicode_math` | publication | [Analysis](/charts/analysis-and-publication) |
 | `HostSpec`, `Host`, `Patch`, `Message`, `CustomWidget` | host | [Host](/app/host) |
 | Python `Workbench`, `Command`, `Context`, widgets | python | [Python](/guide/python) |
-| `WebWorkbench`, `createWorkbench`, `connectRemote`, `RemoteServer`, `wb_host_*` | web | [Web and remote](/guide/web) |
+| `WebWorkbench`, `createWorkbench`, `connectRemote`, `RemoteServer`, `crisol_host_*` | web | [Web and remote](/guide/web) |
 | `McpServer`, `Permissions`, `Automation`, `AccessNode`, `show_agent_panel`, `DevToolsState` | agent | [Agents and DevTools](/guide/agents) |
 | `ExtensionManager`, `ExtensionManifest`, `Capability`, `show_extension_manager` | extensions | [Extensions](/guide/extensions) |
 | `ThemeStudioState`, `LocalizationState`, `Localizer`, `FontLibrary` | global | [Theme Studio and global](/guide/theme-and-global) |
