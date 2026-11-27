@@ -33,7 +33,7 @@ fn main() {
     );
 
     let context = WhenContext::new().with("editorFocus");
-    assert_eq!(registry.palette_items(&context).len(), 2);
+    assert_eq!(registry.palette_entries(&context).len(), 2);
     let save = CommandId::new("file.save");
     assert_eq!(registry.binding(&save).map(ToString::to_string), Some("Ctrl+S".to_owned()));
     assert!(registry.get(&save).is_some_and(|command| command.is_enabled()));
@@ -137,13 +137,13 @@ fn editor(ctx: &egui::Context, registry: &mut CommandRegistry, state: &mut Keybi
 
 ## Shortcut polling
 
-Call `registry.shortcut(ctx, &context)` in `App::logic` while no overlay is open. It
+Call `crisol::commands::shortcut(&mut registry, ctx, &context)` in `App::logic` while no overlay is open. It
 consumes the key so text fields do not see it, and it records the command in the recent
 list. Chord sequences start a pending sequence and complete within 1.5 s.
 
 ```rust
 if !self.overlay_open()
-    && let Some(id) = self.registry.shortcut(ctx, &context)
+    && let Some(id) = crisol::commands::shortcut(&mut self.registry, ctx, &context)
     && let Some(command) = self.command_from_id(&id)
 {
     self.handle(ctx, command);

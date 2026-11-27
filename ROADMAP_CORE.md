@@ -1,7 +1,10 @@
 # Roadmap: publicación de `crisol-core`
 
 > **Estado:** plan activo. Fase 0 cerrada: Crisol 0.1.3 está publicado (2026-11-27).
-> La fase 1 es la siguiente.
+> Fases 1–3 extraídas con paridad y gates verdes: datos/tema/almacenamiento, comandos y
+> teclas, y el estado de aplicación (workspace, historial, journal, layout, recuperación).
+> `crisol-core 0.2.0` pasa el dry-run; la publicación queda pendiente del tag. La fase 4
+> (spec/protocolo/extensiones/agente) es la siguiente.
 > **Requisitos y tests:** [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md) es la parte normativa.
 > Cada fase de abajo nombra los IDs que debe dejar en verde; sin eso no se cierra.
 > **Objetivo:** publicar un core estable, egui-free, sobre el que construir la UI y las
@@ -239,7 +242,7 @@ Tareas:
 **Salida:** `crisol` 0.1.3 compila, pasa `cargo xtask check`, el repo viejo está archivado
 y todo está publicado. `crisol-core` todavía no existe: el nombre sigue libre.
 
-### Fase 1 — `crisol-core 0.1.3`: fundamentos y datos
+### Fase 1 — `crisol-core 0.1.3`: fundamentos y datos ✅
 
 **Objetivo:** crear el core real y publicar la primera versión.
 
@@ -288,7 +291,7 @@ Tareas:
 
 **Publicación:** `crisol-core-v0.1.3`.
 
-### Fase 2 — `crisol-core 0.2.0`: comandos e input
+### Fase 2 — `crisol-core 0.2.0`: comandos e input 🟡
 
 **Objetivo:** sacar egui del sistema de comandos.
 
@@ -304,15 +307,19 @@ Tareas:
 
 **Salida:**
 
-- Todos los tests de keybindings, conflictos, `when` y secuencias pasan en el core.
-- La paleta y el editor de atajos de la UI se comportan igual.
+- ✅ Todos los tests de keybindings, conflictos, `when` y secuencias pasan en el core
+  (`crates/crisol-core/tests/keybindings_golden.rs`).
+- ✅ La paleta y el editor de atajos de la UI se comportan igual; el adaptador
+  `src/commands/adapter.rs` consume solo las teclas que el core reclama.
+- 🟡 `cargo-tree` sin `egui` y `PLAT-02` con guardia de `threads`; falta el tag 0.2.0
+  y el job de `SWAP-06` contra la versión anterior del core.
 - `cargo publish --dry-run -p crisol-core` pasa.
 
 **Aceptación:** CORE-KEY-01..04, CORE-DET-02, PLAT-02, SWAP-06; `baseline --compare` sin diferencias de píxeles.
 
 **Publicación:** `crisol-core-v0.2.0`.
 
-### Fase 3 — `crisol-core 0.3.0`: estado de aplicación
+### Fase 3 — `crisol-core 0.3.0`: estado de aplicación 🟡
 
 **Objetivo:** que una aplicación pueda vivir sin UI.
 
@@ -328,10 +335,11 @@ Tareas:
 
 **Salida:**
 
-- Un test headless abre un workspace, lo modifica, lo guarda, lo recupera y hace
-  round-trip.
-- La UI usa los mismos tipos re-exportados.
-- `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ Un test headless abre un workspace, lo modifica, lo guarda, lo recupera y hace
+  round-trip (`crates/crisol-core/tests/state_roundtrip.rs`).
+- ✅ La UI usa los mismos tipos re-exportados (`src/app/*.rs`).
+- ✅ `cargo publish --dry-run -p crisol-core` pasa.
+- 🟡 `ThemeState` sigue en la UI; el resto del estado ya está en el core.
 
 **Aceptación:** CORE-DET-03, CORE-DET-05, `wasm32-wasip2` bloqueante; `baseline --compare` sin diferencias de píxeles.
 

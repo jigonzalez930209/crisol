@@ -21,6 +21,13 @@ name: Release
 # `cache-warm.yml` calls this workflow on `main` so tag runs restore a warm Rust cache
 # (a tag can read the default branch's caches but not write ones other refs can use).
 # Pushing a `v*` tag publishes with CARGO_REGISTRY_TOKEN, PYPI_API_TOKEN, and NPM_TOKEN.
+#
+# spec: REL-01 REL-02 REL-03 REL-04 REL-05 PLAT-07
+# Rehearse with `gh workflow run release.yml --ref main` on the same commit before a tag
+# (REL-03). Docs are built from the tag and `build-skill.py --check` gates the versions
+# job (REL-04). Publishing is idempotent: crates and npm skip existing versions and PyPI
+# uses `skip-existing` (REL-02). `verify-published` installs from all three registries
+# afterwards (REL-05).
 on:
   push:
     tags: ["v*"]
@@ -58,7 +65,7 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "crisol") | .version')
           [ "v$version" = "$expected" ] || { echo "::error::tag $expected != Cargo.toml $version"; exit 1; }
-          for name in crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c crisol-chem-core crisol-chem2d crisol-mol3d; do
+          for name in crisol-core crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c crisol-chem-core crisol-chem2d crisol-mol3d; do
             found=$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')
             [ "v$found" = "$expected" ] || { echo "::error::$name $found != $expected"; exit 1; }
@@ -190,7 +197,9 @@ jobs:
             done
             return 1
           }
+          # spec: REL-01
           publish
+          publish -p crisol-core
           publish -p crisol-host
           publish -p crisol-extensions
           publish -p crisol-agent
@@ -323,6 +332,31 @@ jobs:
           name: windows
           path: dist/*
 
+  wheels-check:
+    name: wheels import on CPython ${{ matrix.python }}
+    needs: [wheels-linux]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-x86_64
+          path: dist
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Import the installed wheel
+        # spec: PLAT-07
+        run: |
+          python -m pip install --only-binary :all: dist/*.whl
+          python - <<'PY'
+          import crisol
+          print("crisol", crisol.__version__ if hasattr(crisol, "__version__") else "imported")
+          PY
+
   docs:
     name: deploy docs
     if: startsWith(github.ref, 'refs/tags/v')
@@ -361,10 +395,12 @@ jobs:
           mkdir -p python
           mv dist/*.whl dist/*.tar.gz python/
       - name: Publish Python wheels
+        # spec: REL-02
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: python
+          skip-existing: true
       - name: Publish npm package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -386,3 +422,44 @@ jobs:
           awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f && !/^\[[^]]*\]: /' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md --verify-tag \
             crisol-skill.zip python/*.whl python/*.tar.gz dist/*.tgz dist/*.zip
+
+  verify-published:
+    name: verify the published artifacts
+    # spec: REL-05
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install from crates.io, PyPI, and npm
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          version="${VERSION#v}"
+          for attempt in $(seq 1 40); do
+            if cargo install crisol --version "=$version" --locked --root "$RUNNER_TEMP/crisol" 2>/dev/null; then
+              break
+            fi
+            echo "waiting for crisol $version on crates.io (attempt $attempt)"
+            sleep 30
+          done
+          "$RUNNER_TEMP/crisol/bin/crisol" --version || true
+          python -m pip install "crisol-workbench==$version"
+          python - <<'PY'
+          import crisol
+          print("pypi crisol imported")
+          PY
+          npm install "crisol@$version"
+          node --input-type=module - <<'JS'
+          import * as crisol from "crisol";
+          if (!crisol) throw new Error("the npm package did not load");
+          console.log("npm crisol imported");
+          JS

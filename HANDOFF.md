@@ -16,8 +16,11 @@ cd crisol
   `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
-- The core split has not started. The plan is [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the
-  requirements and the tests that prove them are [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md).
+- `crisol-core 0.1.3` exists at `crates/crisol-core` and the UI depends on it. The plan
+  is [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the requirements and the tests that prove them
+  are [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md), and the implementation rules are in
+  [`docs/CORE.md`](docs/CORE.md). Phase 1 (data, theme, metrics, locale, atomic storage)
+  is extracted; run `cargo xtask core-check` and `cargo xtask spec-check`.
 
 ## Toolchain
 
@@ -41,16 +44,23 @@ on the machine that ran the migration.
 
 ## Next step
 
-Phase 1 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md), in this order:
+Phase 2 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md): move commands, `Key`/`Modifiers`,
+`KeyChord`/`KeySequence`, `when`, the registry, and the key sequence state into
+`crisol-core`, and add the egui adapter in `crisol`. Then phase 3 (application state)
+and phase 4 (spec/protocol/extensions/agent).
 
-1. Freeze the baseline and the golden fixtures from the published 0.1.3
-   (`xtask baseline`, `xtask golden`), and make every snapshot bit-exact on the lavapipe
-   reference (`docs/CORE_SPEC.md` §5).
-2. Create `crates/crisol-core` with the egui-free guard and `xtask core-check`.
-3. Move `src/data/**`, metrics, localization, theme tokens, and atomic storage behind
-   `legacy-*` parity features.
-4. Re-export from `crisol::core`; `baseline --compare` shows no pixel change.
-5. Publish `crisol-core 0.1.3`.
+The phase 1 commands are already wired:
+
+```bash
+cargo xtask baseline            # freeze the test, snapshot, tree, wasm, and bench baseline
+cargo xtask baseline --compare
+cargo xtask golden --verify
+cargo xtask core-check
+cargo xtask spec-check
+cargo xtask pixels              # reference container, 1x + 2x
+cargo xtask doctor
+cargo xtask wasm --size-report
+```
 
 If `cargo` says a locked version does not exist, the local index is stale: remove
 `~/.cargo/registry/index` and retry.

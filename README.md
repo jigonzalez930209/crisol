@@ -8,9 +8,11 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 0.1.3** is the renamed continuation of `egui-workbench` 1.3.0. It is a rename
-> release: no behavior changed. The crates.io, npm, and PyPI publication is pending; use
-> the repository or a path dependency until the registry tokens are configured.
+> **Crisol 0.1.3** is the renamed continuation of `egui-workbench` 1.3.0. The UI and the
+> bindings are published on crates.io, npm, and PyPI. The new egui-free
+> **`crisol-core`** is in this repository and passes its dry-run release gate; it owns the
+> data model, themes, metrics, localization, and storage that the UI re-exports. See
+> [`docs/CORE.md`](docs/CORE.md).
 
 **[Documentation and live demos →](https://jigonzalez930209.github.io/crisol/)**
 Every page runs the real library in your browser through WebAssembly.
@@ -46,6 +48,7 @@ The crate holds the shell plus reusable content components: charts and a data vi
 It ships no editor or document renderer. Components take translated strings and return
 events; the application owns the state and one `Command` enum.
 
+- **Core:** [`docs/CORE.md`](docs/CORE.md) and the normative [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md).
 - **Specification:** [`WORKBENCH.md`](WORKBENCH.md) gives every size, color, order, and
   behavior.
 - **Component guide:** [`docs/COMPONENTS.md`](docs/COMPONENTS.md) and
@@ -64,6 +67,8 @@ cargo test
 UPDATE_SNAPSHOTS=1 cargo test --test snapshots   # after an intended visual change
 cargo clippy --all-targets -- -D warnings
 cargo xtask template-check                       # generated starter still compiles
+cargo xtask core-check                           # core dependency guard, matrix, wasm, docs, dry-run
+cargo xtask spec-check                           # every active requirement has a test
 ```
 
 ## Documentation
@@ -310,4 +315,4 @@ MIT OR Apache-2.0. The Material icons in `assets/material-icons` are MIT
 
 Crisol began as [`egui-workbench`](https://github.com/jigonzalez930209/egui-workbench),
 now archived. The old repository keeps the 1.3.0 history and releases; Crisol starts a
-new line at 0.1.3 and will split an egui-free `crisol-core` before 1.0.
+new line at 0.1.3; `crisol-core` is now the egui-free base and the UI depends on it.

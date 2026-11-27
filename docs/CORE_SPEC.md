@@ -4,6 +4,10 @@
 > *qué se hace y en qué orden*; este documento dice *qué debe cumplirse* y *con qué test se
 > demuestra*. Una fase no está terminada mientras un requisito suyo no tenga test verde.
 >
+> **Estado de ejecución (2026-11-27):** fase 1 completa y fase 2 de comandos/teclas
+> extraída. Los IDs activos de ambas fases están citados por un test y pasan en
+> `cargo xtask spec-check`; el informe está en [`CORE_QA.md`](CORE_QA.md).
+>
 > Las palabras **DEBE**, **NO DEBE** y **PUEDE** son obligatorias en el sentido de RFC 2119.
 > Cada requisito tiene un identificador estable (`CORE-DEP-01`). Los tests citan ese
 > identificador en su nombre o en un comentario `// spec: CORE-DEP-01`, y
@@ -15,8 +19,8 @@ Lo que existe hoy y **no puede empeorar** durante la extracción:
 
 | Superficie | Medida actual | Dónde |
 |---|---|---|
-| Snapshots de UI | 22 PNG + 65 escenas de docs | `tests/snapshots/`, `tests/snapshots/doc-scenes/` |
-| Tests de integración | 33 archivos | `tests/*.rs` |
+| Snapshots de UI | 34 PNG + 63 escenas de docs, cada uno a 1× y 2× (194 PNG) | `tests/snapshots/`, `tests/snapshots/doc-scenes/` |
+| Tests | 791 escenarios en el workspace | `tests/*.rs`, `crates/*/tests/`, unitarios |
 | Fuzz | `csv`, `spec`, `workbook` | `fuzz/fuzz_targets/` |
 | Benchmarks / presupuestos | `csv`, `large_tree`, `palette_filter`, `plot_decimation`; `data_budget`, `stream_budget` | `benches/`, `tests/` |
 | Snippets de docs | compilados y ejecutados | `docs-site/scripts/check-examples.sh`, `crates/*/tests/docs.rs` |
@@ -182,13 +186,13 @@ demostrarlo con tests en vez de con confianza.
 | Comando | Qué cubre | Estado |
 |---|---|---|
 | `cargo xtask check` | Suite completa de la UI y los bindings | existe |
-| `cargo xtask core-check` | §1, §2, matriz de features y targets del core | **nuevo, fase 1** |
-| `cargo xtask pixels` | §5 dentro del contenedor de referencia | **nuevo, fase 1** |
-| `cargo xtask baseline [--compare]` | §0 | **nuevo, fase 1** |
-| `cargo xtask golden [--from\|--verify]` | §7 SWAP-03 | **nuevo, fase 1** |
-| `cargo xtask spec-check` | Todo ID activo tiene test | **nuevo, fase 1** |
-| `cargo xtask wasm` | PLAT-03 | **nuevo, fase 1** |
-| `cargo xtask doctor` | PLAT-04 | **nuevo, fase 1** |
+| `cargo xtask core-check` | §1, §2, matriz de features y targets del core | existe |
+| `cargo xtask pixels` | §5 dentro del contenedor de referencia | existe |
+| `cargo xtask baseline [--compare]` | §0 | existe |
+| `cargo xtask golden [--from\|--verify]` | §7 SWAP-03 | existe |
+| `cargo xtask spec-check` | Todo ID activo tiene test | existe |
+| `cargo xtask wasm` | PLAT-03 | existe |
+| `cargo xtask doctor` | PLAT-04 | existe |
 | `cargo xtask fuzz --time N` | ROB-01 | **nuevo, fase 5** |
 | `cargo xtask snapshots` | Regenera PNG (PIX-05) | existe |
 | `cargo xtask budgets` | ROB-03 | existe |

@@ -384,7 +384,7 @@ impl eframe::App for App {
         self.sync_window_title(ctx);
         self.sync_registry();
         if !self.overlay_open()
-            && let Some(id) = self.registry.shortcut(ctx, &commands::context())
+            && let Some(id) = crisol::commands::shortcut(&mut self.registry, ctx, &commands::context())
             && let Some(command) = commands::command_from_id(&id)
         {
             self.handle(ctx, command);
