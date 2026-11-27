@@ -10,7 +10,7 @@ tree. The host renders it with the component layer, accepts patches, and emits e
 
 ```toml
 [dependencies]
-crisol-host = "1.0"
+crisol-host = "0.1"
 ```
 
 ## Spec
