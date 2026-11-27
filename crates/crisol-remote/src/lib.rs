@@ -12,9 +12,7 @@ use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use crisol_host::{
-    FrameError, Host, HostError, Message, PROTOCOL_VERSION, Request, Response, read_frame, write_frame,
-};
+use crisol_host::{FrameError, Host, HostError, Message, PROTOCOL_VERSION, Request, Response, read_frame, write_frame};
 use sha1::{Digest, Sha1};
 
 /// A command callback: the server holds the host lock while it runs.
