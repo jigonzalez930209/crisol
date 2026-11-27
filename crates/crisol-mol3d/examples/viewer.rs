@@ -2,12 +2,12 @@
 //!
 //! Run with `cargo run -p crisol-mol3d --example viewer -- [file.xyz|.pdb|.cif|.mol|.poscar]`.
 
-use eframe::egui;
 use crisol_chem_core::Element;
 use crisol_mol3d::{
     Camera3D, ColorScheme, Mol3dScene, Mol3dView, OrbitalKind, RenderOptions, Representation, parse_cif, parse_mmcif,
     parse_mol, parse_pdb, parse_poscar, parse_xyz, render_png,
 };
+use eframe::egui;
 
 fn main() -> eframe::Result {
     let mut app = ViewerApp::new();
