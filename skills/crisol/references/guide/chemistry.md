@@ -2,10 +2,10 @@
 
 > A shared molecular document model, a 2D structure editor, and a 3D molecular and crystal viewer, published as three companion crates with the library. Live page: <https://jigonzalez930209.github.io/crisol/guide/chemistry.html>
 
-Three optional crates add chemistry to an crisol application. They are plugins in
+Three optional crates add chemistry to a Crisol application. They are plugins in
 the sense that the library does not depend on them: add the ones you need, drive them from
 your own `Command` enum, and leave the rest out. They share the library's version
-(`1.2.x`) and are published together.
+(`0.1.x`) and are published together.
 
 | Crate | What it is | Depends on |
 |---|---|---|
@@ -15,8 +15,8 @@ your own `Command` enum, and leave the rest out. They share the library's versio
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.3"   # also brings crisol-chem-core
-crisol-mol3d = "1.3"    # add the `gpu` feature for the wgpu renderer
+crisol-chem2d = "0.1"   # also brings crisol-chem-core
+crisol-mol3d = "0.1"    # add the `gpu` feature for the wgpu renderer
 ```
 
 `chem2d` and `mol3d` use the same atoms, bonds, selection, and document id, so a 2D editor
