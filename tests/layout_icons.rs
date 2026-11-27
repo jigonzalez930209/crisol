@@ -4,11 +4,11 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::egui::{self, Role, pos2};
 use crisol::metrics::STATUS_HEIGHT;
 use crisol::{Icons, MaterialIcons, StatusItem};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 #[test]
 fn the_status_bar_lays_out_left_and_right_cells() {
