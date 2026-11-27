@@ -1,6 +1,11 @@
 # Roadmap
 
-Where egui-workbench is going, from 0.3 to 1.0.0. Discussion and proposals: GitHub issues.
+> **Historical UI roadmap.** This document records the line that became Crisol 0.1.3.
+> The active core publication plan is [`ROADMAP_CORE.md`](ROADMAP_CORE.md). The milestone
+> this document calls **2.0** is now **Crisol 1.0**.
+
+Where Crisol came from: the UI line from the original 0.3 milestones to 1.3.0 and the
+0.1.3 rename. Discussion and proposals: GitHub issues.
 
 ## How to read this document
 
@@ -17,9 +22,13 @@ Where egui-workbench is going, from 0.3 to 1.0.0. Discussion and proposals: GitH
 - There are more 0.x releases than a typical crate has on purpose: each one is small
   enough to finish, test, and document properly before the next starts.
 
-## Where we are: 1.3.0
+## Where the UI line is: Crisol 0.1.3 (formerly 1.3.0)
 
-egui-workbench is a desktop shell plus content components for egui 0.37: nine themes, an
+Crisol 0.1.3 is the renamed continuation of `egui-workbench` 1.3.0. It is a rename
+release with no behavior changes; the core split and the path to Crisol 1.0 are in
+[`ROADMAP_CORE.md`](ROADMAP_CORE.md).
+
+crisol is a desktop shell plus content components for egui 0.37: nine themes, an
 undecorated window with title bar and menus, tabs, explorer tree, dialogs, command
 palette, toasts, a shadcn-style component layer, 2,410 Lucide icons, the Material file
 icons, `Plot` (many chart families, legend animations, SVG/PNG export), `Plot3D`, a
@@ -59,7 +68,7 @@ families, colormaps and colorbars, serialized annotations and regions, signal an
 tools and nonlinear fits with errors, math text, vector PDF and size presets, and the
 GPU filled-surface path for `Plot3D`.
 
-0.11.0 added the host: `egui-workbench-host` with a versioned spec and JSON Schema, the
+0.11.0 added the host: `crisol-host` with a versioned spec and JSON Schema, the
 patch model, the runtime, data buffers, the transport protocol and frames, the sidecar
 binary, native custom widgets, hot reload, and conformance fixtures.
 
@@ -110,9 +119,9 @@ move and rotate handles, a grouped chemistry library, vector tool icons, a canon
 idempotent 2D layout, and skeletal rendering with aromatic-circle/Kekulé consistency.
 
 1.2.0 publishes the chemistry plugins as companion crates versioned with the library:
-`egui-workbench-chem-core` (the shared document model, selection bus, events, and
-background jobs), `egui-workbench-chem2d` (the 2D structure editor), and
-`egui-workbench-mol3d` (the 3D molecular and crystal viewer). It also hardens the whole
+`crisol-chem-core` (the shared document model, selection bus, events, and
+background jobs), `crisol-chem2d` (the 2D structure editor), and
+`crisol-mol3d` (the 3D molecular and crystal viewer). It also hardens the whole
 workspace: bounded readers and limits for untrusted files, read-only SQLite, a safe
 session writer, corrected dihedral and aromaticity chemistry, and a release workflow that
 builds each platform in parallel on native runners.
@@ -472,7 +481,7 @@ after the host is a thin binding or a transport.
 
 **Headline:** describe an application as data, run it, and send changes as patches.
 
-New crate in this repository: `egui-workbench-host`.
+New crate in this repository: `crisol-host`.
 
 - **Spec:** window, theme and style, commands and menus, explorer tree, tabs and the
   workspace layout, panels, status bar, and a widget tree for content (layout
@@ -487,7 +496,7 @@ New crate in this repository: `egui-workbench-host`.
 - **A transport-agnostic protocol** (JSON-RPC style, with a binary channel for buffers),
   versioned, rejecting what it does not know. In-process, stdio, sockets, and
   WebSocket all carry the same messages.
-- **Sidecar mode:** a small `egui-workbench` binary that reads the spec and patches and
+- **Sidecar mode:** a small `crisol` binary that reads the spec and patches and
   writes events. Any language that can spawn a process can drive a native window.
 - **Hot reload** of specs during development.
 - **Escape hatch:** a `custom` node that a Rust extension crate registers, for products
@@ -500,7 +509,7 @@ pixel; the starter application can be rebuilt as a spec.
 
 ## 0.12.0: Python
 
-**Headline:** `pip install egui-workbench` gives a Python script a native, IDE-grade
+**Headline:** `pip install crisol` gives a Python script a native, IDE-grade
 window with no Rust toolchain.
 
 - PyO3 and maturin; `abi3` wheels for CPython 3.9 and newer on Linux (manylinux, x86_64
@@ -517,7 +526,7 @@ window with no Rust toolchain.
 - A Python section in the guide with the same live demos.
 
 ```python
-from egui_workbench import Workbench, Command
+from crisol import Workbench, Command
 
 app = Workbench(title="My App", theme="github-dark")
 app.menu("File", [Command("save", "Save", shortcut="Ctrl+S")])
@@ -687,7 +696,7 @@ No new features. The release states the promise:
 | Benchmarks and WebAssembly size in CI | Benchmarks exist (`benches/`, `docs/BENCHMARKS.md`) and run by hand; `cargo xtask budgets` runs the ignored budgets in release mode. | Record both per release in `docs/BENCHMARKS.md`. |
 | C ABI binaries | The release workflow ships Linux, macOS, and Windows archives; the `C ABI` manual workflow builds them on all three runners before a tag. | Dispatch `C ABI` once before tagging. |
 | Unmaintained dependencies | Our direct use of `chrono` and `serde_yaml` was replaced by `jiff` and `serde_norway` in 1.0.4. `chrono` remains transitive through `arrow`/`parquet`; the ignore is an approved scope exception (2026-11-25). | Drop the last ignore when Arrow removes chrono. |
-| `egui-workbench-core` split | Not done (Decision 1). | Revisit before a 2.0. |
+| `crisol-core` split | Not done in the old line. | Active now: see `ROADMAP_CORE.md`; the old 2.0 is Crisol 1.0. |
 
 ## Cross-cutting rules
 
@@ -700,7 +709,7 @@ These apply to every release.
 - **Accessibility parity.** Every node keeps its AccessKit role and name, whatever
   language built it.
 - **Size budgets.** Icon packs, plots, 3D, the viewer, connectors, `wasmtime`, and the GPU
-  renderer are features. A default `egui-workbench` build stays small, and CI records
+  renderer are features. A default `crisol` build stays small, and CI records
   the WebAssembly size.
 - **Performance is tested.** Budgets live in benchmarks and the `*_budget` tests, which
   run locally before each tag; CI does not run them yet.
@@ -727,19 +736,22 @@ A release is done when all of these are true:
 
 1. **One crate or a workspace.** *Not taken for 1.0:* the crates were split by binding
    (host, remote, agent, extensions, C, Python) but there is no egui-free
-   `egui-workbench-core`, so the 1.x line tracks egui as a whole. egui types appear in our public API, so every egui
+   `crisol-core`, so the 1.x line tracks egui as a whole. egui types appear in our public API, so every egui
    breaking release is a breaking release for us, and that conflicts with a 1.0 promise.
-   Recommended: split before 0.4 into an egui-free core (`egui-workbench-core`:
+   Recommended: split before 0.4 into an egui-free core (`crisol-core`:
    commands, contexts, history, workspace and layout schema, dataset, query, protocol
-   types), the egui-dependent crates (`egui-workbench` for the shell and components,
-   `egui-workbench-plot`), and the bindings. `egui-workbench` keeps re-exporting
+   types), the egui-dependent crates (`crisol` for the shell and components,
+   `crisol-plot`), and the bindings. `crisol` keeps re-exporting
    everything, so applications do not change. The core can reach a true 1.0; the
    egui-dependent crates track egui.
    **Decision at 1.0.4:** take this split at 2.0, not in the 1.x line. The 2.0 cut moves
-   the protocol, spec, patch, and dataset types into `egui-workbench-core`;
-   `egui-workbench`, `egui-workbench-host`, `egui-workbench-remote`, and
-   `egui-workbench-agent` depend on it and re-export the types they expose today. Until
+   the protocol, spec, patch, and dataset types into `crisol-core`;
+   `crisol`, `crisol-host`, `crisol-remote`, and
+   `crisol-agent` depend on it and re-export the types they expose today. Until
    then, egui minors continue to ship as majors of the egui-dependent crates.
+   **Update at the Crisol rename:** the split is now the active plan in
+   [`ROADMAP_CORE.md`](ROADMAP_CORE.md). Crisol starts at 0.1.3 and the old 2.0 is
+   Crisol 1.0.
 2. **The egui policy at 1.0.** Recommended: a 1.x line supports one egui minor; a new egui
    minor ships as a new major of the egui-dependent crates only when egui's own breaking
    changes reach our signatures, and the core and the protocol do not change.
