@@ -4,10 +4,10 @@
 
 mod common;
 
-use egui_kittest::Harness;
 use crisol::components::plot::{Bounds, Plot, PlotHover, PlotState, Series, Smoothing, YAxis};
 use crisol::egui::{self, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2};
 use crisol::{Icons, ThemeId, theme};
+use egui_kittest::Harness;
 
 struct Board {
     icons: Icons,
