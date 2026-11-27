@@ -2,78 +2,7 @@
 
 pub(super) use super::transform::{SecondAxis, Transform};
 
-/// An axis-aligned range in data space.
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bounds {
-    /// Smallest x.
-    pub min_x: f64,
-    /// Largest x.
-    pub max_x: f64,
-    /// Smallest y.
-    pub min_y: f64,
-    /// Largest y.
-    pub max_y: f64,
-}
-
-impl Bounds {
-    /// Bounds from two corners in any order.
-    pub fn from_corners(a: [f64; 2], b: [f64; 2]) -> Self {
-        Self {
-            min_x: a[0].min(b[0]),
-            max_x: a[0].max(b[0]),
-            min_y: a[1].min(b[1]),
-            max_y: a[1].max(b[1]),
-        }
-    }
-
-    pub(super) const NOTHING: Self = Self {
-        min_x: f64::INFINITY,
-        max_x: f64::NEG_INFINITY,
-        min_y: f64::INFINITY,
-        max_y: f64::NEG_INFINITY,
-    };
-
-    pub(super) fn is_valid(&self) -> bool {
-        self.min_x.is_finite()
-            && self.max_x.is_finite()
-            && self.min_y.is_finite()
-            && self.max_y.is_finite()
-            && self.min_x <= self.max_x
-            && self.min_y <= self.max_y
-    }
-
-    pub(super) fn extend(&mut self, point: [f64; 2]) {
-        if point[0].is_finite() && point[1].is_finite() {
-            self.min_x = self.min_x.min(point[0]);
-            self.max_x = self.max_x.max(point[0]);
-            self.min_y = self.min_y.min(point[1]);
-            self.max_y = self.max_y.max(point[1]);
-        }
-    }
-
-    pub(super) fn union(&mut self, other: &Self) {
-        if other.is_valid() {
-            self.extend([other.min_x, other.min_y]);
-            self.extend([other.max_x, other.max_y]);
-        }
-    }
-
-    /// Width in data units.
-    pub fn width(&self) -> f64 {
-        self.max_x - self.min_x
-    }
-
-    /// Height in data units.
-    pub fn height(&self) -> f64 {
-        self.max_y - self.min_y
-    }
-
-    /// Whether `point` lies inside (edges included).
-    pub fn contains(&self, point: [f64; 2]) -> bool {
-        (self.min_x..=self.max_x).contains(&point[0]) && (self.min_y..=self.max_y).contains(&point[1])
-    }
-}
+pub use crate::core::data::Bounds;
 
 /// How values map onto an axis.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

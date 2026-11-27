@@ -375,6 +375,7 @@ impl<'a> DataGrid<'a> {
                                     CellValue::Bool(_) => ui.visuals().hyperlink_color,
                                     CellValue::Date(_) | CellValue::Time(_) => ui.visuals().warn_fg_color,
                                     CellValue::Text(_) | CellValue::Category(_) => ui.visuals().text_color(),
+                                    _ => ui.visuals().text_color(),
                                 };
                                 ui.painter().text(
                                     egui::pos2(x + 6.0, rect.center().y),
@@ -434,6 +435,7 @@ fn cell_json(cell: CellValue<'_>) -> serde_json::Value {
         CellValue::Text(value) | CellValue::Category(value) => serde_json::Value::from(value),
         CellValue::Date(value) => serde_json::Value::from(value),
         CellValue::Time(value) => serde_json::Value::from(value),
+        _ => serde_json::Value::Null,
     }
 }
 

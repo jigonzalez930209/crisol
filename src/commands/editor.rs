@@ -3,7 +3,7 @@
 use egui::epaint::Shadow;
 use egui::{Color32, Context, Frame, Id, Modal, RichText, ScrollArea, Sense};
 
-use super::{CommandId, CommandRegistry, KeySequence};
+use super::{CommandId, CommandRegistry, Key, KeySequence, pressed_chord};
 use crate::{close_glyph, text_field};
 
 /// One change the editor applied to the registry.
@@ -107,11 +107,11 @@ pub fn show_keybindings_editor(
         return changes;
     }
     if let Some(command) = state.recording.clone()
-        && let Some(chord) = CommandRegistry::pressed_chord(ctx)
+        && let Some(chord) = pressed_chord(ctx)
     {
         // The recording consumes the key so it cannot also trigger a command.
         ctx.input_mut(|input| input.events.retain(|event| !matches!(event, egui::Event::Key { .. })));
-        if chord.key == egui::Key::Escape {
+        if chord.key == Key::Escape {
             state.recording = None;
             state.error = None;
         } else {

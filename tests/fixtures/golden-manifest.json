@@ -1,0 +1,11 @@
+{
+  "commit": "b623c9fc6abe34515b7b659249da19cebec64850",
+  "crisol_version": "0.1.3",
+  "fixtures": {
+    "tests/fixtures/keybindings/golden.json": "915ade1cfa05a33fcced6cefd0cd2a8fd4f6f0e4b8d095553091af109f14bb27",
+    "tests/fixtures/metrics/golden-0.1.3.json": "d616a10da83dbb6ae861f2d3dbdd40619beb111dbedd4860485606dd1b744082",
+    "tests/fixtures/query/golden-0.1.3.json": "19741c31595dcad5aee150aa0768f2cc4e32ffa0803d04133dac0a262d3152e0",
+    "tests/fixtures/theme/golden-0.1.3.json": "6e765f85ea5b790bf0f487fd186b9d72b8a4d94b7523cad5468adf200e6c06ac"
+  },
+  "source": "v0.1.3"
+}

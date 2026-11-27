@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "sequence": 1,
+      "timestamp": 1.0,
+      "command": "file.save",
+      "args": null,
+      "label": "Saved"
+    },
+    {
+      "sequence": 2,
+      "timestamp": 0.0,
+      "command": "file.rename",
+      "args": {
+        "name": "Two"
+      },
+      "label": "Renamed"
+    }
+  ],
+  "next_sequence": 3
+}

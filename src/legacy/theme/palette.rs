@@ -2,7 +2,7 @@
 
 use egui::Color32;
 
-use crate::{Theme, ThemeMode};
+use super::{Theme, ThemeMode};
 
 /// A stable theme identifier.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

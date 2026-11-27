@@ -480,6 +480,64 @@ dependencies = [
 ]
 
 [[package]]
+name = "crisol"
+version = "0.1.3"
+dependencies = [
+ "calamine",
+ "crisol-core",
+ "eframe",
+ "egui",
+ "image",
+ "jiff",
+ "pulldown-cmark",
+ "resvg",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "toml",
+ "usvg",
+]
+
+[[package]]
+name = "crisol-core"
+version = "0.1.3"
+dependencies = [
+ "calamine",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "crisol-host"
+version = "0.1.3"
+dependencies = [
+ "crisol",
+ "eframe",
+ "egui",
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "crisol-wasm"
+version = "0.1.3"
+dependencies = [
+ "console_error_panic_hook",
+ "crisol",
+ "crisol-host",
+ "egui",
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "wasm-bindgen-test",
+ "web-sys",
+]
+
+[[package]]
 name = "crossbeam-utils"
 version = "0.8.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -689,53 +747,6 @@ dependencies = [
  "web-time",
  "windows-sys 0.61.2",
  "winit",
-]
-
-[[package]]
-name = "crisol"
-version = "1.3.0"
-dependencies = [
- "calamine",
- "eframe",
- "egui",
- "image",
- "jiff",
- "pulldown-cmark",
- "resvg",
- "rust-embed",
- "serde",
- "serde_json",
- "serde_norway",
- "toml",
- "usvg",
-]
-
-[[package]]
-name = "crisol-host"
-version = "1.3.0"
-dependencies = [
- "eframe",
- "egui",
- "crisol",
- "schemars",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "crisol-wasm"
-version = "1.3.0"
-dependencies = [
- "console_error_panic_hook",
- "egui",
- "crisol",
- "crisol-host",
- "js-sys",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wasm-bindgen-test",
- "web-sys",
 ]
 
 [[package]]

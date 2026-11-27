@@ -1,0 +1,160 @@
+{
+  "bindings": [
+    {
+      "command": "workbench.keybindings",
+      "keys": "Ctrl+K Ctrl+S"
+    },
+    {
+      "command": "edit.redo",
+      "keys": "Ctrl+Y"
+    },
+    {
+      "command": "edit.undo",
+      "keys": "Ctrl+Z"
+    },
+    {
+      "command": "editor.paste",
+      "keys": "Ctrl+V"
+    },
+    {
+      "command": "file.duplicate",
+      "keys": "Ctrl+S"
+    },
+    {
+      "command": "file.save",
+      "keys": "Ctrl+S"
+    },
+    {
+      "command": "file.save-as",
+      "keys": "Ctrl+Shift+S"
+    },
+    {
+      "command": "workbench.palette",
+      "keys": "Ctrl+Shift+P"
+    }
+  ],
+  "commands": [
+    {
+      "category": "Edit",
+      "enabled": true,
+      "id": "edit.redo",
+      "keys": "Ctrl+Y",
+      "title": "Redo",
+      "when": ""
+    },
+    {
+      "category": "Edit",
+      "enabled": true,
+      "id": "edit.undo",
+      "keys": "Ctrl+Z",
+      "title": "Undo",
+      "when": ""
+    },
+    {
+      "category": "Edit",
+      "enabled": true,
+      "id": "editor.paste",
+      "keys": "Ctrl+V",
+      "title": "Paste",
+      "when": "editorFocus && !dialogOpen"
+    },
+    {
+      "category": "General",
+      "enabled": true,
+      "id": "file.duplicate",
+      "keys": "Ctrl+S",
+      "title": "Duplicate",
+      "when": ""
+    },
+    {
+      "category": "File",
+      "enabled": true,
+      "id": "file.save",
+      "keys": "Ctrl+S",
+      "title": "Save",
+      "when": ""
+    },
+    {
+      "category": "File",
+      "enabled": true,
+      "id": "file.save-as",
+      "keys": "Ctrl+Shift+S",
+      "title": "Save As",
+      "when": ""
+    },
+    {
+      "category": "View",
+      "enabled": true,
+      "id": "workbench.keybindings",
+      "keys": "Ctrl+K Ctrl+S",
+      "title": "Keyboard Shortcuts",
+      "when": ""
+    },
+    {
+      "category": "View",
+      "enabled": true,
+      "id": "workbench.palette",
+      "keys": "Ctrl+Shift+P",
+      "title": "Command Palette",
+      "when": ""
+    }
+  ],
+  "conflicts": [
+    {
+      "command": "file.duplicate",
+      "existing": "file.save",
+      "sequence": "Ctrl+S"
+    }
+  ],
+  "palette": [
+    {
+      "commands": [
+        "edit.redo",
+        "edit.undo",
+        "file.duplicate",
+        "file.save",
+        "file.save-as",
+        "workbench.keybindings",
+        "workbench.palette"
+      ],
+      "context": ""
+    },
+    {
+      "commands": [
+        "edit.redo",
+        "edit.undo",
+        "editor.paste",
+        "file.duplicate",
+        "file.save",
+        "file.save-as",
+        "workbench.keybindings",
+        "workbench.palette"
+      ],
+      "context": "editorFocus"
+    },
+    {
+      "commands": [
+        "edit.redo",
+        "edit.undo",
+        "file.duplicate",
+        "file.save",
+        "file.save-as",
+        "workbench.keybindings",
+        "workbench.palette"
+      ],
+      "context": "dialogOpen,editorFocus"
+    },
+    {
+      "commands": [
+        "edit.redo",
+        "edit.undo",
+        "file.duplicate",
+        "file.save",
+        "file.save-as",
+        "workbench.keybindings",
+        "workbench.palette"
+      ],
+      "context": "dirty,hasSelection"
+    }
+  ]
+}

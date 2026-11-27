@@ -5,6 +5,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod common;
+
 use crisol::egui::{self, Role};
 use crisol::metrics::{SIDEBAR_WIDTH, STATUS_HEIGHT, TAB_HEIGHT, TITLE_HEIGHT};
 use crisol::{
@@ -233,30 +235,23 @@ fn workbench<'a>(id: ThemeId) -> Harness<'a, Frame> {
     };
     Harness::builder()
         .with_size(egui::vec2(980.0, 600.0))
+        .with_pixels_per_point(common::snapshot_scale())
         .with_max_steps(64)
         .with_context_setup(move |ctx| theme::apply_id(ctx, id))
         .build_ui_state(draw, state)
 }
 
-fn snapshot_workbench(id: ThemeId, name: &str) {
-    let mut harness = workbench(id);
-    harness.run();
-    harness.snapshot(name);
-}
-
 #[test]
-fn workbench_github_light() {
-    snapshot_workbench(ThemeId::GithubLight, "workbench-github-light");
-}
-
-#[test]
-fn workbench_github_dark() {
-    snapshot_workbench(ThemeId::GithubDark, "workbench-github-dark");
-}
-
-#[test]
-fn workbench_dracula() {
-    snapshot_workbench(ThemeId::Dracula, "workbench-dracula");
+fn workbench_every_theme() {
+    // PIX-04: every published theme has a workbench poster.
+    let mut results = egui_kittest::SnapshotResults::new();
+    for id in ThemeId::ALL {
+        let mut harness = workbench(id);
+        harness.run();
+        harness.snapshot(common::snapshot_name(format!("workbench-{}", id.as_setting())));
+        results.extend_harness(&mut harness);
+    }
+    drop(results);
 }
 
 #[test]
@@ -264,7 +259,7 @@ fn settings_dialog() {
     let mut harness = workbench(ThemeId::GithubLight);
     harness.state_mut().settings = true;
     harness.run();
-    harness.snapshot("settings-github-light");
+    harness.snapshot(common::snapshot_name("settings-github-light"));
 }
 
 #[test]
@@ -272,7 +267,7 @@ fn settings_dialog_dark() {
     let mut harness = workbench(ThemeId::GithubDark);
     harness.state_mut().settings = true;
     harness.run();
-    harness.snapshot("settings-github-dark");
+    harness.snapshot(common::snapshot_name("settings-github-dark"));
 }
 
 #[test]
@@ -280,7 +275,7 @@ fn command_palette() {
     let mut harness = workbench(ThemeId::OneDarkPro);
     harness.state_mut().palette.open();
     harness.run();
-    harness.snapshot("palette-one-dark-pro");
+    harness.snapshot(common::snapshot_name("palette-one-dark-pro"));
 }
 
 #[test]
@@ -292,5 +287,5 @@ fn tree_context_menu_and_pill() {
         .get_by_role_and_label(Role::TreeItem, "README.md")
         .click_secondary();
     harness.run();
-    harness.snapshot("context-menu-github-dark");
+    harness.snapshot(common::snapshot_name("context-menu-github-dark"));
 }

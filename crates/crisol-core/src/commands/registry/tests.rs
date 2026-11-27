@@ -1,9 +1,7 @@
 //! Unit tests for the command registry.
 
-use egui::{Event, Key, Modifiers, RawInput};
-
 use super::*;
-use crate::commands::{ArgSchema, When, WhenContext};
+use crate::commands::{ArgSchema, Key, Modifiers, When, WhenContext};
 
 fn registry() -> CommandRegistry {
     let mut registry = CommandRegistry::new();
@@ -60,80 +58,64 @@ fn rebinding_rejects_a_sequence_owned_by_another_command() {
     );
 }
 
-fn press(ctx: &Context, modifiers: Modifiers, key: Key) -> Option<CommandId> {
-    let input = RawInput {
-        events: vec![Event::Key {
-            key,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers,
-        }],
-        ..RawInput::default()
-    };
-    let mut hit = None;
-    let mut registry = registry();
-    let context = WhenContext::new().with("editorFocus");
-    let mut output = ctx.run_ui(input, |ui| {
-        hit = registry.shortcut(ui.ctx(), &context);
-    });
-    output.textures_delta.clear();
-    hit
+fn key(registry: &mut CommandRegistry, sequence: &str, now: f64, context: &WhenContext) -> KeyOutcome {
+    let chord = KeyChord::parse(sequence).expect("chord");
+    registry.handle_key(chord.key, chord.modifiers, now, context)
 }
 
 #[test]
-fn shortcuts_respect_context_and_enabled_state() {
-    let ctx = Context::default();
+fn shortcuts_respect_context_enabled_state_and_consumption() {
+    let mut registry = registry();
+    let context = WhenContext::new().with("editorFocus");
     assert_eq!(
-        press(&ctx, Modifiers::COMMAND, Key::S),
+        key(&mut registry, "Ctrl+S", 0.0, &context).command,
         Some(CommandId::new("file.save"))
     );
     assert_eq!(
-        press(&ctx, Modifiers::COMMAND, Key::V),
+        key(&mut registry, "Ctrl+V", 0.0, &context).command,
         Some(CommandId::new("edit.paste"))
     );
+    let empty = WhenContext::new();
+    assert_eq!(key(&mut registry, "Ctrl+V", 0.0, &empty).command, None);
+    assert!(!key(&mut registry, "Ctrl+V", 0.0, &empty).consumed);
+    registry.set_enabled(&CommandId::new("file.save"), false);
+    assert_eq!(key(&mut registry, "Ctrl+S", 0.0, &context).command, None);
+    assert!(!key(&mut registry, "Ctrl+Q", 0.0, &context).consumed);
 }
 
 #[test]
-fn chord_sequences_wait_for_the_second_chord() {
-    let ctx = Context::default();
+fn chord_sequences_wait_for_the_second_chord_and_time_out() {
     let mut registry = CommandRegistry::new();
     registry.register(Command::new("workbench.keybindings", "Keybindings").shortcut("Ctrl+K Ctrl+S"));
     let context = WhenContext::new();
-    let mut hit = None;
-    let mut output = ctx.run_ui(
-        RawInput {
-            events: vec![Event::Key {
-                key: Key::K,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: Modifiers::COMMAND,
-            }],
-            ..RawInput::default()
-        },
-        |ui| {
-            hit = registry.shortcut(ui.ctx(), &context);
-            assert_eq!(registry.pending().len(), 1);
-        },
+    let first = key(&mut registry, "Ctrl+K", 0.0, &context);
+    assert!(first.consumed);
+    assert_eq!(first.command, None);
+    assert_eq!(registry.pending().len(), 1);
+    let second = key(&mut registry, "Ctrl+S", 1.0, &context);
+    assert_eq!(second.command, Some(CommandId::new("workbench.keybindings")));
+    assert!(registry.pending().is_empty());
+
+    let first = key(&mut registry, "Ctrl+K", 2.0, &context);
+    assert!(first.consumed);
+    let late = key(
+        &mut registry,
+        "Ctrl+S",
+        2.0 + CommandRegistry::DEFAULT_TIMEOUT + 0.1,
+        &context,
     );
-    output.textures_delta.clear();
-    assert!(hit.is_none());
-    let mut output = ctx.run_ui(
-        RawInput {
-            events: vec![Event::Key {
-                key: Key::S,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: Modifiers::COMMAND,
-            }],
-            ..RawInput::default()
-        },
-        |ui| hit = registry.shortcut(ui.ctx(), &context),
-    );
-    output.textures_delta.clear();
-    assert_eq!(hit, Some(CommandId::new("workbench.keybindings")));
+    assert!(!late.consumed);
+    assert!(registry.pending().is_empty());
+}
+
+#[test]
+fn a_wrong_second_chord_abandons_the_sequence() {
+    let mut registry = CommandRegistry::new();
+    registry.register(Command::new("workbench.keybindings", "Keybindings").shortcut("Ctrl+K Ctrl+S"));
+    let context = WhenContext::new();
+    assert!(key(&mut registry, "Ctrl+K", 0.0, &context).consumed);
+    assert!(!key(&mut registry, "Ctrl+O", 0.1, &context).consumed);
+    assert!(registry.pending().is_empty());
 }
 
 #[test]
@@ -147,6 +129,19 @@ fn recent_commands_keep_the_newest_twelve() {
         registry.recent().next().map(ToString::to_string),
         Some("command.19".to_owned())
     );
+}
+
+#[test]
+fn palette_entries_respect_context_and_enabled_state() {
+    let mut registry = registry();
+    let context = WhenContext::new();
+    assert_eq!(registry.palette_entries(&context).len(), 2);
+    registry.set_enabled(&CommandId::new("file.save"), false);
+    let entries = registry.palette_entries(&context);
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].label, "Save As…");
+    let selection = WhenContext::new().with("editorFocus");
+    assert_eq!(registry.palette_entries(&selection).len(), 2);
 }
 
 #[test]
@@ -173,4 +168,15 @@ fn commands_and_ids_round_trip_through_json() {
     let back: Command = serde_json::from_str(&json).expect("deserialize command");
     assert_eq!(back.id, command.id);
     assert_eq!(back.args, command.args);
+}
+
+#[test]
+fn modifiers_from_a_pattern_reach_the_same_command() {
+    let mut registry = registry();
+    let context = WhenContext::new();
+    let outcome = registry.handle_key(Key::S, Modifiers::COMMAND, 0.0, &context);
+    assert_eq!(outcome.command, Some(CommandId::new("file.save")));
+    let outcome = registry.handle_key(Key::A, Modifiers::COMMAND, 0.0, &context);
+    assert_eq!(outcome.command, None);
+    assert!(!outcome.consumed);
 }

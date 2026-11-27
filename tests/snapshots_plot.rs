@@ -4,6 +4,8 @@
 //! Refresh with `UPDATE_SNAPSHOTS=1 cargo test --test snapshots_plot`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
 use crisol::components::plot::*;
 use crisol::{Icons, ThemeId, egui, theme};
 
@@ -44,6 +46,7 @@ fn st() -> S {
 fn render(name: &str, id: ThemeId, size: [f32; 2], pointer: Option<egui::Pos2>, f: fn(&mut egui::Ui, &mut S)) {
     let mut h = egui_kittest::Harness::builder()
         .with_size(egui::vec2(size[0], size[1]))
+        .with_pixels_per_point(common::snapshot_scale())
         .with_max_steps(8)
         .with_context_setup(move |ctx| theme::apply_id(ctx, id))
         .build_ui_state(
@@ -57,7 +60,7 @@ fn render(name: &str, id: ThemeId, size: [f32; 2], pointer: Option<egui::Pos2>, 
         h.hover_at(p);
         h.run_steps(3);
     }
-    h.snapshot(format!("plot-{name}"));
+    h.snapshot(common::snapshot_name(format!("plot-{name}")));
 }
 
 fn main_plot(ui: &mut egui::Ui, s: &mut S) {

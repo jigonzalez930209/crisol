@@ -1,9 +1,12 @@
 //! Parsing, formatting, and matching of one chord or a chord sequence.
+//!
+//! The core owns the state and the syntax; the UI adapts `egui::Key` and
+//! `egui::Modifiers` and feeds `(key, modifiers)` pairs here (CORE-KEY-02/03).
 
 use std::fmt;
 use std::str::FromStr;
 
-use egui::{Key, Modifiers};
+use super::key::{Key, Modifiers};
 
 /// One key press with its modifiers, such as `Ctrl+Shift+P`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -41,7 +44,8 @@ impl KeyChord {
             }
             match token.to_ascii_lowercase().as_str() {
                 "ctrl" | "control" => modifiers |= Modifiers::COMMAND,
-                "cmd" | "command" | "cmdorctrl" | "commandorcontrol" => modifiers |= Modifiers::COMMAND,
+                "cmd" | "command" => modifiers |= Modifiers::MAC_CMD,
+                "cmdorctrl" | "commandorcontrol" => modifiers |= Modifiers::COMMAND,
                 "meta" | "super" | "win" | "windows" => modifiers |= Modifiers::MAC_CMD,
                 "alt" | "option" | "opt" => modifiers |= Modifiers::ALT,
                 "shift" => modifiers |= Modifiers::SHIFT,

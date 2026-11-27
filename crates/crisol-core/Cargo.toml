@@ -1,0 +1,78 @@
+[package]
+name = "crisol-core"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Crisol core: an egui-free data model, themes, metrics, localization, commands, state, and storage."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-core"
+keywords = ["dataframe", "themes", "commands", "protocol", "scientific"]
+categories = ["data-structures", "gui"]
+include = ["/src/**", "/locales/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = ["serde", "data", "storage", "state", "threads"]
+
+# Native threads, the monotonic system clock, and file I/O.
+threads = []
+# Serializable state.
+serde = ["dep:serde", "dep:serde_json"]
+# Atomic persistence and versioned workspace files.
+storage = ["serde"]
+# Documents, history, layout, workspace, and recovery.
+state = ["serde", "storage"]
+# The typed, lazy data model.
+data = []
+# Delimited text connector.
+csv = ["data"]
+# Spreadsheet connector through `calamine`.
+workbook = ["data", "dep:calamine"]
+# Arrow IPC connector.
+arrow = ["data", "dep:arrow"]
+# Parquet connector (Arrow-backed).
+parquet = ["arrow", "dep:parquet", "dep:bytes"]
+# SQLite connector.
+sqlite = ["data", "dep:rusqlite"]
+# In-memory ring buffer connector.
+ring = ["data"]
+# Channel/socket/serial adapter.
+channel = ["data"]
+# The public conformance suite for data backends (SWAP-04).
+conformance = ["data"]
+
+[dependencies]
+thiserror = "2"
+serde = { version = "1", features = ["derive", "rc"], optional = true }
+serde_json = { version = "1", optional = true }
+calamine = { version = "0.38", default-features = false, optional = true }
+arrow = { version = "60", optional = true, default-features = false, features = ["ipc"] }
+parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }
+bytes = { version = "1", optional = true }
+rusqlite = { version = "0.32", optional = true, features = ["bundled"] }
+
+[dev-dependencies]
+rayon = "1"
+sha2 = "0.10"
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+proptest = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"

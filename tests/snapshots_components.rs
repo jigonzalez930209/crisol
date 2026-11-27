@@ -114,22 +114,22 @@ fn board<'a>(id: ThemeId) -> egui_kittest::Harness<'a, Board> {
 }
 
 #[test]
-fn components_github_light() {
-    let mut harness = board(ThemeId::GithubLight);
-    harness.run();
-    harness.snapshot("components-github-light");
-}
-
-#[test]
-fn components_github_dark() {
-    let mut harness = board(ThemeId::GithubDark);
-    harness.run();
-    harness.snapshot("components-github-dark");
+fn components_every_theme() {
+    // PIX-04: every published theme has a component poster.
+    let mut results = egui_kittest::SnapshotResults::new();
+    for id in ThemeId::ALL {
+        let mut harness = board(id);
+        harness.run();
+        harness.snapshot(common::snapshot_name(format!("components-{}", id.as_setting())));
+        results.extend_harness(&mut harness);
+    }
+    drop(results);
 }
 
 fn styled<'a>(theme: crisol::Theme, style: crisol::style::WorkbenchStyle) -> egui_kittest::Harness<'a, Board> {
     egui_kittest::Harness::builder()
         .with_size(egui::vec2(760.0, 600.0))
+        .with_pixels_per_point(common::snapshot_scale())
         .with_max_steps(64)
         .with_context_setup(move |ctx| {
             crisol::style::set(ctx, style);
@@ -146,7 +146,7 @@ fn components_compact_sharp() {
         WorkbenchStyle::sharp().with_density(Density::Compact),
     );
     harness.run();
-    harness.snapshot("components-compact-sharp");
+    harness.snapshot(common::snapshot_name("components-compact-sharp"));
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn components_comfortable_rounded() {
         WorkbenchStyle::rounded().with_density(Density::Comfortable),
     );
     harness.run();
-    harness.snapshot("components-comfortable-rounded");
+    harness.snapshot(common::snapshot_name("components-comfortable-rounded"));
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn components_large_text_borderless() {
         },
     );
     harness.run();
-    harness.snapshot("components-large-text-borderless");
+    harness.snapshot(common::snapshot_name("components-large-text-borderless"));
 }
 
 #[test]
@@ -180,7 +180,7 @@ fn components_custom_accent() {
     let brand = crisol::Theme::dark().with_accent(egui::Color32::from_rgb(0xe0, 0x6c, 0x2b));
     let mut harness = styled(brand, crisol::style::WorkbenchStyle::default());
     harness.run();
-    harness.snapshot("components-custom-accent");
+    harness.snapshot(common::snapshot_name("components-custom-accent"));
 }
 
 #[test]
@@ -203,7 +203,7 @@ fn toast_with_action() {
         },
     );
     harness.run_steps(20);
-    harness.snapshot("toast-with-action");
+    harness.snapshot(common::snapshot_name("toast-with-action"));
 }
 
 struct IconBrowser {
@@ -248,12 +248,12 @@ fn icon_browser<'a>(id: ThemeId) -> egui_kittest::Harness<'a, IconBrowser> {
 fn icon_grid_github_light() {
     let mut harness = icon_browser(ThemeId::GithubLight);
     harness.run();
-    harness.snapshot("icon-grid-github-light");
+    harness.snapshot(common::snapshot_name("icon-grid-github-light"));
 }
 
 #[test]
 fn icon_grid_github_dark() {
     let mut harness = icon_browser(ThemeId::GithubDark);
     harness.run();
-    harness.snapshot("icon-grid-github-dark");
+    harness.snapshot(common::snapshot_name("icon-grid-github-dark"));
 }

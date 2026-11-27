@@ -1,5 +1,10 @@
 //! Theme tokens and their application to egui.
 //!
+//! The canonical palettes, contrast math, and Theme Studio logic live in
+//! [`crate::core::theme`]. This module is the UI adapter: [`Theme`] exposes the same
+//! nineteen-year-stable `Color32` fields the workbench has always used, and every
+//! conversion is a lossless byte copy (PIX-COL-01, PIX-COL-02).
+//!
 //! Nine stable theme identifiers cover the GitHub, Dracula, and One Dark Pro families.
 //! Every color the shell paints comes from [`Theme`] or from the egui visuals that
 //! [`apply_id`] derives from it; components never invent a literal color (the only
@@ -7,46 +12,34 @@
 //! and GNOME). Contrast is checked in tests against WCAG 2.2 AA.
 
 mod apply;
-mod palette;
 
 use egui::{Color32, Stroke};
 
+#[cfg(feature = "serde")]
+pub use crate::core::theme::ThemeImportError;
+pub use crate::core::theme::{ThemeId, ThemeMode, effective_id};
 pub use apply::{
-    ANIMATION_TIME, apply, apply_id, apply_theme, apply_tokens, current, effective_id, motion_enabled,
-    set_reduced_motion, system_is_dark,
+    apply, apply_id, apply_theme, apply_tokens, current, motion_enabled, set_reduced_motion, system_is_dark,
 };
-pub use palette::ThemeId;
 
-/// The light or dark base of a theme.
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ThemeMode {
-    /// Light surfaces.
-    #[default]
-    Light,
-    /// Dark surfaces.
-    Dark,
+use crate::core::color::Rgba;
+
+/// Duration of every hover, tab, and switch animation, in seconds.
+pub const ANIMATION_TIME: f32 = crate::core::theme::ANIMATION_TIME;
+
+/// Convert a core color to an egui color with no rounding.
+fn color32(color: Rgba) -> Color32 {
+    let [r, g, b, a] = color.to_array();
+    Color32::from_rgba_premultiplied(r, g, b, a)
 }
 
-impl ThemeMode {
-    /// Parse a value stored in settings.
-    pub fn from_setting(value: &str) -> Self {
-        if value == "dark" { Self::Dark } else { Self::Light }
-    }
-
-    /// The value stored in settings.
-    pub fn as_setting(self) -> &'static str {
-        match self {
-            Self::Light => "light",
-            Self::Dark => "dark",
-        }
-    }
+/// Convert an egui color to the core representation with no rounding.
+fn rgba(color: Color32) -> Rgba {
+    Rgba::from_array(color.to_array())
 }
 
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 /// The color tokens of one theme.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Theme {
     /// Window, editor, and panel background (`visuals.panel_fill`).
@@ -87,24 +80,68 @@ pub struct Theme {
     pub focus: Color32,
 }
 
-mod studio;
-#[cfg(feature = "serde")]
-pub use studio::ThemeImportError;
-
 impl Theme {
     /// GitHub Light.
     pub fn light() -> Self {
-        palette::theme(ThemeId::GithubLight)
+        Self::for_id(ThemeId::GithubLight)
     }
 
     /// GitHub Dark.
     pub fn dark() -> Self {
-        palette::theme(ThemeId::GithubDark)
+        Self::for_id(ThemeId::GithubDark)
     }
 
     /// The tokens for a theme identifier.
     pub fn for_id(id: ThemeId) -> Self {
-        palette::theme(id)
+        Self::from_core(crate::core::theme::Theme::for_id(id))
+    }
+
+    /// The core token set, for persistence and parity checks.
+    pub fn to_core(self) -> crate::core::theme::Theme {
+        crate::core::theme::Theme {
+            background: rgba(self.background),
+            surface: rgba(self.surface),
+            surface_raised: rgba(self.surface_raised),
+            sunken: rgba(self.sunken),
+            text: rgba(self.text),
+            text_muted: rgba(self.text_muted),
+            accent: rgba(self.accent),
+            accent_text: rgba(self.accent_text),
+            border: rgba(self.border),
+            selection: rgba(self.selection),
+            hover: rgba(self.hover),
+            danger: rgba(self.danger),
+            warning: rgba(self.warning),
+            success: rgba(self.success),
+            done: rgba(self.done),
+            link: rgba(self.link),
+            scrollbar: rgba(self.scrollbar),
+            focus: rgba(self.focus),
+        }
+    }
+
+    /// Build the adapter from core tokens.
+    pub fn from_core(theme: crate::core::theme::Theme) -> Self {
+        Self {
+            background: color32(theme.background),
+            surface: color32(theme.surface),
+            surface_raised: color32(theme.surface_raised),
+            sunken: color32(theme.sunken),
+            text: color32(theme.text),
+            text_muted: color32(theme.text_muted),
+            accent: color32(theme.accent),
+            accent_text: color32(theme.accent_text),
+            border: color32(theme.border),
+            selection: color32(theme.selection),
+            hover: color32(theme.hover),
+            danger: color32(theme.danger),
+            warning: color32(theme.warning),
+            success: color32(theme.success),
+            done: color32(theme.done),
+            link: color32(theme.link),
+            scrollbar: color32(theme.scrollbar),
+            focus: color32(theme.focus),
+        }
     }
 
     /// Whether the surface is dark.
@@ -112,125 +149,107 @@ impl Theme {
         relative_luminance(self.background) < 0.5
     }
 
-    /// The same tokens with a new brand color: `accent`, `focus`, `link`, `selection`,
-    /// and `accent_text` are derived from it so they keep AA contrast on this base.
-    ///
-    /// ```
-    /// use crisol::theme::{Theme, contrast_ratio};
-    /// use crisol::egui::Color32;
-    /// let brand = Theme::dark().with_accent(Color32::from_rgb(0xe0, 0x6c, 0x2b));
-    /// assert!(contrast_ratio(brand.link, brand.background) >= 4.5);
-    /// assert!(contrast_ratio(brand.accent_text, brand.accent) >= 4.5);
-    /// ```
-    pub fn with_accent(mut self, accent: Color32) -> Self {
-        let towards = if self.is_dark() { Color32::WHITE } else { Color32::BLACK };
-        self.accent = accent;
-        self.focus = until_contrast(accent, self.background, towards, 3.0);
-        self.link = until_contrast(accent, self.background, towards, 4.5);
-        self.selection = mix(self.background, accent, if self.is_dark() { 0.35 } else { 0.28 });
-        // White or black text, whichever reads better on the accent.
-        self.accent_text = if contrast_ratio(Color32::WHITE, accent) >= contrast_ratio(Color32::BLACK, accent) {
-            Color32::WHITE
-        } else {
-            Color32::BLACK
-        };
-        if contrast_ratio(self.accent_text, self.accent) < 4.5 {
-            // A mid-tone accent: darken (or lighten) it until its text passes.
-            let away = if self.accent_text == Color32::WHITE {
-                Color32::BLACK
-            } else {
-                Color32::WHITE
-            };
-            self.accent = until_contrast(self.accent, self.accent_text, away, 4.5);
-        }
-        self
+    /// The same tokens with a new brand color, derived exactly as in the core.
+    pub fn with_accent(self, accent: Color32) -> Self {
+        Self::from_core(self.to_core().with_accent(rgba(accent)))
     }
 
-    /// A high-contrast variant of this theme: pure black or white surfaces, maximum text
-    /// contrast, stronger borders, and the brand accent kept readable.
-    /// The pairs that miss WCAG AA (4.5:1 for text, 3:1 for the focus ring), with
-    /// their ratio. Empty for every built-in theme; check your own themes with it.
+    /// The pairs that miss WCAG AA, with their ratio.
     pub fn accessibility_issues(&self) -> Vec<(&'static str, f32)> {
-        let mut issues = Vec::new();
-        for (label, foreground, background, minimum) in [
-            ("text on background", self.text, self.background, 4.5),
-            ("text on surface", self.text, self.surface, 4.5),
-            ("muted text on background", self.text_muted, self.background, 4.5),
-            ("link on background", self.link, self.background, 4.5),
-            ("accent text on accent", self.accent_text, self.accent, 4.5),
-            ("danger on background", self.danger, self.background, 4.5),
-            ("focus on background", self.focus, self.background, 3.0),
-        ] {
-            let ratio = contrast_ratio(foreground, background);
-            if ratio < minimum {
-                issues.push((label, ratio));
-            }
-        }
-        issues
+        self.to_core().accessibility_issues()
     }
 
     /// The 1 px border stroke.
     pub fn border_stroke(&self) -> Stroke {
         Stroke::new(1.0, self.border)
     }
+
+    /// The token table, by stable field name.
+    pub fn tokens(&self) -> [(&'static str, Color32); 18] {
+        [
+            ("background", self.background),
+            ("surface", self.surface),
+            ("surface_raised", self.surface_raised),
+            ("sunken", self.sunken),
+            ("text", self.text),
+            ("text_muted", self.text_muted),
+            ("accent", self.accent),
+            ("accent_text", self.accent_text),
+            ("border", self.border),
+            ("selection", self.selection),
+            ("hover", self.hover),
+            ("danger", self.danger),
+            ("warning", self.warning),
+            ("success", self.success),
+            ("done", self.done),
+            ("link", self.link),
+            ("scrollbar", self.scrollbar),
+            ("focus", self.focus),
+        ]
+    }
+
+    /// A high-contrast variant, computed by the core.
+    pub fn high_contrast(self) -> Self {
+        Self::from_core(self.to_core().high_contrast())
+    }
+
+    /// Adjust text and accent pairs until they reach WCAG AA.
+    pub fn ensure_aa(self) -> Self {
+        Self::from_core(self.to_core().ensure_aa())
+    }
+
+    /// The theme as `#rrggbb` CSS custom properties.
+    pub fn to_css_variables(&self) -> String {
+        self.to_core().to_css_variables()
+    }
+
+    /// Import a VS Code color theme.
+    ///
+    /// # Errors
+    /// When the JSON is malformed or lacks `editor.background` and `foreground`.
+    #[cfg(feature = "serde")]
+    pub fn from_vscode_json(text: &str) -> Result<Self, ThemeImportError> {
+        crate::core::theme::Theme::from_vscode_json(text).map(Self::from_core)
+    }
+
+    /// The theme as JSON tokens.
+    #[cfg(feature = "serde")]
+    pub fn to_json(&self) -> serde_json::Value {
+        self.to_core().to_json()
+    }
 }
 
 /// `a` blended towards `b` by `t` (0 = `a`, 1 = `b`), in sRGB.
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
-    let t = t.clamp(0.0, 1.0);
-    let channel = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
-    Color32::from_rgb(channel(a.r(), b.r()), channel(a.g(), b.g()), channel(a.b(), b.b()))
-}
-
-/// `color` moved step by step towards `towards` until it reaches `minimum` contrast
-/// against `background` (or becomes `towards`).
-fn until_contrast(color: Color32, background: Color32, towards: Color32, minimum: f32) -> Color32 {
-    let mut candidate = color;
-    for step in 0..=20 {
-        candidate = mix(color, towards, step as f32 / 20.0);
-        if contrast_ratio(candidate, background) >= minimum {
-            break;
-        }
-    }
-    candidate
+    color32(crate::core::theme::mix(rgba(a), rgba(b), t))
 }
 
 /// Relative luminance of an sRGB color (WCAG 2.2).
 pub fn relative_luminance(color: Color32) -> f32 {
-    let channel = |value: u8| {
-        let value = f32::from(value) / 255.0;
-        if value <= 0.040_45 {
-            value / 12.92
-        } else {
-            ((value + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * channel(color.r()) + 0.7152 * channel(color.g()) + 0.0722 * channel(color.b())
+    crate::core::theme::relative_luminance(rgba(color))
 }
 
 /// White or `dark`, whichever reads better on `fill` (for text on colored buttons).
 pub fn readable_on(fill: Color32, dark: Color32) -> Color32 {
-    if contrast_ratio(Color32::WHITE, fill) >= contrast_ratio(dark, fill) {
-        Color32::WHITE
-    } else {
-        dark
-    }
+    color32(crate::core::theme::readable_on(rgba(fill), rgba(dark)))
 }
 
 /// Contrast ratio between two opaque colors, from 1.0 to 21.0.
 pub fn contrast_ratio(a: Color32, b: Color32) -> f32 {
-    let (first, second) = (relative_luminance(a), relative_luminance(b));
-    let (light, dark) = if first > second {
-        (first, second)
-    } else {
-        (second, first)
-    };
-    (light + 0.05) / (dark + 0.05)
+    crate::core::theme::contrast_ratio(rgba(a), rgba(b))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_theme_round_trips_through_the_core() {
+        for id in ThemeId::ALL {
+            let theme = Theme::for_id(id);
+            assert_eq!(Theme::from_core(theme.to_core()), theme, "{id:?}");
+        }
+    }
 
     #[test]
     fn every_theme_has_consistent_darkness() {

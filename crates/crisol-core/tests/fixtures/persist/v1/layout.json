@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "root": {
+    "kind": "group",
+    "id": 0,
+    "tabs": [
+      {
+        "id": "one",
+        "title": "One",
+        "pinned": false,
+        "preview": false
+      },
+      {
+        "id": "two",
+        "title": "Two",
+        "pinned": false,
+        "preview": false
+      }
+    ],
+    "active": 0
+  },
+  "active": 0,
+  "maximized": null,
+  "zen": false,
+  "closed": [],
+  "next_id": 1
+}

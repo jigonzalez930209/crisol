@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "bindings": [
+    {
+      "command": "file.save",
+      "keys": "Ctrl+S",
+      "when": null
+    },
+    {
+      "command": "workbench.palette",
+      "keys": "Ctrl+Shift+P",
+      "when": "editorFocus"
+    }
+  ]
+}

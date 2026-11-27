@@ -2,9 +2,30 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
-use egui::Context;
+use super::key::Key;
+use super::{BindingError, Command, CommandId, KeyChord, KeySequence, Modifiers, WhenContext};
 
-use super::{BindingError, Command, CommandId, KeyChord, KeySequence, WhenContext};
+/// One palette row without the widget: label, secondary text, and command id.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PaletteEntry {
+    /// Primary text.
+    pub label: String,
+    /// Secondary text (category and shortcut).
+    pub detail: String,
+    /// The command to run.
+    pub value: CommandId,
+}
+
+/// The result of feeding one key press to the registry.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct KeyOutcome {
+    /// Whether the key belonged to a binding (and should not reach a text field).
+    pub consumed: bool,
+    /// The command to run, when the sequence completed.
+    pub command: Option<CommandId>,
+}
 
 /// A default binding that was skipped because another command already owns it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,7 +39,7 @@ pub struct BindingConflict {
 }
 
 /// The command registry.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct CommandRegistry {
     commands: BTreeMap<CommandId, Command>,
     overrides: BTreeMap<CommandId, Option<KeySequence>>,
@@ -26,12 +47,33 @@ pub struct CommandRegistry {
     recent: VecDeque<CommandId>,
     pending: Vec<KeyChord>,
     pending_at: f64,
+    pending_timeout: f64,
+}
+
+impl Default for CommandRegistry {
+    fn default() -> Self {
+        Self {
+            commands: BTreeMap::new(),
+            overrides: BTreeMap::new(),
+            conflicts: Vec::new(),
+            recent: VecDeque::new(),
+            pending: Vec::new(),
+            pending_at: 0.0,
+            pending_timeout: Self::DEFAULT_TIMEOUT,
+        }
+    }
 }
 
 impl CommandRegistry {
+    /// The default sequence timeout, in seconds (the 0.1.3 value).
+    pub const DEFAULT_TIMEOUT: f64 = 1.5;
+
     /// An empty registry.
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            pending_timeout: Self::DEFAULT_TIMEOUT,
+            ..Self::default()
+        }
     }
 
     /// Register a command. A default shortcut that conflicts with an earlier command is
@@ -111,9 +153,44 @@ impl CommandRegistry {
         }
     }
 
-    /// The palette rows for the commands that apply in `context`.
-    pub fn palette_items(&self, context: &WhenContext) -> Vec<crate::PaletteItem<CommandId>> {
-        super::palette::command_palette_items(self, context)
+    /// The palette metadata for the commands that apply in `context`, recent first.
+    ///
+    /// The UI maps each entry to its own `PaletteItem`; the core does not know the
+    /// widget (CORE-KEY-02).
+    pub fn palette_entries(&self, context: &WhenContext) -> Vec<PaletteEntry> {
+        let mut entries = Vec::with_capacity(self.commands.len());
+        for id in self.recent() {
+            if let Some(entry) = self.entry_for(context, id) {
+                entries.push(entry);
+            }
+        }
+        for command in self.commands.values() {
+            if self.recent().any(|recent| recent == &command.id) {
+                continue;
+            }
+            if let Some(entry) = self.entry_for(context, &command.id) {
+                entries.push(entry);
+            }
+        }
+        entries
+    }
+
+    fn entry_for(&self, context: &WhenContext, id: &CommandId) -> Option<PaletteEntry> {
+        let command = self.commands.get(id)?;
+        if !command.is_enabled() || !command.applies(context) {
+            return None;
+        }
+        let shortcut = self.binding(id).map(ToString::to_string).unwrap_or_default();
+        let detail = if shortcut.is_empty() {
+            command.category.clone()
+        } else {
+            format!("{} · {shortcut}", command.category)
+        };
+        Some(PaletteEntry {
+            label: command.title.clone(),
+            detail,
+            value: id.clone(),
+        })
     }
 
     /// The categories in display order.
@@ -202,14 +279,15 @@ impl CommandRegistry {
         bindings
     }
 
-    /// The shortcut pressed this frame, if a command applies in `context`.
+    /// Feed one key press and resolve it against the registry.
     ///
-    /// Longest sequences are tried first. A sequence with more chords starts a pending
-    /// sequence; the next chord completes it within 1.5 s. The key is consumed so text
-    /// fields and widgets do not see it.
-    pub fn shortcut(&mut self, ctx: &Context, context: &WhenContext) -> Option<CommandId> {
-        let now = ctx.input(|input| input.time);
-        if !self.pending.is_empty() && now - self.pending_at > 1.5 {
+    /// A single chord returns its command immediately. A prefix such as `Ctrl+K` starts
+    /// a pending sequence and returns `consumed = true` with no command; the next chord
+    /// completes it within [`Self::pending_timeout`] seconds. Time is passed in by the
+    /// caller (normally from a [`Clock`](crate::time::Clock)); the core never reads a
+    /// clock itself (CORE-KEY-03, CORE-DET-02).
+    pub fn handle_key(&mut self, key: Key, modifiers: Modifiers, now: f64, context: &WhenContext) -> KeyOutcome {
+        if !self.pending.is_empty() && now - self.pending_at > self.pending_timeout {
             self.pending.clear();
         }
         let candidates: Vec<(KeySequence, CommandId)> = self
@@ -227,45 +305,66 @@ impl CommandRegistry {
                 let Some(first) = sequence.chords().first() else {
                     continue;
                 };
-                if ctx.input_mut(|input| input.consume_key(first.modifiers, first.key)) {
+                if first.matches(modifiers, key) {
                     if sequence.len() == 1 {
                         self.note_used(id.clone());
-                        return Some(id.clone());
+                        return KeyOutcome {
+                            consumed: true,
+                            command: Some(id.clone()),
+                        };
                     }
                     self.pending.push(*first);
                     self.pending_at = now;
-                    return None;
+                    return KeyOutcome {
+                        consumed: true,
+                        command: None,
+                    };
                 }
             }
-            return None;
+            return KeyOutcome::default();
         }
 
         let pending = self.pending.clone();
-        let mut matched = false;
+        let mut consumed = false;
         for (sequence, id) in &candidates {
-            if !sequence.starts_with(&pending) {
+            if !sequence.starts_with(&pending) || sequence.len() <= pending.len() {
                 continue;
             }
-            if sequence.len() <= pending.len() {
+            let Some(chord) = sequence.chords().get(pending.len()).copied() else {
                 continue;
-            }
-            let chord = sequence.chords()[pending.len()];
-            if ctx.input_mut(|input| input.consume_key(chord.modifiers, chord.key)) {
+            };
+            if chord.matches(modifiers, key) {
+                consumed = true;
                 self.pending.push(chord);
                 self.pending_at = now;
                 if self.pending.len() == sequence.len() {
                     self.pending.clear();
                     self.note_used(id.clone());
-                    return Some(id.clone());
+                    return KeyOutcome {
+                        consumed: true,
+                        command: Some(id.clone()),
+                    };
                 }
-                matched = true;
                 break;
             }
         }
-        if !matched {
+        if !consumed {
             self.pending.clear();
         }
-        None
+        KeyOutcome {
+            consumed,
+            command: None,
+        }
+    }
+
+    /// Seconds a started sequence waits for its next chord.
+    pub fn pending_timeout(&self) -> f64 {
+        self.pending_timeout
+    }
+
+    /// Change the sequence timeout.
+    pub fn set_pending_timeout(&mut self, seconds: f64) {
+        self.pending_timeout = seconds.max(0.0);
     }
 
     /// Mark a command as recently used, for palette ranking.
@@ -290,26 +389,6 @@ impl CommandRegistry {
     /// The chord currently being waited for, if a sequence has started.
     pub fn pending(&self) -> &[KeyChord] {
         &self.pending
-    }
-
-    /// A key press from a UI input, for the keybindings editor.
-    pub fn pressed_chord(ctx: &Context) -> Option<KeyChord> {
-        let mut chord = None;
-        ctx.input(|input| {
-            for event in &input.events {
-                if let egui::Event::Key {
-                    key,
-                    pressed: true,
-                    modifiers,
-                    ..
-                } = event
-                {
-                    chord = Some(KeyChord::new(*modifiers, *key));
-                    break;
-                }
-            }
-        });
-        chord
     }
 }
 

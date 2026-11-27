@@ -1,0 +1,5 @@
+# The reference environment compares every pixel (PIX-01). CI for macOS and Windows
+# patches this file to the PIX-02 tolerance before running `platform-pixels.yml`.
+output_path = "tests/snapshots"
+threshold = 0.0
+max_failed_pixels = 0

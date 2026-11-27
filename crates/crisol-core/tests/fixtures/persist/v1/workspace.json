@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "theme": "github-light",
+  "follow_system": false,
+  "reduced_motion": false,
+  "documents": [
+    {
+      "id": "one",
+      "title": "One",
+      "dirty": false,
+      "path": null,
+      "payload": null
+    },
+    {
+      "id": "two",
+      "title": "Two",
+      "dirty": true,
+      "path": "src/two.rs",
+      "payload": {
+        "cursor": 7
+      }
+    }
+  ],
+  "active": 1,
+  "explorer": [],
+  "panels": {
+    "sidebar": true,
+    "inspector": false,
+    "output": false,
+    "status_bar": true
+  },
+  "sidebar_width": 240.0,
+  "right_width": 280.0,
+  "bottom_height": 180.0,
+  "plot_views": {
+    "main": {
+      "x": [
+        0.0,
+        1.0
+      ],
+      "y": [
+        -1.0,
+        1.0
+      ],
+      "hidden": []
+    }
+  },
+  "layout": {
+    "version": 1,
+    "root": {
+      "kind": "group",
+      "id": 0,
+      "tabs": [],
+      "active": 0
+    },
+    "active": 0,
+    "maximized": null,
+    "zen": false,
+    "closed": [],
+    "next_id": 1
+  },
+  "named_layouts": {
+    "Review": {
+      "version": 1,
+      "root": {
+        "kind": "group",
+        "id": 0,
+        "tabs": [],
+        "active": 0
+      },
+      "active": 0,
+      "maximized": null,
+      "zen": false,
+      "closed": [],
+      "next_id": 1
+    }
+  },
+  "active_layout": "Review"
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "saved_at": 12.5,
+  "documents": [
+    {
+      "id": "two",
+      "title": "Two",
+      "text": "unsaved text"
+    }
+  ]
+}

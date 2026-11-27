@@ -3,19 +3,7 @@
 use egui::style::{WidgetVisuals, Widgets};
 use egui::{Color32, Stroke};
 
-use super::{Theme, ThemeId, ThemeMode};
-
-/// Duration of every hover, tab, and switch animation, in seconds.
-pub const ANIMATION_TIME: f32 = 0.10;
-
-/// Resolve a theme against the system preference, keeping its family.
-pub fn effective_id(id: ThemeId, follow_system: bool, system_dark: bool) -> ThemeId {
-    if follow_system {
-        id.follow_system(system_dark)
-    } else {
-        id
-    }
-}
+use super::{ANIMATION_TIME, Theme, ThemeId, ThemeMode, effective_id};
 
 /// Whether the desktop currently prefers a dark theme.
 pub fn system_is_dark(ctx: &egui::Context) -> bool {
@@ -30,6 +18,7 @@ pub fn apply(ctx: &egui::Context, mode: ThemeMode) {
         match mode {
             ThemeMode::Light => ThemeId::GithubLight,
             ThemeMode::Dark => ThemeId::GithubDark,
+            _ => ThemeId::GithubLight,
         },
     );
 }

@@ -58,7 +58,7 @@ strip = "symbols"
 inherits = "dev"
 
 [workspace]
-members = ["xtask", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-chem-core", "crates/crisol-chem2d", "crates/crisol-mol3d"]
+members = ["xtask", "crates/crisol-core", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-chem-core", "crates/crisol-chem2d", "crates/crisol-mol3d"]
 resolver = "3"
 
 [features]
@@ -90,29 +90,36 @@ viewer = ["dep:calamine", "viewer-formats"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG in the viewer registry.
 viewer-formats = ["dep:serde_json", "dep:serde_norway", "dep:toml", "dep:pulldown-cmark", "dep:image"]
 # Delimited data connector.
-csv = []
+csv = ["crisol-core/csv"]
 # Spreadsheet connector through `calamine`.
-workbook = ["viewer"]
+workbook = ["viewer", "crisol-core/workbook"]
 # In-memory ring buffer connector.
-ring = []
+ring = ["crisol-core/ring"]
 # Channel/socket/serial adapter.
-channel = []
+channel = ["crisol-core/channel"]
 # Arrow IPC connector.
-arrow = ["dep:arrow"]
+arrow = ["dep:arrow", "crisol-core/arrow"]
 # Parquet connector (Arrow-backed).
-parquet = ["dep:parquet", "arrow", "dep:bytes"]
+parquet = ["dep:parquet", "arrow", "dep:bytes", "crisol-core/parquet"]
 # SQLite connector.
-sqlite = ["dep:rusqlite"]
+sqlite = ["dep:rusqlite", "crisol-core/sqlite"]
 # Serializable component state and the stable event model.
-serde = ["dep:serde", "dep:serde_json", "egui/serde"]
+serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde"]
 # GPU line/marker renderer through egui_wgpu paint callbacks.
 gpu = ["plot", "dep:egui-wgpu", "dep:bytemuck"]
+# The pre-extraction implementations, kept only for the SWAP-02 parity tests.
+legacy-data = []
+legacy-theme = []
+legacy-metrics = []
+legacy-locale = []
+legacy-storage = []
 # Native eframe wgpu renderer (D3D12/Metal/Vulkan) for machines without desktop OpenGL.
 wgpu-renderer = ["eframe/wgpu"]
 
 [dependencies]
 # Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
 egui = "0.37"
+crisol-core = { path = "crates/crisol-core", version = "=0.2.0", default-features = false, features = ["data", "storage", "state", "threads"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 resvg = { version = "0.48", optional = true }
@@ -147,6 +154,8 @@ unreachable = "deny"
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
 criterion = "0.5"
+rayon = "1"
+sha2 = "0.10"
 
 [[bench]]
 name = "plot_decimation"
@@ -163,3 +172,23 @@ harness = false
 [[bench]]
 name = "palette_filter"
 harness = false
+
+[[test]]
+name = "parity-data"
+path = "tests/parity/data.rs"
+
+[[test]]
+name = "parity-theme"
+path = "tests/parity/theme.rs"
+
+[[test]]
+name = "parity-metrics"
+path = "tests/parity/metrics.rs"
+
+[[test]]
+name = "parity-locale"
+path = "tests/parity/locale.rs"
+
+[[test]]
+name = "parity-storage"
+path = "tests/parity/storage.rs"

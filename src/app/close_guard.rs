@@ -1,5 +1,8 @@
 //! The unsaved-changes close guard.
 //!
+//! The decision is pure state in [`crate::core::state::CloseGuard`]; this adapter turns
+//! it into the eframe viewport commands.
+//!
 //! eframe reports a close request before the window closes. The guard cancels that
 //! request while documents are dirty, so the application can show its own prompt.
 //! After the user chooses Save or Discard, [`CloseGuard::allow_close`] lets the next
@@ -11,18 +14,17 @@ use egui::{Context, ViewportCommand};
 ///
 /// ```no_run
 /// # use crisol::app::CloseGuard;
-/// # struct App { guard: CloseGuard, dirty: bool }
-/// # impl App {
-/// fn logic(&mut self, ctx: &egui::Context) {
-///     if self.guard.should_prompt(ctx, self.dirty) {
-///         // Show the Save / Discard / Cancel prompt.
-///     }
+/// # use crisol::egui;
+/// let mut guard = CloseGuard::new();
+/// let ctx = egui::Context::default();
+/// if guard.should_prompt(&ctx, true) {
+///     // Show the Save / Discard / Cancel prompt.
 /// }
-/// # }
+/// guard.allow_close(&ctx);
 /// ```
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CloseGuard {
-    allow: bool,
+    state: crate::core::state::CloseGuard,
 }
 
 impl CloseGuard {
@@ -33,15 +35,13 @@ impl CloseGuard {
 
     /// Whether the next close request will bypass the prompt.
     pub fn is_allowed(&self) -> bool {
-        self.allow
+        self.state.is_allowed()
     }
 
     /// Cancel a close request while `has_unsaved` is true. Returns `true` when the
     /// application must show its prompt.
-    ///
-    /// Call this from `eframe::App::logic`.
     pub fn should_prompt(&mut self, ctx: &Context, has_unsaved: bool) -> bool {
-        if self.allow || !has_unsaved || !ctx.input(|input| input.viewport().close_requested()) {
+        if !ctx.input(|input| input.viewport().close_requested()) || !self.state.should_prompt(has_unsaved) {
             return false;
         }
         ctx.send_viewport_cmd(ViewportCommand::CancelClose);
@@ -49,16 +49,14 @@ impl CloseGuard {
     }
 
     /// Let the next close request through and request the close now.
-    ///
-    /// Call this after Save succeeded or the user chose Discard.
     pub fn allow_close(&mut self, ctx: &Context) {
-        self.allow = true;
+        self.state.allow();
         ctx.send_viewport_cmd(ViewportCommand::Close);
     }
 
     /// Return to prompting on the next close request.
     pub fn reset(&mut self) {
-        self.allow = false;
+        self.state.reset();
     }
 }
 
@@ -79,7 +77,7 @@ mod tests {
         let commands = output
             .viewport_output
             .values()
-            .flat_map(|output| output.commands.iter().cloned())
+            .flat_map(|output| output.commands.clone())
             .collect();
         (prompted, commands)
     }
@@ -88,7 +86,7 @@ mod tests {
     fn starts_closed_and_can_be_reset() {
         let mut guard = CloseGuard::new();
         assert!(!guard.is_allowed());
-        guard.allow = true;
+        guard.allow_close(&Context::default());
         assert!(guard.is_allowed());
         guard.reset();
         assert!(!guard.is_allowed());
@@ -98,34 +96,30 @@ mod tests {
     fn cancels_dirty_requests_until_the_application_allows_them() {
         let ctx = Context::default();
         let mut guard = CloseGuard::new();
-
-        let (prompted, commands) = frame(&ctx, &mut guard, false);
-        assert!(!prompted);
-        assert!(
-            !commands
-                .iter()
-                .any(|command| matches!(command, ViewportCommand::CancelClose))
-        );
-
         let (prompted, commands) = frame(&ctx, &mut guard, true);
         assert!(prompted);
-        assert!(
-            commands
-                .iter()
-                .any(|command| matches!(command, ViewportCommand::CancelClose))
-        );
+        assert!(commands.contains(&ViewportCommand::CancelClose));
+        let (prompted, commands) = frame(&ctx, &mut guard, true);
+        assert!(prompted, "still dirty, still prompting");
+        assert!(commands.contains(&ViewportCommand::CancelClose));
+        guard.allow_close(&ctx);
+        let (prompted, _) = frame(&ctx, &mut guard, true);
+        assert!(!prompted);
+    }
 
+    #[test]
+    fn a_close_is_cancelled_while_dirty() {
+        let ctx = Context::default();
+        let mut guard = CloseGuard::new();
+        let (prompted, commands) = frame(&ctx, &mut guard, true);
+        assert!(prompted);
+        assert!(commands.contains(&ViewportCommand::CancelClose));
+        let (prompted, commands) = frame(&ctx, &mut guard, false);
+        assert!(!prompted);
+        assert!(commands.is_empty());
         guard.allow_close(&ctx);
         let (prompted, commands) = frame(&ctx, &mut guard, true);
         assert!(!prompted);
-        assert!(
-            !commands
-                .iter()
-                .any(|command| matches!(command, ViewportCommand::CancelClose))
-        );
-
-        guard.reset();
-        let (prompted, _) = frame(&ctx, &mut guard, true);
-        assert!(prompted);
+        assert!(commands.contains(&ViewportCommand::Close));
     }
 }

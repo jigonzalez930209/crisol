@@ -10,10 +10,12 @@
 #[path = "../examples/scenes/scenes.rs"]
 mod scenes;
 
+mod common;
+
 use std::path::{Path, PathBuf};
 
 use crisol::{ThemeId, egui};
-use egui_kittest::{Harness, SnapshotOptions, SnapshotResults};
+use egui_kittest::{Harness, SnapshotResults};
 use scenes::{Params, SCENES, STYLES, SceneApp};
 
 /// The reference width: about the docs column.
@@ -125,6 +127,7 @@ fn usages() -> Vec<Usage> {
 fn harness<'a>(params: Params, size: egui::Vec2) -> Harness<'a, SceneApp> {
     Harness::builder()
         .with_size(size)
+        .with_pixels_per_point(common::snapshot_scale())
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(400)
         .build_ui_state(|ui, app: &mut SceneApp| app.frame(ui), SceneApp::new(params))
@@ -207,7 +210,7 @@ fn every_live_demo_names_a_known_scene() {
 #[test]
 fn live_demo_first_frames_match_their_references() {
     let output = root().join("tests/snapshots/doc-scenes");
-    let options = SnapshotOptions::new().output_path(&output);
+    let options = common::snapshot_options().output_path(&output);
     let mut seen = Vec::new();
     let mut results = SnapshotResults::new();
     for usage in usages() {
@@ -223,7 +226,7 @@ fn live_demo_first_frames_match_their_references() {
             } else {
                 8
             });
-            harness.snapshot_options(&stem, &options);
+            harness.snapshot_options(common::snapshot_name(stem.clone()), &options);
             results.extend_harness(&mut harness);
         }
     }

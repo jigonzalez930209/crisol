@@ -4,7 +4,35 @@
 
 use crisol::egui::{self, Event, Modifiers, PointerButton, Pos2, ViewportCommand};
 use crisol::{ThemeId, theme};
-use egui_kittest::Harness;
+use egui_kittest::{Harness, SnapshotOptions};
+
+/// The one snapshot policy: no per-pixel tolerance and no failed pixels (PIX-01).
+// spec: PIX-01, PIX-ENV-02, PIX-ENV-03
+pub fn snapshot_options() -> SnapshotOptions {
+    SnapshotOptions::new().threshold(0.0).max_failed_pixels(0)
+}
+
+/// The scale of the snapshot pass: `1` for the reference, `2` for the HiDPI pass.
+pub fn snapshot_scale() -> f32 {
+    std::env::var("CRISOL_SNAPSHOT_SCALE")
+        .ok()
+        .and_then(|value| value.parse::<f32>().ok())
+        .filter(|scale| *scale > 0.0)
+        .unwrap_or(1.0)
+}
+
+/// A snapshot name with the scale suffix: `<name>` or `<name>@2x`.
+pub fn snapshot_name(name: impl Into<String>) -> String {
+    let name = name.into();
+    let scale = snapshot_scale();
+    if (scale - 1.0).abs() < f32::EPSILON {
+        name
+    } else if (scale - 2.0).abs() < f32::EPSILON {
+        format!("{name}@2x")
+    } else {
+        format!("{name}@{scale}x")
+    }
+}
 
 /// A harness of `size` over GitHub Light with `state`.
 pub fn harness<'a, S>(size: [f32; 2], state: S, app: impl FnMut(&mut egui::Ui, &mut S) + 'a) -> Harness<'a, S> {
@@ -20,6 +48,7 @@ pub fn themed<'a, S>(
 ) -> Harness<'a, S> {
     Harness::builder()
         .with_size(egui::vec2(size[0], size[1]))
+        .with_pixels_per_point(snapshot_scale())
         .with_max_steps(64)
         .with_context_setup(move |ctx| theme::apply_id(ctx, id))
         .build_ui_state(app, state)
@@ -29,6 +58,7 @@ pub fn themed<'a, S>(
 pub fn realtime<'a, S>(size: [f32; 2], state: S, app: impl FnMut(&mut egui::Ui, &mut S) + 'a) -> Harness<'a, S> {
     Harness::builder()
         .with_size(egui::vec2(size[0], size[1]))
+        .with_pixels_per_point(snapshot_scale())
         .with_step_dt(1.0 / 60.0)
         .with_max_steps(240)
         .with_context_setup(|ctx| theme::apply_id(ctx, ThemeId::GithubLight))
