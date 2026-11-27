@@ -174,9 +174,7 @@ impl eframe::App for WorkspaceExample {
     }
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
-        crisol::theme::Theme::dark()
-            .background
-            .to_normalized_gamma_f32()
+        crisol::theme::Theme::dark().background.to_normalized_gamma_f32()
     }
 }
 
