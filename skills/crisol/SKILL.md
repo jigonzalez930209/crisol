@@ -1,11 +1,11 @@
 ---
 name: crisol
-description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.37) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG export, a native Excel/CSV/TSV/text viewer, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
+description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.37) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG export, a native Excel/CSV/TSV/text viewer, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
 license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
   crate: crisol
-  version: "0.3"
+  version: "0.1.3"
   repository: https://github.com/jigonzalez930209/crisol
   docs: https://jigonzalez930209.github.io/crisol/
 ---
@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "0.3"
+crisol = "0.1.3"
 ```
 
 ```rust
