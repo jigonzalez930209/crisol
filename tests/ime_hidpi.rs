@@ -4,11 +4,11 @@
 //! platform-sensitive paths named by the 0.3.x hardening release: composition events
 //! (accents, CJK) and a 2× pixels-per-point frame.
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::egui::{self, Event, ImeEvent, Role};
 use crisol::theme;
 use crisol::{ThemeId, components::Component, components::TextField};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 #[derive(Default)]
 struct State {
