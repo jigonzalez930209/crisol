@@ -2,9 +2,7 @@
 
 use crisol_chem_core::{ChemSelection, DocumentId};
 use crisol_chem2d::properties::valence_issues;
-use crisol_chem2d::{
-    ChemDocument, Command, ExportOptions, History, parse_smiles, properties, to_svg, to_v2000,
-};
+use crisol_chem2d::{ChemDocument, Command, ExportOptions, History, parse_smiles, properties, to_svg, to_v2000};
 
 #[test]
 fn smiles_become_a_document_with_properties() {
