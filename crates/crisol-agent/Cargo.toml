@@ -1,0 +1,21 @@
+[package]
+name = "crisol-agent"
+version = "1.3.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "MCP server, permissions, accessibility tree, and automation for crisol."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+publish = true
+
+[dependencies]
+crisol = { path = "../..", version = "1.3.0", default-features = false }
+crisol-host = { path = "../crisol-host", version = "1.3.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+
+[[bin]]
+name = "crisol-mcp"
+path = "src/bin/crisol-mcp.rs"
