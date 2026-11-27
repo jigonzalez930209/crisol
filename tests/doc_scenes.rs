@@ -12,8 +12,8 @@ mod scenes;
 
 use std::path::{Path, PathBuf};
 
-use egui_kittest::{Harness, SnapshotOptions, SnapshotResults};
 use crisol::{ThemeId, egui};
+use egui_kittest::{Harness, SnapshotOptions, SnapshotResults};
 use scenes::{Params, SCENES, STYLES, SceneApp};
 
 /// The reference width: about the docs column.
