@@ -2,10 +2,10 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use egui_kittest::Harness;
 use crisol::ThemeId;
 use crisol::components::viewer::{Document, FileFormat, FileViewer, TextFile};
 use crisol::egui;
+use egui_kittest::Harness;
 
 struct Board {
     viewer: FileViewer,
