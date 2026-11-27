@@ -1,7 +1,7 @@
 //! The editor widget interaction and overlays.
 
-use egui::{CursorIcon, Event, Key, PointerButton, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use crisol_chem_core::{AtomId, BondOrder, BondStereo, Element, SelectionMode};
+use egui::{CursorIcon, Event, Key, PointerButton, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::{AtomEditorState, Chem2dEditor, Chem2dResponse, Drag, EditorTool, normalized_label, selection_mode};
 use crate::history::Command;
@@ -1073,8 +1073,8 @@ fn snapped_endpoint(start: [f64; 2], pointer: [f64; 2]) -> [f64; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
     use crisol_chem_core::{ChemSelection, DocumentId};
+    use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 
     use crate::ChemDocument;
 
