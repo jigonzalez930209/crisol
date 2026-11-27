@@ -3,14 +3,14 @@ requires = ["maturin>=1.8,<2"]
 build-backend = "maturin"
 
 [project]
-name = "crisol"
-version = "1.3.0"
+name = "crisol-workbench"
+version = "0.1.3"
 description = "Native, IDE-grade workbench windows from a Python script."
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT OR Apache-2.0" }
 authors = [{ name = "Jose Ignacio Gonzalez" }]
-keywords = ["egui", "gui", "workbench", "data", "plots"]
+keywords = ["crisol", "gui", "workbench", "data", "plots"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
