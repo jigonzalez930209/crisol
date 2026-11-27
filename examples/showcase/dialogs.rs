@@ -188,13 +188,7 @@ fn prompts(app: &mut Showcase, ctx: &egui::Context) {
         Overlay::ClosePrompt => {
             let mut open = true;
             let message = "Do you want to save your changes before closing?";
-            match crisol::show_choice_window(
-                ctx,
-                "Save changes?",
-                message,
-                &["Save", "Discard", "Cancel"],
-                &mut open,
-            ) {
+            match crisol::show_choice_window(ctx, "Save changes?", message, &["Save", "Discard", "Cancel"], &mut open) {
                 Some(0 | 1) => app.guard.allow_close(ctx),
                 Some(_) => {}
                 None if open => app.overlay = Overlay::ClosePrompt,
