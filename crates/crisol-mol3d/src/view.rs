@@ -1,7 +1,7 @@
 //! The interactive 3D viewport widget.
 
-use egui::{Color32, Key, PointerButton, Rect, Response, Sense, Ui, Vec2, vec2};
 use crisol_chem_core::{AtomId, ChemSelection, SelectionMode};
+use egui::{Color32, Key, PointerButton, Rect, Response, Sense, Ui, Vec2, vec2};
 
 use crate::biomol::{Interaction, RibbonMesh};
 use crate::camera::{Camera3D, Projection3D};
@@ -358,8 +358,8 @@ impl Mol3dView {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::Context;
     use crisol_chem_core::{BondOrder, DocumentId, Element};
+    use egui::Context;
 
     fn scene() -> Mol3dScene {
         let mut document = crisol_chem_core::ChemDocument::new(DocumentId::new(1), "water");
