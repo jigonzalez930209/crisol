@@ -1,7 +1,7 @@
 //! The atoms, bonds, and crystal cell drawn by the 3D viewport.
 
-use egui::{Pos2, Rect};
 use crisol_chem_core::{AtomId, BondId, BondOrder, Element, Molecule, UnitCell};
+use egui::{Pos2, Rect};
 
 use crate::camera::{Camera3D, Ray};
 use crate::math::Vec3;
@@ -346,8 +346,8 @@ fn ray_sphere(ray: Ray, center: Vec3, radius: f64) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::{Rect, pos2, vec2};
     use crisol_chem_core::DocumentId;
+    use egui::{Rect, pos2, vec2};
 
     fn water() -> Molecule {
         let mut document = crisol_chem_core::ChemDocument::new(DocumentId::new(1), "water");
