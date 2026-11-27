@@ -38,12 +38,10 @@ pub use annotations::{
 };
 pub use camera::Camera2D;
 pub use cdxml::{from_cdxml, to_cdxml};
+pub use crisol_chem_core::{AtomId, BondId, BondOrder, BondStereo, ChemSelection, DocumentId, Element, SelectionMode};
 pub use delta::{DeltaResult, DocumentDelta};
 pub use document::{Atom2D, Bond2D, ChemDocument, Molecule2D};
 pub use editor::{Chem2dEditor, Chem2dResponse, EditorTool};
-pub use crisol_chem_core::{
-    AtomId, BondId, BondOrder, BondStereo, ChemSelection, DocumentId, Element, SelectionMode,
-};
 pub use export::{ExportOptions, ExportStyle, to_png, to_svg};
 pub use history::{Command, History};
 pub use interact::{Hit, implicit_hydrogens};
