@@ -82,8 +82,8 @@ pub const CULLING_THRESHOLD: usize = 2_000;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui::pos2;
     use crisol_chem_core::Element;
+    use egui::pos2;
 
     #[test]
     fn culling_keeps_front_atoms_and_drops_atoms_behind_the_camera() {
