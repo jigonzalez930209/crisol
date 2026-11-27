@@ -2,14 +2,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::components::plot::{
     Bounds, MeasurementConfig, MeasurementMode, Plot, PlotHover, PlotMeasurement, PlotState, PlotTool, Series,
     curve_area_summary,
 };
 use crisol::egui::{self, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase, vec2};
 use crisol::{Icons, ThemeId, theme};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 struct Board {
     icons: Icons,
