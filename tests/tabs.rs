@@ -4,11 +4,11 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{self, PointerButton, Role, accesskit::Toggled};
 use crisol::metrics::{TAB_HEIGHT, TAB_STRIP_PADDING};
 use crisol::{Icons, TabEvent, TabIcon, TabItem};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 struct State {
     icons: Icons,
