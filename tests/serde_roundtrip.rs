@@ -11,9 +11,7 @@ use serde::de::DeserializeOwned;
 
 use crisol::app::{Document, Documents, ThemeState};
 use crisol::commands::{Command, CommandId, KeySequence, KeybindingEntry, Keybindings, When, WhenContext};
-use crisol::components::plot::{
-    AxisConfig, Bounds, PlotConfig, PlotHover, PlotState, PlotTool, SeriesStyle, YAxis,
-};
+use crisol::components::plot::{AxisConfig, Bounds, PlotConfig, PlotHover, PlotState, PlotTool, SeriesStyle, YAxis};
 use crisol::components::plot::{Camera3D, Plot3DState};
 use crisol::components::viewer::{Cell, FileFormat, FileViewer, Table, TextFile, ViewerError};
 use crisol::components::{PaletteState, ToastEvent, ToastId, ToastKind, ToastPosition};
