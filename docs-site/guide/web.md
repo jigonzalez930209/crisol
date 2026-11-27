@@ -114,25 +114,25 @@ with no command handlers. Use the library when commands must change state.
 ```c
 #include "crisol.h"
 
-WbHost *host = wb_host_new(spec_json);
-if (!host) { fprintf(stderr, "%s\n", wb_last_error()); return 1; }
-wb_host_apply_patch(host, "{\"op\":\"set\",\"path\":\"/widgets/0/text\",\"value\":\"hi\"}");
-char *spec = wb_host_spec(host);
-char *events = wb_host_frame(host);
-wb_string_free(spec);
-wb_string_free(events);
-wb_host_free(host);
+CrisolHost *host = crisol_host_new(spec_json);
+if (!host) { fprintf(stderr, "%s\n", crisol_last_error()); return 1; }
+crisol_host_apply_patch(host, "{\"op\":\"set\",\"path\":\"/widgets/0/text\",\"value\":\"hi\"}");
+char *spec = crisol_host_spec(host);
+char *events = crisol_host_frame(host);
+crisol_string_free(spec);
+crisol_string_free(events);
+crisol_host_free(host);
 ```
 
 | Function | Purpose |
 |---|---|
-| `wb_host_new`, `wb_host_free` | Create and destroy a host |
-| `wb_host_apply_patch` | JSON-pointer patch |
-| `wb_host_spec` | Current spec |
-| `wb_host_poll_events`, `wb_host_frame` | Events and one headless frame |
-| `wb_host_run` | Native window on the calling thread |
-| `wb_host_schema`, `wb_host_version` | Schema and ABI version |
-| `wb_last_error`, `wb_string_free` | Error text and string ownership |
+| `crisol_host_new`, `crisol_host_free` | Create and destroy a host |
+| `crisol_host_apply_patch` | JSON-pointer patch |
+| `crisol_host_spec` | Current spec |
+| `crisol_host_poll_events`, `crisol_host_frame` | Events and one headless frame |
+| `crisol_host_run` | Native window on the calling thread |
+| `crisol_host_schema`, `crisol_host_version` | Schema and ABI version |
+| `crisol_last_error`, `crisol_string_free` | Error text and string ownership |
 
 Each function is safe to call from one thread at a time; wrap the host in your language's
 mutex for multi-threaded use. The header is plain C and works from C++, Go (cgo), Zig,
