@@ -15,7 +15,7 @@ include = ["/src/**", "/README.md"]
 
 [dependencies]
 egui = "0.37"
-crisol-chem-core = { path = "../crisol-chem-core", version = "1.3.0" }
+crisol-chem-core = { path = "../crisol-chem-core", version = "0.1.3" }
 resvg = { version = "0.48", default-features = false, features = ["text", "system-fonts"] }
 serde = { version = "1", features = ["derive"] }
 
