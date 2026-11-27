@@ -3,9 +3,9 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
+use crisol_chem_core::{AtomId, BondId};
 use egui::Rect;
 use egui_wgpu::wgpu;
-use crisol_chem_core::{AtomId, BondId};
 
 use super::{BOND_BIT, PickRequest, PickTarget, Resources};
 
