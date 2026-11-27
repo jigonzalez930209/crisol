@@ -65,10 +65,7 @@ fn a_plot_grid_shares_one_state() {
     let grid = PlotGrid::new(2)
         .cell_height(180.0)
         .plot(Plot::new("a").series(crisol::components::plot::Series::line("v", points.as_slice())))
-        .plot(Plot::new("b").series(crisol::components::plot::Series::scatter(
-            "v",
-            points.as_slice(),
-        )))
+        .plot(Plot::new("b").series(crisol::components::plot::Series::scatter("v", points.as_slice())))
         .plot(Plot::new("c").series(crisol::components::plot::Series::line("v", points.as_slice())));
     let mut grid = Some(grid);
     let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
