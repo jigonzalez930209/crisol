@@ -17,8 +17,8 @@ crate-type = ["cdylib", "rlib"]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-crisol = { path = "../..", version = "1.3.0", default-features = false, features = ["serde", "plot", "plot3d", "viewer", "csv", "workbook", "ring", "channel", "lucide-icons", "arrow"] }
-crisol-host = { path = "../crisol-host", version = "1.3.0" }
+crisol = { path = "../..", version = "0.1.3", default-features = false, features = ["serde", "plot", "plot3d", "viewer", "csv", "workbook", "ring", "channel", "lucide-icons", "arrow"] }
+crisol-host = { path = "../crisol-host", version = "0.1.3" }
 pyo3 = { version = "0.30", features = ["abi3-py39"] }
 serde_json = "1"
 arrow = { version = "60", default-features = false, features = ["ffi"] }
