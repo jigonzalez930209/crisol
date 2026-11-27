@@ -206,7 +206,7 @@ A clean `cargo build --release` of the C library, host, remote, and agent crates
 100 s with the default `build.jobs = 6` and about 73 s with `CARGO_BUILD_JOBS=12` (16 cores,
 27 GB of memory). The limit of six protects the test links; a release build is lighter, so
 raise it for release work. `[profile.release] strip = "symbols"` shrinks the shipped binaries
-from 22 MB to 16 MB without changing build time; the `wb_*` C symbols stay exported.
+from 22 MB to 16 MB without changing build time; the `crisol_*` C symbols stay exported.
 `opt-level = 2` built no faster than 3 in these measurements, so it was not adopted.
 
 ### Linker
