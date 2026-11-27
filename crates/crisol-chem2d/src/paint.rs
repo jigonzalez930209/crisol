@@ -1,8 +1,8 @@
 //! The `egui::Painter` renderer for a 2D document.
 
+use crisol_chem_core::{Bond, BondOrder, BondStereo, ChemSelection, Element};
 use egui::epaint::{PathShape, PathStroke};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
-use crisol_chem_core::{Bond, BondOrder, BondStereo, ChemSelection, Element};
 
 use crate::camera::Camera2D;
 use crate::document::{Atom2D, ChemDocument};
