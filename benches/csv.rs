@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use std::hint::black_box;
 use std::time::Duration;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use crisol::components::viewer::FileViewer;
 use crisol::egui::{self, RawInput};
+use criterion::{Criterion, criterion_group, criterion_main};
 
 const ROWS: usize = 1_000_000;
 const COLUMNS: usize = 20;
