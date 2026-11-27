@@ -1,8 +1,8 @@
 //! The default conformance spec renders through a headless wgpu harness.
 
+use crisol_host::{Host, HostSpec};
 use egui_kittest::Harness;
 use egui_kittest::wgpu::{WgpuTestRenderer, create_render_state, default_wgpu_setup};
-use crisol_host::{Host, HostSpec};
 
 #[test]
 fn the_default_spec_renders() {
