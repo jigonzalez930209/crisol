@@ -1,7 +1,7 @@
 //! The ready-to-use 2D editor widget.
 
-use egui::{Rect, Response, Ui, pos2, vec2};
 use crisol_chem_core::{AtomId, BondOrder, BondStereo, ChemSelection, Element, SelectionMode};
+use egui::{Rect, Response, Ui, pos2, vec2};
 
 use crate::camera::Camera2D;
 use crate::document::ChemDocument;
