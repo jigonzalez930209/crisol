@@ -2,9 +2,9 @@
 
 #![allow(dead_code)]
 
-use egui_kittest::Harness;
 use crisol::egui::{self, Event, Modifiers, PointerButton, Pos2, ViewportCommand};
 use crisol::{ThemeId, theme};
+use egui_kittest::Harness;
 
 /// A harness of `size` over GitHub Light with `state`.
 pub fn harness<'a, S>(size: [f32; 2], state: S, app: impl FnMut(&mut egui::Ui, &mut S) + 'a) -> Harness<'a, S> {
