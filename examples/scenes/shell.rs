@@ -150,10 +150,8 @@ impl Shell {
             },
             |ui, icons| {
                 settings = crisol::action_button(ui, icons, "settings", "Settings", IconState::NORMAL);
-                palette_button =
-                    crisol::action_button(ui, icons, "command", "Command Palette", IconState::NORMAL);
-                explorer_button =
-                    crisol::action_button(ui, icons, "sidebar", "Explorer", IconState::active(explorer));
+                palette_button = crisol::action_button(ui, icons, "command", "Command Palette", IconState::NORMAL);
+                explorer_button = crisol::action_button(ui, icons, "sidebar", "Explorer", IconState::active(explorer));
             },
         );
         if toggle_explorer || explorer_button {
@@ -268,11 +266,10 @@ impl Scene for Shell {
                         light: !host.theme.is_dark(),
                     };
                     let nodes = self.nodes();
-                    let events =
-                        crisol::show_tree(ui, host.icons, &nodes, &mut self.tree, &view, |ui, icons, _| {
-                            crisol::menu_item(ui, icons, "eye", "Open", Some("Enter"), false);
-                            crisol::menu_item(ui, icons, "edit", "Rename…", Some("F2"), false);
-                        });
+                    let events = crisol::show_tree(ui, host.icons, &nodes, &mut self.tree, &view, |ui, icons, _| {
+                        crisol::menu_item(ui, icons, "eye", "Open", Some("Enter"), false);
+                        crisol::menu_item(ui, icons, "edit", "Rename…", Some("F2"), false);
+                    });
                     for event in events {
                         match event {
                             TreeEvent::Toggle(key) => {
@@ -299,22 +296,21 @@ impl Scene for Shell {
                 })
                 .collect();
             let mut mode = None;
-            let event =
-                crisol::show_tab_strip(ui, host.icons, &items, self.active, "Close", 100.0, |ui, icons| {
-                    let segments = [
-                        Segment {
-                            icon: "eye",
-                            tooltip: "Preview",
-                            enabled: true,
-                        },
-                        Segment {
-                            icon: "edit",
-                            tooltip: "Editor",
-                            enabled: true,
-                        },
-                    ];
-                    mode = crisol::segmented(ui, icons, "scene_mode", &segments, self.mode);
-                });
+            let event = crisol::show_tab_strip(ui, host.icons, &items, self.active, "Close", 100.0, |ui, icons| {
+                let segments = [
+                    Segment {
+                        icon: "eye",
+                        tooltip: "Preview",
+                        enabled: true,
+                    },
+                    Segment {
+                        icon: "edit",
+                        tooltip: "Editor",
+                        enabled: true,
+                    },
+                ];
+                mode = crisol::segmented(ui, icons, "scene_mode", &segments, self.mode);
+            });
             if let Some(mode) = mode {
                 self.mode = mode;
             }
