@@ -53,8 +53,5 @@ fn the_api_error_names_the_real_host_version() {
         max: "9.1".to_owned(),
     };
     let message = manifest("a.b", range).validate().unwrap_err().to_string();
-    assert!(
-        message.contains(crisol_extensions::HOST_API_VERSION),
-        "{message}"
-    );
+    assert!(message.contains(crisol_extensions::HOST_API_VERSION), "{message}");
 }
