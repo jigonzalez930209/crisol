@@ -328,6 +328,7 @@ pub enum DataValue {
 
 impl DataValue {
     /// The value as plain text, for a column that mixes types.
+    #[cfg(any(feature = "workbook", feature = "sqlite"))]
     pub(crate) fn display_text(&self) -> String {
         match self {
             Self::Null => String::new(),
