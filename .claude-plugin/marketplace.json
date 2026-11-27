@@ -4,13 +4,13 @@
     "name": "jigonzalez930209"
   },
   "metadata": {
-    "description": "The crisol agent skill: build native Rust desktop apps with an IDE-style egui shell."
+    "description": "The Crisol agent skill: build native Rust desktop apps with an IDE-style egui shell."
   },
   "plugins": [
     {
       "name": "crisol",
       "source": "./",
-      "description": "Agent skill for building native Rust desktop apps with the crisol crate."
+      "description": "Agent skill for building native Rust desktop apps with the Crisol crate."
     }
   ]
 }
