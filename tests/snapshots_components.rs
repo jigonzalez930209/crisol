@@ -127,10 +127,7 @@ fn components_github_dark() {
     harness.snapshot("components-github-dark");
 }
 
-fn styled<'a>(
-    theme: crisol::Theme,
-    style: crisol::style::WorkbenchStyle,
-) -> egui_kittest::Harness<'a, Board> {
+fn styled<'a>(theme: crisol::Theme, style: crisol::style::WorkbenchStyle) -> egui_kittest::Harness<'a, Board> {
     egui_kittest::Harness::builder()
         .with_size(egui::vec2(760.0, 600.0))
         .with_max_steps(64)
