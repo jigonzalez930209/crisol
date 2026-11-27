@@ -1,7 +1,7 @@
 {
   "name": "crisol",
-  "version": "1.3.0",
-  "description": "The crisol host in WebAssembly: a spec-driven canvas and a remote UI client.",
+  "version": "0.1.3",
+  "description": "The Crisol host in WebAssembly: a spec-driven canvas and a remote UI client.",
   "type": "module",
   "main": "./js/index.js",
   "types": "./types/index.d.ts",
@@ -22,7 +22,7 @@
     "types": "node scripts/generate-types.mjs",
     "types:check": "node scripts/generate-types.mjs --check"
   },
-  "keywords": ["egui", "wasm", "workbench", "ui", "plots"],
+  "keywords": ["crisol", "wasm", "workbench", "ui", "plots"],
   "license": "MIT OR Apache-2.0",
   "repository": "https://github.com/jigonzalez930209/crisol"
 }
