@@ -1,11 +1,11 @@
 //! The native host view and its eframe runner.
 
-use egui::{RichText, Ui};
 #[cfg(not(target_arch = "wasm32"))]
 use crisol::app::ThemeState;
 use crisol::components::prelude::*;
 use crisol::components::{DataGrid, DataGridEvent};
 use crisol::title_menu;
+use egui::{RichText, Ui};
 
 use crate::runtime::{Host, HostEvent};
 use crate::spec::{HostSpec, SeriesSpec, WidgetSpec};
