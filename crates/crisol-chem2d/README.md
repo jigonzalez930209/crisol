@@ -1,12 +1,12 @@
 # crisol-chem2d
 
-> Part of the crisol **chemistry plugins**, versioned with the library (`1.2.x`):
+> Part of the Crisol **chemistry plugins**, versioned with the library (`0.1.x`):
 > `crisol-chem-core`, `crisol-chem2d`, and `crisol-mol3d`. Guide:
 > <https://jigonzalez930209.github.io/crisol/guide/chemistry.html>
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.3"
+crisol-chem2d = "0.1"
 ```
 
 A vector 2D chemistry editor built on `egui::Painter` and the shared
