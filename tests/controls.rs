@@ -4,9 +4,9 @@
 
 mod common;
 
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{self, Key, Role, accesskit::Toggled};
 use crisol::{IconState, Icons, Segment, ThemeId};
+use egui_kittest::kittest::{NodeT, Queryable};
 
 #[derive(Default)]
 struct State {
