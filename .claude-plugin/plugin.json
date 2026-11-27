@@ -1,0 +1,10 @@
+{
+  "name": "crisol",
+  "version": "1.3.0",
+  "description": "Build native Rust desktop apps with the crisol crate: title bar, menus, tabs, explorer, command palette, dialogs, toasts, themes, charts (pie, candles, heatmaps, radar, gauges, waterfalls), and a file viewer.",
+  "author": { "name": "jigonzalez930209" },
+  "homepage": "https://jigonzalez930209.github.io/crisol/",
+  "repository": "https://github.com/jigonzalez930209/crisol",
+  "license": "MIT OR Apache-2.0",
+  "keywords": ["rust", "egui", "eframe", "desktop", "gui"]
+}
