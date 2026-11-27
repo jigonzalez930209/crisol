@@ -4,10 +4,10 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{Key, Role, accesskit::Toggled};
 use crisol::{ConfirmPrompt, NamePrompt, PromptAction, SettingsDialog};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 #[derive(Default)]
 struct Prompt {
