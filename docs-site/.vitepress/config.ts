@@ -6,7 +6,7 @@ const base = process.env.DOCS_BASE ?? '/'
 export default defineConfig({
   base,
   lang: 'en-US',
-  title: 'crisol',
+  title: 'Crisol',
   description:
     'Reusable desktop workbench shell for egui: themes, title bar, tabs, explorer, dialogs, charts, and an application runtime.',
   cleanUrls: false,
@@ -21,7 +21,7 @@ export default defineConfig({
   },
   themeConfig: {
     logo: '/logo.svg',
-    siteTitle: 'crisol',
+    siteTitle: 'Crisol',
     nav: [
       { text: 'Guide', link: '/guide/introduction' },
       { text: 'Live demo', link: '/guide/live-demo' },
@@ -173,7 +173,7 @@ export default defineConfig({
     },
     footer: {
       message: 'Released under MIT OR Apache-2.0. Icons: Lucide (ISC) and Material Icon Theme (MIT).',
-      copyright: 'crisol',
+      copyright: 'Crisol',
     },
     docFooter: {
       prev: 'Previous',
