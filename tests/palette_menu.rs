@@ -4,10 +4,10 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{Key, Modifiers, Role, accesskit::Toggled};
 use crisol::{KeyboardMenuState, MenuEntry, MenuGroup, PaletteItem, PaletteLabels, PaletteState};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Cmd {
@@ -50,12 +50,9 @@ fn palette<'a>() -> Harness<'a, Palette> {
             empty: "No matches",
             close: "Close",
         };
-        palette.ran.extend(crisol::show_palette(
-            ui.ctx(),
-            &mut palette.state,
-            labels,
-            &items(),
-        ));
+        palette
+            .ran
+            .extend(crisol::show_palette(ui.ctx(), &mut palette.state, labels, &items()));
     })
 }
 
