@@ -4,11 +4,11 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::components::plot::{Bounds, Plot, PlotHover, PlotState, PlotTool, Series};
 use crisol::egui::{self, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, TouchPhase, pos2, vec2};
 use crisol::{Icons, ThemeId, theme};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 struct Board {
     icons: Icons,
@@ -334,8 +334,5 @@ fn the_toolbar_reports_settings_and_export_requests() {
     harness.run_steps(2);
     harness.get_by_label("Export PNG").click();
     harness.run_steps(2);
-    assert_eq!(
-        harness.state().exported,
-        [crisol::components::plot::ExportFormat::Png]
-    );
+    assert_eq!(harness.state().exported, [crisol::components::plot::ExportFormat::Png]);
 }
