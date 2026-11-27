@@ -236,17 +236,16 @@ impl Showcase {
             light: self.theme.is_light(),
         };
         let mut menu_open = None;
-        let events =
-            crisol::show_tree(ui, &mut self.icons, &nodes, &mut self.tree, &view, |ui, icons, node| {
-                if !node.is_folder() && menu_item(ui, icons, "eye", "Open", Some("Enter"), false) {
-                    menu_open = Some(node.key.clone());
-                    ui.close();
-                }
-                menu_item(ui, icons, "folder-open", "Reveal", None, false);
-                ui.separator();
-                menu_item(ui, icons, "edit", "Rename…", Some("F2"), false);
-                menu_item(ui, icons, "close", "Delete…", None, true);
-            });
+        let events = crisol::show_tree(ui, &mut self.icons, &nodes, &mut self.tree, &view, |ui, icons, node| {
+            if !node.is_folder() && menu_item(ui, icons, "eye", "Open", Some("Enter"), false) {
+                menu_open = Some(node.key.clone());
+                ui.close();
+            }
+            menu_item(ui, icons, "folder-open", "Reveal", None, false);
+            ui.separator();
+            menu_item(ui, icons, "edit", "Rename…", Some("F2"), false);
+            menu_item(ui, icons, "close", "Delete…", None, true);
+        });
         for event in events {
             match event {
                 TreeEvent::Toggle(path) => {
