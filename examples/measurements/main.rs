@@ -7,9 +7,7 @@
 //! Use the ruler button and drag between points, or the area button and drag a
 //! rectangle. The toolbar is in the top-right corner of every chart.
 
-use crisol::components::plot::{
-    Plot, PlotMeasurement, PlotState, Series, curve_area_summary, region_measurements,
-};
+use crisol::components::plot::{Plot, PlotMeasurement, PlotState, Series, curve_area_summary, region_measurements};
 use crisol::eframe;
 use crisol::egui::{self, RichText};
 use crisol::{Icons, ThemeId, theme};
