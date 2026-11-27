@@ -4,10 +4,10 @@
 
 mod common;
 
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::components::Dialog;
 use crisol::components::prelude::*;
 use crisol::egui::{Key, Role};
+use egui_kittest::kittest::{NodeT, Queryable};
 
 #[derive(Default)]
 struct State {
