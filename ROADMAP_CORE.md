@@ -1,7 +1,9 @@
 # Roadmap: publicación de `crisol-core`
 
-> **Estado:** plan activo. Empieza después del rename descrito en
-> [`docs/RENAME_CRISOL.md`](docs/RENAME_CRISOL.md).
+> **Estado:** plan activo. Fase 0 cerrada: Crisol 0.1.3 está publicado (2026-11-27).
+> La fase 1 es la siguiente.
+> **Requisitos y tests:** [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md) es la parte normativa.
+> Cada fase de abajo nombra los IDs que debe dejar en verde; sin eso no se cierra.
 > **Objetivo:** publicar un core estable, egui-free, sobre el que construir la UI y las
 > aplicaciones, empezando por `crisol-core 0.1.3` y terminando en `1.0.0`.
 
@@ -219,9 +221,11 @@ Superficies versionadas aparte:
 
 ## 5. Fases
 
-### Fase 0 — Repo Crisol y congelación
+### Fase 0 — Repo Crisol y congelación ✅
 
-**Versión:** `0.1.3` (sin publicar).
+**Versión:** `0.1.3`, publicada el 2026-11-27 con el tag `v0.1.3`: 8 crates, wheels
+`crisol-workbench`, npm `crisol`, GitHub Release y docs en
+https://jigonzalez930209.github.io/crisol/.
 
 Tareas:
 
@@ -232,11 +236,25 @@ Tareas:
 - Actualizar `ROADMAP.md`, `VERSIONING.md` y `README.md`.
 - Desactivar los jobs de publicación hasta tener tokens.
 
-**Salida:** `crisol` 0.1.3 compila, pasa `cargo xtask check`, el repo viejo está archivado y no se publicó nada.
+**Salida:** `crisol` 0.1.3 compila, pasa `cargo xtask check`, el repo viejo está archivado
+y todo está publicado. `crisol-core` todavía no existe: el nombre sigue libre.
 
 ### Fase 1 — `crisol-core 0.1.3`: fundamentos y datos
 
 **Objetivo:** crear el core real y publicar la primera versión.
+
+Tareas previas (antes de mover un solo archivo):
+
+- `cargo xtask baseline`: congelar tests, hashes de snapshots, árbol de dependencias,
+  tamaño del wasm y benchmarks (BASE-01).
+- `cargo xtask golden --from crisol@0.1.3`: grabar tokens de tema, métricas, tabla de
+  keybindings, salidas de query y frames de protocolo de la versión publicada (SWAP-03,
+  PIX-COL-02, PIX-MET-01, CORE-KEY-04).
+- `cargo xtask pixels` con el contenedor de referencia lavapipe y `threshold = 0`
+  (PIX-ENV-*, PIX-01). Si algún snapshot actual no es estable bit a bit, se arregla aquí,
+  antes de la extracción.
+- Añadir los snapshots @2x que falten (PIX-03) y los de cada tema (PIX-04).
+- `cargo xtask doctor`, `cargo xtask wasm` y `cargo xtask spec-check` (PLAT-03/04).
 
 Tareas:
 
@@ -251,7 +269,13 @@ Tareas:
 - Mover `storage` atómico: extraer `atomic_write` de `app/session.rs` a
   `crisol-core/src/storage.rs`, con las migraciones de workspace.
 - Re-exportar todo desde `crisol` para que la UI no cambie de API.
+- Mover cada módulo tras `legacy-<módulo>` con su test de paridad, y borrar la copia vieja
+  solo con la paridad en verde (SWAP-02).
+- Fachada `crisol::core` como único punto de entrada desde la UI (SWAP-01).
 - Añadir `docs/CORE.md` con las reglas de la sección 2.
+
+**Aceptación:** los IDs de la fase 1 en `docs/CORE_SPEC.md` §11 y
+`cargo xtask baseline --compare` sin diferencias de snapshot.
 
 **Salida:**
 
@@ -284,6 +308,8 @@ Tareas:
 - La paleta y el editor de atajos de la UI se comportan igual.
 - `cargo publish --dry-run -p crisol-core` pasa.
 
+**Aceptación:** CORE-KEY-01..04, CORE-DET-02, PLAT-02, SWAP-06; `baseline --compare` sin diferencias de píxeles.
+
 **Publicación:** `crisol-core-v0.2.0`.
 
 ### Fase 3 — `crisol-core 0.3.0`: estado de aplicación
@@ -306,6 +332,8 @@ Tareas:
   round-trip.
 - La UI usa los mismos tipos re-exportados.
 - `cargo publish --dry-run -p crisol-core` pasa.
+
+**Aceptación:** CORE-DET-03, CORE-DET-05, `wasm32-wasip2` bloqueante; `baseline --compare` sin diferencias de píxeles.
 
 **Publicación:** `crisol-core-v0.3.0`.
 
@@ -330,6 +358,8 @@ Tareas:
 - Los clientes de conformidad pasan.
 - Ningún crate de tipos depende de egui.
 - `cargo publish --dry-run -p crisol-core` pasa.
+
+**Aceptación:** SWAP-05, PLAT-08; snapshots de schema sin diff; `baseline --compare` sin diferencias de píxeles.
 
 **Publicación:** `crisol-core-v0.4.0`.
 
@@ -356,6 +386,8 @@ Tareas:
 - Presupuestos de datos verdes.
 - `cargo publish --dry-run -p crisol-core` pasa.
 
+**Aceptación:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` sin diferencias de píxeles.
+
 **Publicación:** `crisol-core-v0.5.0`.
 
 ### Fase 6 — `crisol-core 1.0.0`
@@ -372,6 +404,8 @@ Tareas:
   workspace y consulta datos, sin egui.
 
 **Salida:** `crisol-core 1.0.0` publicado; `cargo semver-checks` sin diff inexplicado.
+
+**Aceptación:** todo `docs/CORE_SPEC.md` en verde y CORE-API-06 bloqueante; `baseline --compare` sin diferencias de píxeles.
 
 **Publicación:** `crisol-core-v1.0.0`.
 
@@ -442,14 +476,25 @@ actual ya reintenta; conservar esa lógica.
 
 ### Workflow
 
-El `release.yml` actual asume que todos los crates comparten versión y publica todo en un
-tag `v*`. Para Crisol:
+Estado real (0.1.3): `release.yml` se dispara con un tag `v*`, publica los 8 crates, los
+wheels, npm, el GitHub Release y las docs. El paso de crates salta las versiones ya
+publicadas y espera el límite de crates nuevos de crates.io (429), así que un release a
+medias se puede relanzar. El ambiente `github-pages` acepta `main` y tags `v*`.
+Lecciones del primer release:
+
+- Ensayar con `workflow_dispatch` en el mismo commit antes del tag (REL-03).
+- Regenerar el skill (`python3 docs-site/scripts/build-skill.py`) siempre que cambien las
+  docs; `versions` falla si está desactualizado.
+- Si el índice local de crates.io dice que no existe una versión del lockfile, se borra
+  `~/.cargo/registry/index` y se vuelve a intentar.
+
+Cuando el core y la UI empiecen a tener versiones distintas (fase 2):
 
 - Partir en `release-core.yml` (tag `crisol-core-v*`) y `release-ui.yml` (tag `crisol-v*`).
 - Mantener `workflow_dispatch` como ensayo sin publicar.
 - Los jobs de publish deben exigir el secreto y el tag correcto.
-- Hasta que existan los tokens, `publish` queda en `workflow_dispatch` y con `if: false`
-  o un guard equivalente.
+- Los tokens `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` y `NPM_TOKEN` ya están cargados.
+- Añadir `verify-published` (REL-05) y `skip-existing` en PyPI (REL-02).
 - El gate fuerte sigue siendo local: `cargo xtask check` y `cargo xtask core-check`.
 
 ### Tokens
@@ -470,7 +515,8 @@ Nunca commitear tokens. No publicar desde una máquina sin `cargo publish --dry-
 
 ## 7. CI local
 
-`cargo xtask core-check` debe ejecutar:
+La lista completa de requisitos y comandos está en `docs/CORE_SPEC.md` §10.
+`cargo xtask core-check` debe ejecutar como mínimo:
 
 ```bash
 cargo fmt --all --check
@@ -500,7 +546,8 @@ Además:
 - presupuestos de datos;
 - `cargo package --list -p crisol-core` sin archivos inesperados.
 
-El CI remoto sigue siendo un smoke test manual de Ubuntu. No se automatiza más.
+El CI remoto sigue siendo manual salvo el release; `platform-pixels.yml` cubre macOS y
+Windows con tolerancia (PIX-02) y la referencia bit a bit es Linux/lavapipe (PIX-ENV-01).
 
 ## 8. Riesgos
 
@@ -534,18 +581,23 @@ El CI remoto sigue siendo un smoke test manual de Ubuntu. No se automatiza más.
 
 ## 10. Primer sprint
 
-1. Ejecutar el rename (`docs/RENAME_CRISOL.md`).
-2. Crear `crates/crisol-core` y `cargo xtask core-check`.
-3. Mover `src/data/**`, `metrics`, `localization`, tokens de tema y `storage`.
-4. Re-exportar desde `crisol` y correr la suite completa.
-5. Escribir `docs/CORE.md` con las reglas y la matriz de features.
-6. Medir `cargo tree` y tiempo de compilación antes/después.
-7. `cargo publish --dry-run -p crisol-core`.
-8. Publicar `crisol-core 0.1.3` cuando el token esté cargado.
+1. ~~Ejecutar el rename y publicar 0.1.3.~~ Hecho.
+2. `xtask baseline`, `xtask golden --from crisol@0.1.3`, `xtask pixels` y `xtask
+   spec-check`; dejar los snapshots actuales estables bit a bit.
+3. Crear `crates/crisol-core` y `cargo xtask core-check`.
+4. Mover `src/data/**`, `metrics`, `localization`, tokens de tema y `storage`, cada uno
+   tras `legacy-<módulo>` con su test de paridad.
+5. Re-exportar desde `crisol::core` y correr la suite completa.
+6. Escribir `docs/CORE.md` con las reglas y la matriz de features.
+7. `cargo xtask baseline --compare`: mismos tests, mismos hashes de snapshot.
+8. `cargo publish --dry-run -p crisol-core` y publicar `crisol-core 0.1.3` (el token ya está).
 9. Abrir el diseño de `Key`/`Modifiers` y el adaptador de input.
 
 ## 11. Definition of done de `crisol-core 1.0`
 
+- [ ] `cargo xtask spec-check` sin requisitos sin test.
+- [ ] Snapshots idénticos a la línea base 0.1.3 (o cambios explicados en commits propios).
+- [ ] Matriz de targets de `docs/CORE_SPEC.md` §6.1 verde, wasm incluido, con `cargo xtask wasm`.
 - [ ] `cargo tree` no contiene egui ni su ecosistema.
 - [ ] La API pública está congelada y documentada.
 - [ ] Tests headless, fuzz y presupuestos verdes.
