@@ -8,12 +8,12 @@ source of truth; this page collects the moves.
 
 ## Crate and features
 
-- `crisol` keeps its name. The host is a separate crate, `crisol-host`;
+- `egui-workbench` keeps its name. The host is a separate crate, `egui-workbench-host`;
   Python, remote, agent, and extension crates are separate packages on the same tag.
 - Features are additive and default to the desktop set. A minimal build:
 
 ```toml
-crisol = { version = "1", default-features = false, features = ["lucide-icons", "serde"] }
+egui-workbench = { version = "1", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 - Themes, icons, plots, 3D, viewer, connectors, GPU, and extensions are features. The
@@ -35,12 +35,12 @@ crisol = { version = "1", default-features = false, features = ["lucide-icons", 
 - 0.8 added `LinkHub` and linked views; 0.9 added the plot engine, GPU renderer, and
   streaming series; 0.10 added the analysis charts, tools, colormaps, annotations, math
   text, and vector export.
-- 0.11 moved the spec, patches, protocol, and sidecar into `crisol-host`. Native
+- 0.11 moved the spec, patches, protocol, and sidecar into `egui-workbench-host`. Native
   custom widgets remain the escape hatch.
 
 ## New clients
 
-- 0.12: `pip install crisol`; `Workbench`, dataclass widgets, events, asyncio,
+- 0.12: `pip install egui-workbench`; `Workbench`, dataclass widgets, events, asyncio,
   NumPy/pandas/Polars/PyArrow data.
 - 0.13: npm/wasm host, WebSocket remote server, C ABI, Go and C conformance clients.
 - 0.14: MCP server with permissions/activity log, accessibility tree, automation replay,
