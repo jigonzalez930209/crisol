@@ -29,6 +29,7 @@ pub fn violations(root: &Path) -> Result<Vec<String>, Box<dyn Error>> {
     collect(&root.join("src"), &mut files)?;
     files.sort();
     let mut found = Vec::new();
+    check_legacy_features(root, &mut found)?;
     for file in files {
         let relative = file
             .strip_prefix(root)
@@ -41,6 +42,25 @@ pub fn violations(root: &Path) -> Result<Vec<String>, Box<dyn Error>> {
         let text = fs::read_to_string(&file)?;
         for (line, message) in check_source(&text) {
             found.push(format!("{relative}:{line}: {message}"));
+        }
+        // PIX-01: snapshot tolerance lives in tests/common, not in a test.
+        if relative.starts_with("tests/") && relative != "tests/common/mod.rs" {
+            for forbidden in [".threshold(", ".max_failed_pixels("] {
+                if text.contains(forbidden) {
+                    found.push(format!(
+                        "{relative}: snapshot tolerance override `{forbidden}`; use `common::snapshot_options()`"
+                    ));
+                }
+            }
+        }
+        // SWAP-01: the UI imports the core only through `crisol::core`.
+        if relative != "src/core.rs" {
+            for (line, _) in text.match_indices("crisol_core::") {
+                let number = text[..line].matches('\n').count() + 1;
+                found.push(format!(
+                    "{relative}:{number}: import `crisol_core::` directly; use `crate::core` or `crisol::core`"
+                ));
+            }
         }
     }
     Ok(found)
@@ -113,6 +133,57 @@ fn check_source(text: &str) -> Vec<(usize, String)> {
     found.sort();
     found.dedup();
     found
+}
+
+/// SWAP-02: every `legacy-*` feature has a parity test.
+fn check_legacy_features(root: &Path, found: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
+    let manifest = fs::read_to_string(root.join("Cargo.toml"))?;
+    let mut in_features = false;
+    for line in manifest.lines() {
+        if line.trim() == "[features]" {
+            in_features = true;
+            continue;
+        }
+        if !in_features {
+            continue;
+        }
+        if line.starts_with('[') {
+            in_features = false;
+            continue;
+        }
+        let Some(name) = line.split('=').next() else {
+            continue;
+        };
+        let Some(module) = name.trim().strip_prefix("legacy-") else {
+            continue;
+        };
+        if !root.join(format!("tests/parity/{module}.rs")).is_file() {
+            found.push(format!(
+                "Cargo.toml: legacy feature `legacy-{module}` has no tests/parity/{module}.rs (SWAP-02)"
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// PIX-05: a commit that updates a PNG must not also change Rust source.
+// spec: PIX-05
+pub fn staged_mixed_commit(root: &Path) -> Result<Vec<String>, Box<dyn Error>> {
+    let output = std::process::Command::new("git")
+        .current_dir(root)
+        .args(["diff", "--cached", "--name-only", "--diff-filter=ACMR"])
+        .output()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let paths: Vec<&str> = text.lines().filter(|line| !line.trim().is_empty()).collect();
+    let has_png = paths.iter().any(|path| path.ends_with(".png"));
+    let has_rust = paths.iter().any(|path| path.ends_with(".rs"));
+    if has_png && has_rust {
+        Ok(vec![
+            "staged commit mixes PNG snapshots with Rust source; update PNGs in their own commit (PIX-05)".to_owned(),
+        ])
+    } else {
+        Ok(Vec::new())
+    }
 }
 
 /// Whether `text` starts with a number literal other than zero.

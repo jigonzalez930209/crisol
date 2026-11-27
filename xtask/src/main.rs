@@ -2,19 +2,31 @@
 //!
 //! ```bash
 //! cargo xtask new ../my-app
-//! cargo xtask new ../my-app --name my-app --title "My App"
 //! cargo xtask check
-//! cargo xtask style-lint
-//! cargo xtask snapshots
+//! cargo xtask core-check
+//! cargo xtask baseline
+//! cargo xtask golden --verify
+//! cargo xtask spec-check
+//! cargo xtask doctor
+//! cargo xtask wasm
+//! cargo xtask pixels
 //! ```
 
 use std::env;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
+mod baseline;
+mod core_check;
+mod doctor;
+mod golden;
+mod pixels;
+mod spec_check;
 mod style_lint;
+mod util;
+mod wasm;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = env::args().skip(1);
@@ -24,7 +36,31 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     match task.as_str() {
         "new" => new(arguments),
-        "check" => check(),
+        "check" => check(&arguments.collect::<Vec<_>>()),
+        "core-check" => {
+            let options: Vec<String> = arguments.collect();
+            core_check::run(options.iter().any(|argument| argument == "--allow-missing"))
+        }
+        "baseline" => {
+            let options: Vec<String> = arguments.collect();
+            baseline::run(
+                options.iter().any(|argument| argument == "--compare"),
+                options.iter().any(|argument| argument == "--skip-benches"),
+                options.iter().any(|argument| argument == "--record-wasm"),
+                options.iter().any(|argument| argument == "--record-snapshots"),
+            )
+        }
+        "golden" => golden_command(arguments.collect::<Vec<_>>()),
+        "spec-check" => spec_check::run(),
+        "doctor" => doctor::run(),
+        "wasm" => {
+            let options: Vec<String> = arguments.collect();
+            wasm::run(options.iter().any(|argument| argument == "--size-report"))
+        }
+        "pixels" => {
+            let options: Vec<String> = arguments.collect();
+            pixels::run(options.iter().any(|argument| argument == "--local"))
+        }
         "snapshots" => run(&["test", "--test", "snapshots"], &[("UPDATE_SNAPSHOTS", "1")]),
         "budgets" => run(
             &[
@@ -40,7 +76,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             &[],
         ),
         "fmt" => run(&["fmt", "--all"], &[]),
-        "style-lint" => style_lint(),
+        "style-lint" => {
+            let options: Vec<String> = arguments.collect();
+            style_lint(options.iter().any(|argument| argument == "--staged"))
+        }
         "template-check" => check_template(),
         "-h" | "--help" | "help" => {
             usage();
@@ -50,9 +89,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 }
 
-fn check() -> Result<(), Box<dyn Error>> {
+// spec: PLAT-05
+fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
+    let allow_missing = arguments.iter().any(|argument| argument == "--allow-missing");
+    let mut skipped = Vec::new();
+
     run(&["fmt", "--all", "--check"], &[])?;
-    style_lint()?;
+    style_lint(false)?;
     run(&["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], &[])?;
     run(&["doc", "--workspace", "--no-deps"], &[("RUSTDOCFLAGS", "-D warnings")])?;
     run(&["test", "--workspace"], &[])?;
@@ -60,64 +103,74 @@ fn check() -> Result<(), Box<dyn Error>> {
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let examples = root.join("docs-site/scripts/check-examples.sh");
-    run_step("docs examples", "bash", &[&examples.to_string_lossy()], &[])?;
+    util::run_step("docs examples", "bash", &[&examples.to_string_lossy()], &[])?;
     let c_abi = root.join("crates/crisol-c/check.sh");
-    run_step("C ABI", "bash", &[&c_abi.to_string_lossy()], &[])?;
+    util::run_step("C ABI", "bash", &[&c_abi.to_string_lossy()], &[])?;
 
-    if have("python3", &["-c", "import crisol"]) {
-        run_step("Python", "pytest", &["crates/crisol-python/tests"], &[])?;
+    if util::have("python3", &["-c", "import crisol"]) {
+        util::run_step("Python", "pytest", &["crates/crisol-python/tests"], &[])?;
     } else {
-        skip("Python", "the crisol module (build it with maturin)");
+        util::skip("Python", "the crisol module (build it with maturin)", &mut skipped);
     }
-    if have("go", &["version"]) {
+    if util::have("go", &["version"]) {
         let go = root.join("clients/go/check.sh");
-        run_step("Go client", "bash", &[&go.to_string_lossy()], &[])?;
+        util::run_step("Go client", "bash", &[&go.to_string_lossy()], &[])?;
     } else {
-        skip("Go client", "go");
+        util::skip("Go client", "go", &mut skipped);
     }
-    if have("cargo", &["deny", "--version"]) {
-        run_step("cargo deny", "cargo", &["deny", "check"], &[])?;
+    if util::have("cargo", &["deny", "--version"]) {
+        util::run_step("cargo deny", "cargo", &["deny", "check"], &[])?;
+    } else if allow_missing {
+        util::skip("cargo deny", "cargo-deny", &mut skipped);
     } else {
-        skip("cargo deny", "cargo-deny");
+        return Err("cargo deny is missing; install it or pass --allow-missing".into());
     }
-    if have("cargo", &["semver-checks", "--version"]) {
-        run_step("semver-checks", "cargo", &["semver-checks", "check-release"], &[])?;
+    if util::have("cargo", &["semver-checks", "--version"]) {
+        util::run_step("semver-checks", "cargo", &["semver-checks", "check-release"], &[])?;
+    } else if allow_missing {
+        util::skip("semver-checks", "cargo-semver-checks", &mut skipped);
     } else {
-        skip("semver-checks", "cargo-semver-checks");
+        return Err("cargo-semver-checks is missing; install it or pass --allow-missing".into());
     }
-    check_msrv()?;
+    check_msrv(allow_missing, &mut skipped)?;
 
     let wasm = root.join("crates/crisol-wasm");
-    if have("wasm-pack", &["--version"]) && have("chromedriver", &["--version"]) {
-        run_step_in(
+    if util::have("wasm-pack", &["--version"]) && util::have("chromedriver", &["--version"]) {
+        util::run_step_in(
             &wasm,
             "wasm tests",
             "wasm-pack",
             &["test", "--headless", "--chrome"],
             &[],
         )?;
+    } else if allow_missing {
+        util::skip("wasm tests", "wasm-pack + chromedriver", &mut skipped);
     } else {
-        skip("wasm tests", "wasm-pack + chromedriver");
+        return Err("wasm tests need wasm-pack and chromedriver; install them or pass --allow-missing".into());
     }
-    Ok(())
+
+    if skipped.is_empty() {
+        Ok(())
+    } else {
+        println!("check: finished with skipped steps:");
+        for step in &skipped {
+            println!("  - {step}");
+        }
+        Ok(())
+    }
 }
 
-fn check_msrv() -> Result<(), Box<dyn Error>> {
-    let installed = Command::new("rustup")
-        .args(["toolchain", "list"])
-        .output()
-        .ok()
-        .map(|output| {
-            String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .any(|line| line.starts_with("1.95"))
-        })
-        .unwrap_or(false);
+fn check_msrv(allow_missing: bool, skipped: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
+    let installed = util::capture("rustup", &["toolchain", "list"])
+        .is_some_and(|text| text.lines().any(|line| line.starts_with("1.95")));
     if !installed {
-        skip("MSRV 1.95", "rustup toolchain 1.95");
-        return Ok(());
+        if allow_missing {
+            util::skip("MSRV 1.95", "rustup toolchain 1.95", skipped);
+            return Ok(());
+        }
+        return Err("MSRV 1.95 is missing; run `rustup toolchain install 1.95` or pass --allow-missing".into());
     }
-    run_step(
+    util::run_step(
         "MSRV 1.95",
         "cargo",
         &["+1.95", "check", "--lib", "--all-features", "--locked"],
@@ -125,59 +178,54 @@ fn check_msrv() -> Result<(), Box<dyn Error>> {
     )
 }
 
-fn have(program: &str, arguments: &[&str]) -> bool {
-    Command::new(program)
-        .args(arguments)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map(|status| status.success())
-        .unwrap_or(false)
-}
-
-fn skip(step: &str, tool: &str) {
-    println!("xtask check: skipping {step} ({tool} not found)");
-}
-
-fn run_step(step: &str, program: &str, arguments: &[&str], environment: &[(&str, &str)]) -> Result<(), Box<dyn Error>> {
-    run_step_in(Path::new("."), step, program, arguments, environment)
-}
-
-fn run_step_in(
-    directory: &Path,
-    step: &str,
-    program: &str,
-    arguments: &[&str],
-    environment: &[(&str, &str)],
-) -> Result<(), Box<dyn Error>> {
-    println!("xtask check: {step}");
-    let status = Command::new(program)
-        .current_dir(directory)
-        .args(arguments)
-        .envs(environment.iter().copied())
-        .status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("{step} failed ({program} {})", arguments.join(" ")).into())
-    }
-}
-
-fn style_lint() -> Result<(), Box<dyn Error>> {
+fn style_lint(staged: bool) -> Result<(), Box<dyn Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let found = style_lint::violations(&root)?;
-    if found.is_empty() {
-        println!("style-lint: no literal radii or font sizes");
+    let mut violations = found;
+    if staged {
+        violations.extend(style_lint::staged_mixed_commit(&root)?);
+    }
+    if violations.is_empty() {
+        println!("style-lint: no literal radii or font sizes, no crate-internal import");
         return Ok(());
     }
-    for violation in &found {
+    for violation in &violations {
         eprintln!("{violation}");
     }
     Err(format!(
-        "style-lint: {} literal value(s); read them from `crisol::style`",
-        found.len()
+        "style-lint: {} violation(s); read values from `crisol::style`, import through `crisol::core`, and keep PNG updates in their own commit",
+        violations.len()
     )
     .into())
+}
+
+fn golden_command(arguments: Vec<String>) -> Result<(), Box<dyn Error>> {
+    let mut from: Option<String> = None;
+    let mut verify = false;
+    let mut manifest = false;
+    let mut iterator = arguments.into_iter();
+    while let Some(argument) = iterator.next() {
+        match argument.as_str() {
+            "--from" => from = Some(iterator.next().ok_or("--from needs a revision")?),
+            "--verify" => verify = true,
+            "--manifest" => manifest = true,
+            other => return Err(format!("unknown golden option `{other}`").into()),
+        }
+    }
+    if let Some(rev) = from {
+        return golden::from(&rev);
+    }
+    if manifest {
+        let commit = util::capture("git", &["rev-parse", "v0.1.3"])
+            .map(|text| text.trim().to_owned())
+            .ok_or("tag v0.1.3 is missing")?;
+        golden::write_manifest_from_current("v0.1.3", &commit)?;
+        return golden::verify();
+    }
+    if verify {
+        return golden::verify();
+    }
+    Err("golden needs --verify, --manifest, or --from <rev>".into())
 }
 
 fn usage() {
@@ -185,9 +233,16 @@ fn usage() {
         "cargo xtask <task>\n\
          \n\
          new <path> [--name <crate>] [--title <title>]  create an application from templates/app\n\
-         check                                          fmt, style-lint, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
+         check [--allow-missing]                        fmt, style-lint, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
+         core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
+         baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
+         golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\
+         spec-check                                     every active CORE_SPEC requirement has a test\n\
+         doctor                                         report missing tools and how to install them\n\
+         wasm [--size-report]                           build the web package and its .tgz\n\
+         pixels [--local]                               run the snapshot suite in the reference container\n\
          budgets                                        run the ignored performance budgets in release mode\n\
-         style-lint                                     reject literal radii and font sizes in src/\n\
+         style-lint [--staged]                          reject literal radii/font sizes and mixed PNG commits\n\
          snapshots                                      update the PNG references\n\
          template-check                                 generate the starter app and check it\n\
          fmt                                            format the workspace"
