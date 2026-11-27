@@ -1,0 +1,165 @@
+[package]
+name = "crisol"
+version = "1.3.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "A desktop workbench shell for egui: themes, custom title bar, menus, tabs, explorer tree, dialogs, command palette, toasts, interactive plots, and a shadcn-style component layer."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol"
+keywords = ["egui", "gui", "desktop", "workbench", "widgets"]
+categories = ["gui"]
+# Only the library and its embedded icons; examples, tests, and the docs site stay in git.
+include = ["/src/**", "/assets/**", "/locales/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[package.metadata.docs.rs]
+all-features = true
+# Show which items need `material-icons` / `lucide-icons`.
+rustdoc-args = ["--cfg", "docsrs"]
+
+# Build profiles tuned for disk use and compile time. A default debug build of this
+# workspace writes more than 150 GB: every test binary links the whole dependency tree with
+# full debug info. Line tables keep readable backtraces and panics at a fraction of the size.
+[profile.dev]
+debug = "line-tables-only"
+
+# Dependencies are not debugged line by line, so skip their debug info entirely. The few
+# crates on the hot path of rendering and decoding run at opt-level 1: the snapshot tests
+# rasterize SVGs and PNGs, which is several times slower unoptimized.
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.tiny-skia]
+opt-level = 1
+[profile.dev.package.resvg]
+opt-level = 1
+[profile.dev.package.usvg]
+opt-level = 1
+[profile.dev.package.png]
+opt-level = 1
+[profile.dev.package.miniz_oxide]
+opt-level = 1
+[profile.dev.package.fdeflate]
+opt-level = 1
+[profile.dev.package.wasmi]
+opt-level = 1
+
+# Release builds: symbol stripping cuts the shipped C library and host binary by about a
+# quarter (22 MB -> 16 MB) at no cost in build time, and the dynamic symbols that C callers
+# link against (`wb_*`) stay. Optimization is left at 3: opt-level 2 built no faster in
+# measurements (96 s against 98 s), and the rendering code runs slower at 2.
+[profile.release]
+strip = "symbols"
+
+# Tests use the dev settings; this only names the choice.
+[profile.test]
+inherits = "dev"
+
+[workspace]
+members = ["xtask", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-chem-core", "crates/crisol-chem2d", "crates/crisol-mol3d"]
+resolver = "3"
+
+[features]
+default = [
+    "material-icons",
+    "lucide-icons",
+    "plot",
+    "plot3d",
+    "viewer",
+    "serde",
+    "csv",
+    "workbook",
+    "ring",
+    "channel",
+]
+# Rasterize SVG glyphs. Icon packs and the plot exporter need it; a build with no icon
+# packs and no plot pays neither `resvg` nor `usvg`.
+svg = ["dep:resvg", "dep:usvg"]
+# The VS Code Material Icon Theme (MIT, ~5 MB of SVG) for file and folder icons.
+material-icons = ["svg", "dep:serde", "dep:serde_json"]
+# The Lucide icon set (ISC, ~1 MB of SVG) available by name to every component.
+lucide-icons = ["svg"]
+# `Plot`, chart families, legend animations, and SVG/PNG export.
+plot = ["svg"]
+# `Plot3D` and `Series3D`; implies `plot`.
+plot3d = ["plot"]
+# The read-only workbook and delimited-file viewer.
+viewer = ["dep:calamine", "viewer-formats"]
+# JSON/YAML/TOML trees, Markdown, and PNG/JPEG in the viewer registry.
+viewer-formats = ["dep:serde_json", "dep:serde_norway", "dep:toml", "dep:pulldown-cmark", "dep:image"]
+# Delimited data connector.
+csv = []
+# Spreadsheet connector through `calamine`.
+workbook = ["viewer"]
+# In-memory ring buffer connector.
+ring = []
+# Channel/socket/serial adapter.
+channel = []
+# Arrow IPC connector.
+arrow = ["dep:arrow"]
+# Parquet connector (Arrow-backed).
+parquet = ["dep:parquet", "arrow", "dep:bytes"]
+# SQLite connector.
+sqlite = ["dep:rusqlite"]
+# Serializable component state and the stable event model.
+serde = ["dep:serde", "dep:serde_json", "egui/serde"]
+# GPU line/marker renderer through egui_wgpu paint callbacks.
+gpu = ["plot", "dep:egui-wgpu", "dep:bytemuck"]
+# Native eframe wgpu renderer (D3D12/Metal/Vulkan) for machines without desktop OpenGL.
+wgpu-renderer = ["eframe/wgpu"]
+
+[dependencies]
+# Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
+egui = "0.37"
+jiff = { version = "1", default-features = false, features = ["std"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
+resvg = { version = "0.48", optional = true }
+usvg = { version = "0.48", optional = true }
+rust-embed = "8"
+calamine = { version = "0.38", default-features = false, optional = true }
+serde = { version = "1", features = ["derive", "rc"], optional = true }
+serde_json = { version = "1", optional = true }
+arrow = { version = "60", optional = true, default-features = false, features = ["ipc"] }
+parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }
+bytes = { version = "1", optional = true }
+rusqlite = { version = "0.32", optional = true, features = ["bundled"] }
+serde_norway = { version = "0.9", optional = true }
+toml = { version = "0.8", optional = true }
+pulldown-cmark = { version = "0.13", optional = true, default-features = false }
+image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
+egui-wgpu = { version = "0.37", optional = true, default-features = false }
+bytemuck = { version = "1", features = ["derive"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"
+
+[dev-dependencies]
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+criterion = "0.5"
+
+[[bench]]
+name = "plot_decimation"
+harness = false
+
+[[bench]]
+name = "large_tree"
+harness = false
+
+[[bench]]
+name = "csv"
+harness = false
+
+[[bench]]
+name = "palette_filter"
+harness = false
