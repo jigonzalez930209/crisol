@@ -5,11 +5,11 @@
 
 mod common;
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::{NodeT, Queryable};
 use crisol::egui::{Key, Role, accesskit::Toggled};
 use crisol::metrics::{TREE_INDENT, TREE_ROW_HEIGHT};
 use crisol::{Icons, RowIcon, TreeEvent, TreeNode, TreeState, TreeView};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 /// A small in-memory model: (key, parent, is_folder).
 struct Model {
