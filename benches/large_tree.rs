@@ -8,9 +8,9 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use crisol::egui::{self, RawInput};
 use crisol::{Icons, RowIcon, TreeNode, TreeState, TreeView, show_tree};
+use criterion::{Criterion, criterion_group, criterion_main};
 
 fn nodes() -> Vec<TreeNode<usize>> {
     (0..10_000)
