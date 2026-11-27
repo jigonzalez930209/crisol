@@ -3,12 +3,10 @@
 #![cfg(feature = "gpu")]
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
+use crisol::components::plot::{Plot, Plot3D, Plot3DState, PlotState, Renderer, Series, Series3D, set_output_format};
+use crisol::egui;
 use egui_kittest::Harness;
 use egui_kittest::wgpu::{WgpuTestRenderer, create_render_state, default_wgpu_setup};
-use crisol::components::plot::{
-    Plot, Plot3D, Plot3DState, PlotState, Renderer, Series, Series3D, set_output_format,
-};
-use crisol::egui;
 
 #[test]
 fn the_gpu_renderer_draws_a_line_plot() {
