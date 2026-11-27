@@ -9,16 +9,15 @@ cd crisol
 
 ## Current state
 
-- Version: **0.1.3** in every crate and package.
-- `main` is the active branch; tag `crisol-v0.1.3` marks the rename release.
+- Version: **0.1.3**, published on 2026-11-27 from tag `v0.1.3`: the 8 crates on
+  crates.io, `crisol-workbench` on PyPI, `crisol` on npm, the GitHub Release, and the docs
+  at https://jigonzalez930209.github.io/crisol/.
+- The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
+  `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
-- The rename is behavior-preserving. The core split has not started yet; it is the next
-  phase in [`ROADMAP_CORE.md`](ROADMAP_CORE.md).
-- Registries are **not** published yet. `release.yml` is manual and the publish jobs are
-  tag-gated; the tokens still need to be configured.
-- The GitHub Pages docs site is configured in the repository but has not been deployed
-  from this machine.
+- The core split has not started. The plan is [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the
+  requirements and the tests that prove them are [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md).
 
 ## Toolchain
 
@@ -42,13 +41,19 @@ on the machine that ran the migration.
 
 ## Next step
 
-Open [`ROADMAP_CORE.md`](ROADMAP_CORE.md) and start phase 1:
+Phase 1 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md), in this order:
 
-1. Create `crates/crisol-core` with the egui-free guard.
-2. Move `src/data/**`, metrics, localization, theme tokens, and atomic storage.
-3. Re-export from `crisol` and run the suite.
-4. `cargo publish --dry-run -p crisol-core`.
-5. Publish `crisol-core 0.1.3` once the registry token is ready.
+1. Freeze the baseline and the golden fixtures from the published 0.1.3
+   (`xtask baseline`, `xtask golden`), and make every snapshot bit-exact on the lavapipe
+   reference (`docs/CORE_SPEC.md` §5).
+2. Create `crates/crisol-core` with the egui-free guard and `xtask core-check`.
+3. Move `src/data/**`, metrics, localization, theme tokens, and atomic storage behind
+   `legacy-*` parity features.
+4. Re-export from `crisol::core`; `baseline --compare` shows no pixel change.
+5. Publish `crisol-core 0.1.3`.
+
+If `cargo` says a locked version does not exist, the local index is stale: remove
+`~/.cargo/registry/index` and retry.
 
 ## Remotes
 
