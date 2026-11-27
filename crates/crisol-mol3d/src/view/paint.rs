@@ -1,7 +1,7 @@
 //! Painting for the 3D viewport.
 
-use egui::{Align2, Color32, FontId, Rect, Stroke, Ui, vec2};
 use crisol_chem_core::AtomId;
+use egui::{Align2, Color32, FontId, Rect, Stroke, Ui, vec2};
 
 use super::Mol3dView;
 #[cfg(feature = "gpu")]
