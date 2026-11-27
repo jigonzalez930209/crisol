@@ -4,12 +4,12 @@
 
 mod icons;
 
-use eframe::egui;
 use crisol_chem2d::annotations::{Annotation, ArrowKind, ReactionArrow};
 use crisol_chem2d::{
     BondOrder, BondStereo, Chem2dEditor, ChemDocument, Command, ConditionBox, DocumentId, EditorTool, Element,
     ExportOptions, LIBRARY, LibraryKind, RingTemplate,
 };
+use eframe::egui;
 use icons::{Icon, icon_button, icon_button_sized, paint_icon};
 
 fn main() -> eframe::Result {
