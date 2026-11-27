@@ -7,8 +7,8 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use crisol::{PaletteItem, filter_palette};
+use criterion::{Criterion, criterion_group, criterion_main};
 
 fn items() -> Vec<PaletteItem<usize>> {
     (0..10_000)
