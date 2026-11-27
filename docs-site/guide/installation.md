@@ -18,7 +18,7 @@ description: Add crisol to a new or existing Rust application from crates.io or 
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = "1.3"
+crisol = "0.1"
 ```
 
 ## Python
@@ -40,7 +40,7 @@ accessibility report are described in the
 
 ```toml
 [dependencies]
-crisol-extensions = "1.0"
+crisol-extensions = "0.1"
 ```
 
 The sandboxed WebAssembly runtime, manifest, capabilities, manager view, and examples are
@@ -50,8 +50,8 @@ in the [Extensions guide](/guide/extensions).
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.3"   # 2D structure editor
-crisol-mol3d = "1.3"    # 3D molecular and crystal viewer
+crisol-chem2d = "0.1"   # 2D structure editor
+crisol-mol3d = "0.1"    # 3D molecular and crystal viewer
 ```
 
 `crisol-chem-core` comes in through either one. The library does not depend on
@@ -80,7 +80,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol-host = "1.0"
+crisol-host = "0.1"
 ```
 
 Or follow the repository's `main` branch:
