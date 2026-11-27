@@ -107,12 +107,6 @@ sqlite = ["dep:rusqlite", "crisol-core/sqlite"]
 serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde"]
 # GPU line/marker renderer through egui_wgpu paint callbacks.
 gpu = ["plot", "dep:egui-wgpu", "dep:bytemuck"]
-# The pre-extraction implementations, kept only for the SWAP-02 parity tests.
-legacy-data = []
-legacy-theme = []
-legacy-metrics = []
-legacy-locale = []
-legacy-storage = []
 # Native eframe wgpu renderer (D3D12/Metal/Vulkan) for machines without desktop OpenGL.
 wgpu-renderer = ["eframe/wgpu"]
 
@@ -172,23 +166,3 @@ harness = false
 [[bench]]
 name = "palette_filter"
 harness = false
-
-[[test]]
-name = "parity-data"
-path = "tests/parity/data.rs"
-
-[[test]]
-name = "parity-theme"
-path = "tests/parity/theme.rs"
-
-[[test]]
-name = "parity-metrics"
-path = "tests/parity/metrics.rs"
-
-[[test]]
-name = "parity-locale"
-path = "tests/parity/locale.rs"
-
-[[test]]
-name = "parity-storage"
-path = "tests/parity/storage.rs"

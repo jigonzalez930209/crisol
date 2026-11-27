@@ -89,12 +89,13 @@ tolerance and upload the diff images.
 
 Extraction is not a rewrite. For every module:
 
-1. The 0.1.3 implementation stays behind `#[cfg(feature = "legacy-<module>")]`.
-2. `tests/parity/<module>.rs` runs both implementations on the same fixtures and
-   compares the bytes.
-3. Only then the old copy and its feature are deleted, in a commit of their own.
+1. The 0.1.3 implementation stayed behind `#[cfg(feature = "legacy-<module>")]`.
+2. `tests/parity/<module>.rs` ran both implementations on the same fixtures and compared
+   the bytes. The data, theme, metrics, locale, and storage suites passed in `a9660ce`.
+3. The old copies and their features were then deleted in their own commit.
 
-`xtask style-lint` fails if a `legacy-*` feature exists without its parity test.
+`xtask style-lint` still fails if a `legacy-*` feature is ever added without its parity
+test.
 The fixtures themselves are frozen from the published tag with
 `cargo xtask golden --from v0.1.3`, stored under `tests/fixtures/`, and checked by the
 SHA-256 manifest; new code never regenerates them (SWAP-03).

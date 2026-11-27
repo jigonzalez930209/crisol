@@ -57,14 +57,6 @@ pub mod commands;
 pub mod components;
 pub mod core;
 pub mod data;
-#[cfg(any(
-    feature = "legacy-data",
-    feature = "legacy-locale",
-    feature = "legacy-metrics",
-    feature = "legacy-storage",
-    feature = "legacy-theme"
-))]
-pub mod legacy;
 
 pub use commands::{
     ArgKind, ArgSchema, BindingError, Command, CommandId, CommandRegistry, CommandState, DIALOG_OPEN, DIRTY,

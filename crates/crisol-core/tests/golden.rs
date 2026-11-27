@@ -1,7 +1,9 @@
 //! The core reproduces the fixtures frozen from Crisol 0.1.3 (SWAP-03, PIX-COL-02,
 //! PIX-MET-01, CORE-KEY-04).
 //!
-//! The fixtures live at the workspace root and are never regenerated from this code;
+//! The fixtures live at the workspace root and are never regenerated from this code.
+//! The legacy copies were kept behind `legacy-*` features until the parity suite in
+//! `a9660ce` proved both implementations byte-identical, then deleted (SWAP-02).
 //! `cargo xtask golden --verify` checks their SHA-256 manifest.
 
 #![cfg(feature = "serde")]
@@ -19,7 +21,7 @@ fn fixture(path: &str) -> serde_json::Value {
     serde_json::from_str(&text).expect("fixture JSON")
 }
 
-// spec: PIX-COL-02, SWAP-03
+// spec: PIX-COL-02, SWAP-02, SWAP-03
 #[test]
 fn every_theme_token_matches_the_0_1_3_fixture() {
     let fixture = fixture("theme/golden-0.1.3.json");
