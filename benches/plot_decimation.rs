@@ -8,10 +8,10 @@
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
 use crisol::Icons;
 use crisol::components::plot::{Plot, PlotState, Series};
 use crisol::egui::{self, RawInput};
+use criterion::{Criterion, criterion_group, criterion_main};
 
 fn million_points() -> Vec<[f64; 2]> {
     (0..1_000_000)
