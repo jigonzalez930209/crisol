@@ -40,9 +40,9 @@ pub use biomol::{BackboneTrace, Interaction, InteractionKind, SecondaryStructure
 pub use camera::{Camera3D, Projection3D};
 pub use cif::{SymmetryOperation, parse_cif, parse_operation};
 pub use color::ColorScheme;
+pub use crisol_chem_core::{AtomId, BondId, ChemSelection, Element, SelectionMode};
 pub use crystal::{CellAxes, Polyhedron, miller_plane};
 pub use descriptor::SceneDescriptor;
-pub use crisol_chem_core::{AtomId, BondId, ChemSelection, Element, SelectionMode};
 pub use formats::{FormatError, parse_mmcif, parse_mol, parse_pdb, parse_poscar, parse_xyz};
 #[cfg(feature = "gpu")]
 pub use gpu::set_output_format;
