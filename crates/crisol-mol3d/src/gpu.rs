@@ -9,10 +9,10 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crisol_chem_core::SelectionMode;
 use egui::epaint::PaintCallback;
 use egui::{Color32, Context, Pos2, Rect, Ui};
 use egui_wgpu::wgpu;
-use crisol_chem_core::SelectionMode;
 
 use crate::camera::{Camera3D, Projection3D};
 use crate::math::Vec3;
