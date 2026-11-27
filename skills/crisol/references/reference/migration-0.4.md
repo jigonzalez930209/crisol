@@ -7,14 +7,14 @@
 ## Cargo features
 
 The crate now has `plot`, `plot3d`, `viewer`, and `serde` features, plus the existing
-`material-icons` and `lucide-icons`. All are on by default, so `crisol = "0.4"`
+`material-icons` and `lucide-icons`. All are on by default, so `egui-workbench = "0.4"`
 keeps working. A build that names features must add the ones it uses:
 
 `Cargo.toml`:
 
 ```toml
 [dependencies]
-crisol = { version = "0.4", default-features = false, features = [
+egui-workbench = { version = "0.4", default-features = false, features = [
     "lucide-icons", "plot", "plot3d", "viewer", "serde",
 ] }
 ```
