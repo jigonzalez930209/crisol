@@ -7,6 +7,28 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-11-27
+
+### Changed
+
+- **Rename to Crisol.** The project is now `crisol`; the old `egui-workbench` line is
+  frozen at 1.3.0 and archived. This is a rename release: no behavior changed.
+- Crates renamed: `crisol`, `crisol-host`, `crisol-remote`, `crisol-agent`,
+  `crisol-extensions`, `crisol-c`, `crisol-python`, `crisol-wasm`, `crisol-chem-core`,
+  `crisol-chem2d`, and `crisol-mol3d`.
+- The Python distribution is `crisol-workbench` with module `crisol`; the npm package is
+  `crisol`.
+- The C ABI uses the `crisol_*` prefix, the `CrisolHost` type, and the `crisol.h` header.
+- Publication is disabled until the registry tokens are configured.
+
+### Migration
+
+- Replace `egui-workbench` with `crisol` in `Cargo.toml` and in `use` paths.
+- Replace `egui_workbench` with `crisol`.
+- Replace `EGUI_WORKBENCH_*` environment variables with `CRISOL_*`.
+- C: include `crisol.h`; rename `wb_*` to `crisol_*` and `WbHost` to `CrisolHost`.
+- Python: `pip install crisol-workbench`; `from crisol import ...`.
+
 ## [1.3.0] - 2026-11-26
 
 ### Added
