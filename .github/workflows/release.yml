@@ -20,9 +20,10 @@ name: Release
 # `workflow_dispatch` rehearses every build job without publishing anything, and
 # `cache-warm.yml` calls this workflow on `main` so tag runs restore a warm Rust cache
 # (a tag can read the default branch's caches but not write ones other refs can use).
-# Publishing is disabled until CARGO_REGISTRY_TOKEN, PYPI_API_TOKEN, and NPM_TOKEN exist.
-# Only manual rehearsals run; the publish jobs remain tag-gated and are skipped here.
+# Pushing a `v*` tag publishes with CARGO_REGISTRY_TOKEN, PYPI_API_TOKEN, and NPM_TOKEN.
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
   workflow_call:
 
