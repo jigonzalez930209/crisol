@@ -5,14 +5,14 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
 use crisol::egui::{self, Role};
 use crisol::metrics::{SIDEBAR_WIDTH, STATUS_HEIGHT, TAB_HEIGHT, TITLE_HEIGHT};
 use crisol::{
     IconState, Icons, PaletteItem, PaletteLabels, PaletteState, Pill, RowIcon, Segment, SettingsDialog, StatusItem,
     TabIcon, TabItem, ThemeId, TitleBar, TreeNode, TreeState, TreeView, theme,
 };
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 
 struct Frame {
     icons: Icons,
