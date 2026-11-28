@@ -25,6 +25,7 @@ mod doctor;
 mod egui_check;
 mod fuzz;
 mod golden;
+mod module_tree;
 mod pixels;
 mod spec_check;
 mod style_lint;
@@ -41,6 +42,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "new" => new(arguments),
         "check" => check(&arguments.collect::<Vec<_>>()),
         "api-lint" => api_lint::run(),
+        "module-tree" => module_tree::run(),
         "egui-check" => egui_check::run(),
         "core-check" => {
             let options: Vec<String> = arguments.collect();
@@ -111,6 +113,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
 
     run(&["fmt", "--all", "--check"], &[])?;
     style_lint(false)?;
+    module_tree::run()?;
     run(&["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], &[])?;
     run(
         &[
@@ -268,10 +271,11 @@ fn usage() {
         "cargo xtask <task>\n\
          \n\
          new <path> [--name <crate>] [--title <title>]  create an application from templates/app\n\
-         check [--allow-missing]                        fmt, style-lint, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
+         check [--allow-missing]                        fmt, style-lint, module-tree, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
          egui-check                                     headless crates must not pull egui, eframe, or the paint stack\n\
          api-lint                                       public API rules over rustdoc JSON\n\
+         module-tree                                    every .rs file under src/ is reached by a mod declaration\n\
          baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
          golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\
          spec-check                                     every active CORE_SPEC requirement has a test\n\
