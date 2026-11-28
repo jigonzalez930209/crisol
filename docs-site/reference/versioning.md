@@ -21,11 +21,11 @@ release version from 1.2.0.
 
 ## egui and Rust
 
-1.1 supports egui/eframe 0.37 and one following egui minor; egui patch releases are not
+1.2 supports egui/eframe 0.37 and one following egui minor; egui patch releases are not
 pinned. The MSRV is Rust 1.95, checked before each tag by `cargo xtask check`; raising it
 requires a minor release and a changelog note.
 
-The UI line and the core version independently: `crisol 1.1.0` uses
+The UI line and the core version independently: `crisol 1.2.0` uses
 `crisol-core 1.0.0`. The chemistry plugins remain on the core line they were published
 with. Headless builds of host, extensions, agent, remote, and fuzz do not link egui.
 

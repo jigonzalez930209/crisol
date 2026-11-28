@@ -15,6 +15,19 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
+### Changed
+
+- **`crisol-host` and `crisol-extensions` are headless by default.** The host defaults
+  are empty; `ui`, `plot`, `data`, and `full` are opt-in. The extension runtime keeps
+  `wasm` by default and the manager view is behind `ui`.
+- `crisol-agent` keeps `ui` by default for `Automation::replay`; build it with
+  `default-features = false` for the headless MCP server.
+- The `crisol` sidecar requires the host `ui` feature:
+  `cargo install crisol-host --features full`.
+- `crisol 1.2.0` uses `crisol-core 1.0.0`; the chemistry plugins stay on `1.0.0`.
+
 ## [1.1.0] - 2026-11-28
 
 ### Changed

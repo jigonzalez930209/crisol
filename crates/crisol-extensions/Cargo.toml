@@ -1,6 +1,6 @@
 [package]
 name = "crisol-extensions"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -10,7 +10,7 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [features]
-default = ["wasm", "ui"]
+default = ["wasm"]
 ui = ["wasm", "dep:egui"]
 wasm = ["dep:wasmi"]
 

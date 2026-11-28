@@ -1,6 +1,6 @@
 [package]
 name = "crisol-host"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -10,16 +10,17 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [features]
-# The UI is opt-out so headless services can use the spec, patches, events, and
-# protocol without linking egui, eframe, or the widget layer.
-default = ["ui", "plot", "data"]
+# Headless by default: spec, patches, events, protocol, and datasets do not link
+# egui. A desktop host opts into the view and widgets explicitly.
+default = []
 ui = ["dep:crisol", "dep:egui", "dep:eframe"]
 plot = ["ui", "crisol/plot", "crisol/plot3d"]
 data = ["ui", "crisol/viewer", "crisol/csv", "crisol/workbook"]
+full = ["ui", "plot", "data"]
 
 [dependencies]
 crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["spec", "protocol", "schema", "data"] }
-crisol = { path = "../..", version = "1.1.0", default-features = false, features = ["lucide-icons", "serde", "ring", "channel"], optional = true }
+crisol = { path = "../..", version = "1.2.0", default-features = false, features = ["lucide-icons", "serde", "ring", "channel"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 egui = { version = "0.37", optional = true }
@@ -34,3 +35,4 @@ name = "crisol"
 path = "src/bin/crisol.rs"
 # The library `crisol` owns the rustdoc output; the sidecar is a binary only.
 doc = false
+required-features = ["ui"]

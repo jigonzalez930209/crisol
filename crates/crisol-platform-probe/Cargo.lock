@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "crisol-core",
  "eframe",
@@ -448,7 +448,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-platform-probe"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "crisol",
  "eframe",

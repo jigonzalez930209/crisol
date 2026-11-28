@@ -36,7 +36,7 @@ loop for extension development.
 
 ## Features
 
-- `wasm` (default): the sandboxed runtime and `ExtensionManager`.
-- `ui` (default): `show_extension_manager` and its egui dependency.
+- `wasm` (default): the sandboxed runtime and `ExtensionManager`; it does not link egui.
+- `ui`: `show_extension_manager` and its egui dependency.
 - Build with `default-features = false` for manifests and validation without the
-  runtime or egui.
+  runtime.

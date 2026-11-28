@@ -463,6 +463,24 @@ Tareas:
 
 **Salida:** `crisol 1.1.0` en crates.io, PyPI, npm y docs; `crisol-core 1.0.0` sin cambios.
 
+### Fase 9 — `crisol 1.2.0`: defaults headless ✅
+
+**Objetivo:** que egui no esté en el build por defecto de los paquetes de servicio.
+
+Tareas:
+
+- ✅ `crisol-host` tiene `default = []`; `ui`, `plot`, `data` y `full` son opt-in. El
+  binario sidecar exige `ui`.
+- ✅ `crisol-extensions` tiene `default = ["wasm"]`; el gestor de extensiones es `ui`.
+- ✅ `crisol-agent` conserva `ui` por defecto por `Automation::replay`; su build headless
+  usa `default-features = false`.
+- ✅ `crisol-remote`, fuzz y los builds headless no enlazan egui. `cargo xtask egui-check`
+  comprueba los defaults.
+- ✅ La línea UI publica `1.2.0`; el core y la química siguen en `1.0.0`.
+
+**Salida:** `crisol 1.2.0` con host y extensions headless por defecto, agente headless
+opt-in, y la misma frontera de egui.
+
 ## 6. Publicación incremental
 
 ### Nombres

@@ -27,15 +27,29 @@ host.run()?;
 
 ## Features
 
-- `ui` (default): the egui view, the eframe runner, `Host::show`/`frame`, and native
-  custom widgets.
-- `plot` and `data` (default): the plot and data-grid widgets; both imply `ui`.
+The default features are empty: the spec, patches, events, datasets, and protocol are
+headless and do not link egui.
 
-A headless service uses the spec, patches, events, datasets, and protocol without
-linking egui:
+- `ui`: the egui view, the eframe runner, `Host::show`/`frame`, and native custom
+  widgets.
+- `plot` and `data`: the plot and data-grid widgets; both imply `ui`.
+- `full`: `ui`, `plot`, and `data` together.
+
+A desktop application opts in:
 
 ```toml
-crisol-host = { version = "1.1.0", default-features = false }
+crisol-host = { version = "1.2.0", features = ["full"] }
+```
+
+```bash
+cargo install crisol-host --features full
+crisol --spec app.json
+```
+
+A headless service uses the defaults:
+
+```toml
+crisol-host = { version = "1.2.0" }
 ```
 
 ```rust

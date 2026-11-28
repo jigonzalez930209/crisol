@@ -112,8 +112,27 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     run(&["fmt", "--all", "--check"], &[])?;
     style_lint(false)?;
     run(&["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], &[])?;
+    run(
+        &[
+            "clippy",
+            "-p",
+            "crisol-host",
+            "-p",
+            "crisol-extensions",
+            "--all-features",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings",
+        ],
+        &[],
+    )?;
     run(&["doc", "--workspace", "--no-deps"], &[("RUSTDOCFLAGS", "-D warnings")])?;
     run(&["test", "--workspace"], &[])?;
+    run(
+        &["test", "-p", "crisol-host", "-p", "crisol-extensions", "--all-features"],
+        &[],
+    )?;
     check_template()?;
     egui_check::run()?;
 
@@ -318,7 +337,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
             ("{{project-name}}", &crate_name),
             ("{{app_title}}", &app_title),
             (
-                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.1.0\", {% endif %}",
+                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.2.0\", {% endif %}",
                 &dependency,
             ),
             ("{{workbench_path}}", &workbench_path),

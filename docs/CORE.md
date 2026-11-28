@@ -29,13 +29,14 @@ explains how the repository satisfies it.
 The runtime, the widgets, and the egui adapters stay in `crisol-host`, `crisol-extensions`,
 and `crisol-agent`; those crates re-export the core types. Their egui side is opt-in:
 
-- `crisol-host/ui` (default) holds the view, the eframe runner, and `frame`.
-- `crisol-extensions/ui` (default) holds the extension manager view.
-- `crisol-agent/ui` (default) holds `Automation::replay`.
+- `crisol-host/ui` is opt-in and holds the view, the eframe runner, and `frame`.
+- `crisol-extensions/ui` is opt-in and holds the extension manager view.
+- `crisol-agent/ui` is the exception: it stays default for API compatibility and
+  holds `Automation::replay`; its headless build is opt-out.
 
-`crisol-remote`, the fuzz targets, and the host/extension/agent builds with
-`default-features = false` do not link egui. `cargo xtask egui-check` enforces that
-boundary. Jobs and events are phase 5.
+`crisol-host` and `crisol-extensions` are headless by default; `crisol-remote` and the
+fuzz targets are headless; the agent is headless with `default-features = false`.
+`cargo xtask egui-check` enforces that boundary. Jobs and events are phase 5.
 
 The UI never names `crisol_core` outside [`src/core.rs`](../src/core.rs) (SWAP-01).
 Widgets import the facade (`crate::core`), and `crisol` re-exports the stable paths the

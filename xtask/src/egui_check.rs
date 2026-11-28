@@ -11,35 +11,41 @@ use crate::util;
 
 const BANNED: [&str; 8] = ["egui", "eframe", "epaint", "emath", "ecolor", "winit", "wgpu", "glow"];
 
+enum Features {
+    Default,
+    All,
+    None,
+}
+
 struct Target {
     package: &'static str,
-    all_features: bool,
+    features: Features,
 }
 
 const TARGETS: &[Target] = &[
     Target {
         package: "crisol-core",
-        all_features: true,
+        features: Features::All,
     },
     Target {
         package: "crisol-chem-core",
-        all_features: false,
+        features: Features::Default,
     },
     Target {
         package: "crisol-host",
-        all_features: false,
+        features: Features::Default,
     },
     Target {
         package: "crisol-extensions",
-        all_features: false,
+        features: Features::Default,
     },
     Target {
         package: "crisol-remote",
-        all_features: false,
+        features: Features::Default,
     },
     Target {
         package: "crisol-agent",
-        all_features: false,
+        features: Features::None,
     },
 ];
 
@@ -47,10 +53,10 @@ pub fn run() -> Result<(), Box<dyn Error>> {
     let mut failures = Vec::new();
     for target in TARGETS {
         let mut arguments = vec!["tree", "-p", target.package, "-e", "normal,build"];
-        if target.all_features {
-            arguments.push("--all-features");
-        } else {
-            arguments.push("--no-default-features");
+        match target.features {
+            Features::Default => {}
+            Features::All => arguments.push("--all-features"),
+            Features::None => arguments.push("--no-default-features"),
         }
         let tree = util::capture("cargo", &arguments).ok_or("cargo tree failed")?;
         if let Some(name) = banned(&tree) {

@@ -481,7 +481,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -524,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-wasm"
-version = "1.1.0"
+version = "1.2.0"
 dependencies = [
  "console_error_panic_hook",
  "crisol",

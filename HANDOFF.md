@@ -9,7 +9,7 @@ cd crisol
 
 ## Current state
 
-- Version: **1.1.0** on the UI line, published from tag `v1.1.0`: `crisol`, host,
+- Version: **1.2.0** on the UI line, published from tag `v1.2.0`: `crisol`, host,
   extensions, agent, and remote on crates.io; `crisol-workbench` on PyPI; `crisol` on npm;
   the GitHub Release; and the docs at https://jigonzalez930209.github.io/crisol/.
 - `crisol-core 1.0.0` and the chemistry plugins remain on `1.0.0` and are published from
@@ -46,11 +46,12 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.1.0 is published on the UI line. egui is confined to the UI features: the
-headless host, extensions, agent, remote, and fuzz builds do not link it. Future work
-starts from `crisol-core 1.0.0` and `crisol 1.1.0`. All gates are green, including branch
-coverage, `miri`, the Go client, `cargo-semver-checks`, the crates.io publications, and
-the fresh-project installs.
+Crisol 1.2.0 is published on the UI line. `crisol-host` and `crisol-extensions` are
+headless by default; the agent keeps `ui` for `Automation::replay` and is headless with
+`default-features = false`; remote and fuzz are headless. Future work starts from
+`crisol-core 1.0.0` and `crisol 1.2.0`. All gates are green, including branch coverage,
+`miri`, the Go client, `cargo-semver-checks`, the crates.io publications, and the
+fresh-project installs.
 
 The phase 1 commands are already wired:
 

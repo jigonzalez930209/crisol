@@ -8,11 +8,12 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.1.0** keeps **`crisol-core 1.0.0`** (tag `crisol-core-v1.0.0`) and confines
+> **Crisol 1.2.0** keeps **`crisol-core 1.0.0`** (tag `crisol-core-v1.0.0`) and confines
 > egui to the UI features. The core owns the data model, themes, metrics, localization,
 > commands, state, spec, protocol, extensions, agent policy, jobs, and storage that the UI
-> re-exports. Headless host, extensions, agent, remote, and fuzz builds do not link egui.
-> The UI and bindings are published from the `v1.1.0` tag. See
+> re-exports. `crisol-host` and `crisol-extensions` are headless by default; the
+> headless agent build, the remote server, and the fuzz targets do not link egui. The UI
+> and bindings are published from the `v1.2.0` tag. See
 > [`docs/CORE.md`](docs/CORE.md).
 
 **[Documentation and live demos →](https://jigonzalez930209.github.io/crisol/)**
@@ -237,7 +238,7 @@ application described as a versioned JSON spec, applies JSON-pointer patches, an
 a framed protocol from stdio, sockets, or a sidecar:
 
 ```bash
-cargo install crisol-host
+cargo install crisol-host --features full
 crisol --spec app.json
 ```
 
@@ -247,7 +248,7 @@ See the [host guide](https://jigonzalez930209.github.io/crisol/app/host.html).
 
 ```toml
 [dependencies]
-crisol = "1.1.0"
+crisol = "1.2.0"
 # or the latest main:
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```

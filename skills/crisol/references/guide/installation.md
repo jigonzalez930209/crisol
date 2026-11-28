@@ -81,7 +81,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml
 [dependencies]
-crisol-host = "0.1"
+crisol-host = { version = "1.2", features = ["full"] }
 ```
 
 Or follow the repository's `main` branch:

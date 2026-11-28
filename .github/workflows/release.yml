@@ -104,6 +104,7 @@ jobs:
           cargo xtask style-lint
           cargo clippy --workspace --all-targets -- -D warnings
           xvfb-run -a cargo test --workspace --lib
+          xvfb-run -a cargo test -p crisol-host -p crisol-extensions --all-features --lib
 
   docs-npm:
     name: docs and npm package

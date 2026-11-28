@@ -7,6 +7,45 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-28
+
+### Changed
+
+- **`crisol-host` is headless by default.** Its default features are empty: the spec,
+  patches, events, datasets, protocol, and message handling do not link egui. A desktop
+  host opts into `ui`, `plot`, `data`, or the convenience `full` feature.
+- **`crisol-extensions` is headless by default.** The default `wasm` runtime does not
+  link egui; the extension manager view is behind the `ui` feature.
+- **`crisol-agent` keeps `ui` by default**, because `Automation::replay` renders
+  headless frames. Build it with `default-features = false` for the MCP server,
+  permissions, and accessibility tree without egui.
+- **The `crisol` sidecar binary requires the host `ui` feature.** Use
+  `cargo install crisol-host --features full` for the desktop spec runner.
+- `crisol-remote`, the fuzz targets, and the headless builds of host, extensions, and
+  agent do not link egui. `cargo xtask egui-check` checks the defaults.
+- `crisol 1.2.0` uses `crisol-core 1.0.0`; the core and chemistry plugins keep their
+  `1.0.0` line.
+
+### Migration
+
+- Desktop host:
+
+  ```toml
+  crisol-host = { version = "1.2.0", features = ["full"] }
+  ```
+
+- Extension manager:
+
+  ```toml
+  crisol-extensions = { version = "1.2.0", features = ["ui"] }
+  ```
+
+- Headless agent:
+
+  ```toml
+  crisol-agent = { version = "1.2.0", default-features = false }
+  ```
+
 ## [1.1.0] - 2026-11-28
 
 ### Changed
