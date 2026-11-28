@@ -138,6 +138,13 @@ fn check_schema(schema: &[ColumnSchema]) -> Result<(), ConformanceError> {
     Ok(())
 }
 
+#[cfg(feature = "polars")]
+impl Conformance for super::polars::PolarsSource {
+    fn fixture() -> Self {
+        super::polars::conformance_fixture()
+    }
+}
+
 impl Conformance for super::source::MemorySource {
     fn fixture() -> Self {
         let data = Dataset::from_columns([
@@ -152,6 +159,12 @@ impl Conformance for super::source::MemorySource {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "polars")]
+    #[test]
+    fn the_polars_backend_conforms() {
+        run::<super::super::polars::PolarsSource>().expect("Polars conforms");
+    }
 
     #[test]
     fn the_memory_backend_conforms() {

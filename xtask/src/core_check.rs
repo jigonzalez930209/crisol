@@ -12,7 +12,7 @@ mod support;
 
 use support::{branch_percent, core_version, package_contents, wasmtime_path};
 
-const FEATURES: [&str; 17] = [
+const FEATURES: [&str; 18] = [
     "serde",
     "storage",
     "state",
@@ -25,6 +25,7 @@ const FEATURES: [&str; 17] = [
     "ring",
     "channel",
     "conformance",
+    "polars",
     "spec",
     "protocol",
     "extensions",

@@ -53,6 +53,10 @@ pub use column::{CellValue, Column, ColumnType, ColumnValues, DataValue};
 pub use csv::{CsvOptions, CsvSource, parse_csv};
 pub use dataset::{ColumnStats, Dataset};
 pub use link::{LinkHub, LinkMode, LinkSelection};
+#[cfg(feature = "polars")]
+#[cfg_attr(docsrs, doc(cfg(feature = "polars")))]
+pub mod polars;
+
 #[cfg(feature = "parquet")]
 pub use parquet_file::{ParquetSource, read_parquet_bytes};
 pub use pyramid::{LodTile, MinMaxPyramid};

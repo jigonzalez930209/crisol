@@ -1,5 +1,12 @@
 # Changelog: crisol-core
 
+## 1.2.0
+
+Track B data fabric:
+
+- `polars` feature with `PolarsSource`, a paged DataFrame backend validated by the
+  conformance suite.
+
 ## 1.1.0
 
 Track A streaming support:
