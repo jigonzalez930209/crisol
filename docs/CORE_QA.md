@@ -1,8 +1,8 @@
 # Core quality report
 
 Date: 2026-11-28. Scope: `crisol-core 1.0.0` (phases 1–5: data/theme/storage, commands/keys,
-application state, spec/protocol/extensions/agent, and jobs/events) and the `crisol 1.1.0`
-egui boundary in the Crisol repository.
+application state, spec/protocol/extensions/agent, and jobs/events), the `crisol 1.1.0`
+egui boundary, and the `crisol 1.2.0` headless defaults in the Crisol repository.
 
 ## 1. Environment
 
@@ -106,7 +106,25 @@ remain on `1.0.0`.
 | Fresh UI project (`/tmp/crisol-ui-110-verify`) | PASS | `crisol 1.1.0` resolves to `crisol-core 1.0.0` and runs |
 | npm / PyPI / docs | PASS | `crisol@1.1.0`, `crisol-workbench==1.1.0`, docs HTTP 200 |
 
-## 6. Sign-off
+## 6. `crisol 1.2.0`: headless defaults
+
+Date: 2026-11-28. `crisol-host` defaults to no features; `crisol-extensions` defaults to
+the wasm runtime without egui; `crisol-agent` keeps `ui` for `Automation::replay` and is
+headless with `default-features = false`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Local package builds | PASS | workspace, host default/full, extensions default/all, wasm, C ABI, Python wheel |
+| `npm run build` in `crates/crisol-wasm` | PASS | wasm-pack, schema types, npm package |
+| `cargo test --workspace` | PASS | 93 test binaries; headless host/extensions by default |
+| `cargo test -p crisol-host -p crisol-extensions --all-features` | PASS | UI tests and component render |
+| Release rehearsal 46141804356 (`main`) | PASS | docs, npm, wasm, wheels, all build jobs |
+| Release workflow 46142453998 (`v1.2.0`) | PASS | 5 UI-line crates, wheels, PyPI, npm, docs, GitHub Release |
+| Fresh published defaults (`/tmp/crisol-120-verify`) | PASS | host/extensions/remote/agent-headless run; `cargo tree` has no egui |
+| Published sidecar | PASS | `cargo install crisol-host@1.2.0`; `--schema` and `--version` headless |
+| crates.io / npm / PyPI / docs | PASS | `1.2.0` UI line, `1.0.0` core/chemistry, docs HTTP 200 |
+
+## 7. Sign-off
 
 | Role | Evidence |
 |---|---|
