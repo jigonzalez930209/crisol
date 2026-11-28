@@ -35,7 +35,7 @@ A headless service uses the spec, patches, events, datasets, and protocol withou
 linking egui:
 
 ```toml
-crisol-host = { version = "1.0.0", default-features = false }
+crisol-host = { version = "1.1.0", default-features = false }
 ```
 
 ```rust

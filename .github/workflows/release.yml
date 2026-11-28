@@ -10,8 +10,8 @@ name: Release
 #   versions          fast tag/version/changelog gate, no toolchain download
 #   checks            fmt, lint, clippy, library tests
 #   docs-npm          docs site and the npm package
-#   crates            cargo publish: the library, the companion crates, and the chemistry
-#                     plugins (after versions + checks)
+#   crates            cargo publish: the library and the UI-line companion crates
+#                     (the core and chemistry plugins have their own tags)
 #   wheels-linux      x86_64 and aarch64 on native runners (no emulation)
 #   wheels-macos      arm64 and x86_64 on native runners (no universal2 double build)
 #   wheel-windows     amd64
@@ -65,7 +65,9 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "crisol") | .version')
           [ "v$version" = "$expected" ] || { echo "::error::tag $expected != Cargo.toml $version"; exit 1; }
-          for name in crisol-core crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c crisol-chem-core crisol-chem2d crisol-mol3d; do
+          # The UI line versions together. The core and the frozen chemistry plugins
+          # keep their own versions; `crisol` depends on core with an exact pin.
+          for name in crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c; do
             found=$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')
             [ "v$found" = "$expected" ] || { echo "::error::$name $found != $expected"; exit 1; }
@@ -198,16 +200,12 @@ jobs:
             return 1
           }
           # spec: REL-01
+          # The core and the frozen chemistry plugins are published from their own tags.
           publish
-          publish -p crisol-core
           publish -p crisol-host
           publish -p crisol-extensions
           publish -p crisol-agent
           publish -p crisol-remote
-          # The chemistry plugins: `chem2d` and `mol3d` depend on `chem-core`, so it goes first.
-          publish -p crisol-chem-core
-          publish -p crisol-chem2d
-          publish -p crisol-mol3d
 
   wheels-linux:
     name: wheels linux ${{ matrix.arch }}

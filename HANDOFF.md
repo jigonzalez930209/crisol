@@ -9,18 +9,20 @@ cd crisol
 
 ## Current state
 
-- Version: **0.1.3**, published on 2026-11-27 from tag `v0.1.3`: the 8 crates on
-  crates.io, `crisol-workbench` on PyPI, `crisol` on npm, the GitHub Release, and the docs
-  at https://jigonzalez930209.github.io/crisol/.
+- Version: **1.1.0** on the UI line, published from tag `v1.1.0`: `crisol`, host,
+  extensions, agent, and remote on crates.io; `crisol-workbench` on PyPI; `crisol` on npm;
+  the GitHub Release; and the docs at https://jigonzalez930209.github.io/crisol/.
+- `crisol-core 1.0.0` and the chemistry plugins remain on `1.0.0` and are published from
+  their own tags. The UI depends on the core with an exact pin.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
   `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
-- `crisol-core 0.1.3` exists at `crates/crisol-core` and the UI depends on it. The plan
-  is [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the requirements and the tests that prove them
-  are [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md), and the implementation rules are in
-  [`docs/CORE.md`](docs/CORE.md). Phase 1 (data, theme, metrics, locale, atomic storage)
-  is extracted; run `cargo xtask core-check` and `cargo xtask spec-check`.
+- `crisol-core 1.0.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is
+  [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the requirements and tests are
+  [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md), and the boundary rules are in
+  [`docs/CORE.md`](docs/CORE.md). Run `cargo xtask core-check`, `cargo xtask egui-check`,
+  and `cargo xtask spec-check`.
 
 ## Toolchain
 
@@ -44,10 +46,11 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.0 is published: core, UI, bindings, docs, and release. The project is on the
-stable line; future work starts from `crisol-core 1.0.0` and `crisol 1.0.0`. All core
-gates are green, including branch coverage, `miri`, the Go client,
-`cargo-semver-checks`, the crates.io publications, and the fresh-project installs.
+Crisol 1.1.0 is published on the UI line. egui is confined to the UI features: the
+headless host, extensions, agent, remote, and fuzz builds do not link it. Future work
+starts from `crisol-core 1.0.0` and `crisol 1.1.0`. All gates are green, including branch
+coverage, `miri`, the Go client, `cargo-semver-checks`, the crates.io publications, and
+the fresh-project installs.
 
 The phase 1 commands are already wired:
 

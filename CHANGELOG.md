@@ -7,6 +7,41 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-28
+
+### Changed
+
+- **egui is an opt-in UI feature.** `crisol-host` now exposes `ui` (default) for the
+  view, the eframe runner, native custom widgets, headless frames, and the plot/data
+  widgets. The spec, patches, protocol, events, datasets, and message handling are
+  egui-free and available with `default-features = false`.
+- **The extension runtime no longer pulls the host.** `crisol-extensions` dropped its
+  unused `crisol-host` dependency. Its manager view is behind the default `ui` feature;
+  `default-features = false` gives the manifest validator without egui or wasmi.
+- **The agent can run headless.** `crisol-agent` moved to the core `CommandJournal`,
+  dropped its dependency on `crisol`, and builds its MCP server, permissions, and
+  accessibility tree with `default-features = false`. `Automation::replay` remains behind
+  the default `ui` feature because it renders headless frames.
+- **Headless services no longer link egui.** `crisol-remote` uses the host without UI,
+  and the fuzz targets use only `crisol-core`. `cargo xtask egui-check` fails if a
+  headless crate regresses into pulling egui, eframe, or the paint stack; `cargo xtask
+  check` runs it.
+- `crisol 1.1.0` requires `crisol-core 1.0.0`. The core and the frozen chemistry plugins
+  keep their `1.0.0` line; the UI, host, extensions, agent, remote, bindings, npm package,
+  and Python wheel move to `1.1.0`.
+
+### Migration
+
+- Default builds are unchanged; `Host::show`, `frame`, `run`, custom widgets, and the
+  plot/data widgets remain available.
+- Headless services should opt out:
+
+  ```toml
+  crisol-host = { version = "1.1.0", default-features = false }
+  crisol-extensions = { version = "1.1.0", default-features = false }
+  crisol-agent = { version = "1.1.0", default-features = false }
+  ```
+
 ## [1.0.0] - 2026-11-28
 
 ### Changed

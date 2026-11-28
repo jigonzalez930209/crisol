@@ -443,6 +443,26 @@ Tareas:
 **Salida:** UI 1.0 publicada; migración documentada; el antiguo “2.0” queda cumplido como
 Crisol 1.0.
 
+### Fase 8 — `crisol 1.1.0`: frontera de egui ✅
+
+**Objetivo:** que egui quede confinado a la capa de UI y que los servicios headless no lo
+enlacen.
+
+Tareas:
+
+- ✅ `crisol-host` tiene la feature `ui` (default). Sin ella quedan spec, patches,
+  protocolo, eventos, datasets y mensajes, sin `egui`/`eframe`.
+- ✅ `crisol-extensions` dejó de depender de `crisol-host`; su gestor está detrás de
+  `ui`.
+- ✅ `crisol-agent` usa `crisol-core` para el journal y su `Automation::replay` está
+  detrás de `ui`; el servidor MCP compila sin egui.
+- ✅ `crisol-remote` y los targets de fuzz usan solo las capas headless.
+- ✅ `cargo xtask egui-check` corre dentro de `cargo xtask check`.
+- ✅ La UI, host, extensions, agent, remote y bindings publican `1.1.0`; el core y los
+  plugins de química permanecen en `1.0.0`.
+
+**Salida:** `crisol 1.1.0` en crates.io, PyPI, npm y docs; `crisol-core 1.0.0` sin cambios.
+
 ## 6. Publicación incremental
 
 ### Nombres
