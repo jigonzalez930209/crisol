@@ -186,6 +186,34 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
         &[],
     )?;
 
+    // CORE-API-06: from 1.0 the semver check blocks. The local baseline is the first
+    // core commit; once 0.1.3 is published, use --baseline-version 0.1.3 instead.
+    if core_version().starts_with("1.") {
+        if util::have("cargo", &["semver-checks", "--version"]) {
+            util::run(
+                "cargo",
+                &[
+                    "semver-checks",
+                    "check-release",
+                    "-p",
+                    "crisol-core",
+                    "--baseline-rev",
+                    "a9660ce",
+                    "--release-type",
+                    "major",
+                ],
+                &[],
+            )?;
+        } else {
+            missing(
+                "semver-checks",
+                "cargo install cargo-semver-checks --locked",
+                allow_missing,
+                &mut skipped,
+            )?;
+        }
+    }
+
     if util::have("cargo", &["llvm-cov", "--version"]) {
         // spec: ROB-05
         util::run(
@@ -271,6 +299,18 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
         }
         Err(format!("core-check: {} step(s) could not run", skipped.len()).into())
     }
+}
+
+fn core_version() -> String {
+    std::fs::read_to_string(util::root().join("crates/crisol-core/Cargo.toml"))
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find_map(|line| line.trim().strip_prefix("version = \""))
+                .and_then(|value| value.strip_suffix('"'))
+                .map(str::to_owned)
+        })
+        .unwrap_or_default()
 }
 
 fn branch_percent(text: &str) -> Option<f64> {
