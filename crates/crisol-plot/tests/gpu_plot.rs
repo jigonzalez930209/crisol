@@ -69,3 +69,46 @@ fn the_gpu_renderer_draws_3d_surfaces() {
     let image = harness.render().expect("GPU 3D render");
     assert!(image.width() > 0 && image.height() > 0);
 }
+
+#[test]
+fn the_gpu_renderer_draws_filled_series() {
+    let render_state = create_render_state(default_wgpu_setup(), egui_wgpu::RendererOptions::PREDICTABLE);
+    assert!(set_output_format(render_state.target_format));
+    let renderer = WgpuTestRenderer::from_render_state(render_state);
+    let line: Vec<[f64; 2]> = (0..80)
+        .map(|index| {
+            let x = f64::from(index) * 0.1;
+            [x, (x * 0.8).sin() * 2.0 + 3.0]
+        })
+        .collect();
+    let bars: Vec<[f64; 2]> = (0..8)
+        .map(|index| [f64::from(index), f64::from(index % 3 + 1)])
+        .collect();
+    let cells: Vec<[f64; 3]> = (0..64)
+        .map(|index| {
+            let x = f64::from(index % 8);
+            let y = f64::from(index / 8);
+            [x, y, (x * 0.5 + y * 0.3).sin()]
+        })
+        .collect();
+    let mut icons = crisol_plot::Icons::new();
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(480.0, 320.0))
+        .with_max_steps(4)
+        .renderer(renderer)
+        .build_ui_state(
+            move |ui, state: &mut PlotState| {
+                let _ = Plot::new("gpu-fills")
+                    .renderer(Renderer::Gpu)
+                    .height(300.0)
+                    .series(Series::area("area", line.as_slice()))
+                    .series(Series::bars("bars", bars.as_slice()))
+                    .series(Series::heatmap("heat", cells.as_slice()))
+                    .show(ui, &mut icons, state);
+            },
+            PlotState::default(),
+        );
+    harness.run();
+    let image = harness.render().expect("GPU filled render");
+    assert!(image.width() > 0 && image.height() > 0);
+}

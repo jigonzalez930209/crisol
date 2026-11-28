@@ -3,6 +3,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 mod layout;
+mod pdf;
 mod png;
 mod scene;
 mod svg;
@@ -19,6 +20,8 @@ pub enum Format {
     Svg,
     /// A PNG raster.
     Png,
+    /// A one-page vector PDF with the font embedded.
+    Pdf,
 }
 
 /// Render `spec` as a PNG image.
@@ -41,6 +44,16 @@ pub fn render_svg(spec: &PlotSpec) -> Result<String, RenderError> {
     Ok(svg::render(&scene, spec.width, spec.height))
 }
 
+/// Render `spec` as a one-page vector PDF with the bundled font embedded.
+///
+/// # Errors
+/// When the spec is invalid or the bundled font cannot load.
+pub fn render_pdf(spec: &PlotSpec) -> Result<Vec<u8>, RenderError> {
+    spec.validate().map_err(RenderError::Spec)?;
+    let scene = layout::build(spec)?;
+    pdf::render(&scene, spec.width, spec.height)
+}
+
 /// Render in the requested format.
 ///
 /// # Errors
@@ -49,6 +62,7 @@ pub fn render(spec: &PlotSpec, format: Format) -> Result<Vec<u8>, RenderError> {
     match format {
         Format::Png => render_png(spec),
         Format::Svg => render_svg(spec).map(String::into_bytes),
+        Format::Pdf => render_pdf(spec),
     }
 }
 

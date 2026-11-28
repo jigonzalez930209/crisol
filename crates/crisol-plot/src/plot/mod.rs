@@ -341,6 +341,8 @@ impl Plot<'_> {
         if gpu {
             let lines = gpu::collect(&self, &transform, state, &theme);
             gpu::paint_lines(ui, layout.frame, &lines, self.id);
+            let triangles = gpu::scene_triangles(&mut scene);
+            gpu::paint_triangles(ui, layout.frame, &triangles, self.id);
         }
         scene::paint(&painter, &painter.with_clip_rect(layout.frame), scene);
         if let (Some(Drag::Box { start, select }), Some(current)) = (state.drag, response.interact_pointer_pos()) {

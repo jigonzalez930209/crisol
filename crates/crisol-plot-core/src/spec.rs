@@ -126,6 +126,14 @@ impl PlotSpec {
         self
     }
 
+    /// Set the size from a publication preset at `dpi`.
+    pub fn preset(mut self, preset: PagePreset, dpi: u32) -> Self {
+        let (width, height) = preset.pixels(dpi);
+        self.width = width;
+        self.height = height;
+        self
+    }
+
     /// Set the theme.
     pub fn theme(mut self, theme: PlotTheme) -> Self {
         self.theme = Some(theme);
@@ -158,6 +166,41 @@ impl PlotSpec {
             }
         }
         Ok(())
+    }
+}
+
+/// A publication page preset.
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PagePreset {
+    /// A single journal column, 3.5 × 2.5 in.
+    #[default]
+    SingleColumn,
+    /// A double journal column, 7.16 × 4.5 in.
+    DoubleColumn,
+    /// US Letter, 8.5 × 11 in.
+    Letter,
+}
+
+impl PagePreset {
+    /// Width and height in inches.
+    pub const fn inches(self) -> (f32, f32) {
+        match self {
+            Self::SingleColumn => (3.5, 2.5),
+            Self::DoubleColumn => (7.16, 4.5),
+            Self::Letter => (8.5, 11.0),
+        }
+    }
+
+    /// Width and height in pixels at `dpi`.
+    pub fn pixels(self, dpi: u32) -> (u32, u32) {
+        let (width, height) = self.inches();
+        (
+            (width * dpi as f32).round() as u32,
+            (height * dpi as f32).round() as u32,
+        )
     }
 }
 
@@ -424,6 +467,13 @@ mod tests {
         spec.x_range = None;
         spec.series.push(SeriesSpec::default());
         assert!(matches!(spec.validate(), Err(SpecError::EmptySeries(_))));
+    }
+
+    #[test]
+    fn page_presets_scale_with_dpi() {
+        assert_eq!(PagePreset::SingleColumn.pixels(300), (1050, 750));
+        assert_eq!(PagePreset::DoubleColumn.pixels(300), (2148, 1350));
+        assert_eq!(PlotSpec::new(1, 1).preset(PagePreset::Letter, 72).width, 612);
     }
 
     #[test]

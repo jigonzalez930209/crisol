@@ -3,6 +3,7 @@
 use crisol_core::color::Rgba;
 use crisol_core::data::Bounds;
 use crisol_plot_core::axis::{Scale, TickRules, ticks};
+use crisol_plot_core::math_text::to_unicode_math;
 use crisol_plot_core::spec::{MarkerSpec, PlotSpec, PlotTheme, SeriesKind, SeriesSpec};
 use crisol_plot_core::transform::{ScreenPoint, ScreenRect, Transform};
 
@@ -129,7 +130,7 @@ pub(crate) fn build(spec: &PlotSpec) -> Result<Scene, RenderError> {
     if let Some(title) = &spec.title {
         scene.prims.push(Prim::Text {
             pos: ScreenPoint::new(plot.center().x, 6.0),
-            text: title.clone(),
+            text: to_unicode_math(title),
             size: 16.0,
             color: theme.text,
             anchor: Anchor::Center,
@@ -138,7 +139,7 @@ pub(crate) fn build(spec: &PlotSpec) -> Result<Scene, RenderError> {
     if let Some(label) = &spec.x_label {
         scene.prims.push(Prim::Text {
             pos: ScreenPoint::new(plot.center().x, height - 18.0),
-            text: label.clone(),
+            text: to_unicode_math(label),
             size: 12.0,
             color: theme.text,
             anchor: Anchor::Center,
@@ -147,7 +148,7 @@ pub(crate) fn build(spec: &PlotSpec) -> Result<Scene, RenderError> {
     if let Some(label) = &spec.y_label {
         scene.prims.push(Prim::Text {
             pos: ScreenPoint::new(4.0, plot.top()),
-            text: label.clone(),
+            text: to_unicode_math(label),
             size: 12.0,
             color: theme.text,
             anchor: Anchor::Left,
@@ -433,7 +434,7 @@ fn legend(scene: &mut Scene, spec: &PlotSpec, theme: &PlotTheme, plot: ScreenRec
             .push(Prim::hline(rect.left() + 5.0, rect.left() + 20.0, y + 6.0, 2.0, color));
         scene.prims.push(Prim::Text {
             pos: ScreenPoint::new(rect.left() + 25.0, y),
-            text: series.name.clone(),
+            text: to_unicode_math(&series.name),
             size: 11.0,
             color: theme.text,
             anchor: Anchor::Left,

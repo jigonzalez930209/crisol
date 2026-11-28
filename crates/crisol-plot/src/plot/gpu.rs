@@ -384,6 +384,16 @@ pub fn scene_triangles(scene: &mut super::scene::Scene) -> Vec<GpuTriangle> {
                     });
                 }
             }
+            Prim::Area { points, base_y, color } => {
+                if points.len() >= 2 {
+                    let mut polygon = points.clone();
+                    if let (Some(first), Some(last)) = (points.first(), points.last()) {
+                        polygon.push(egui::pos2(last.x, *base_y));
+                        polygon.push(egui::pos2(first.x, *base_y));
+                    }
+                    fan(&mut triangles, &polygon, *color);
+                }
+            }
             Prim::Rect { rect, fill, .. } if fill.a() > 0 => {
                 let p = [
                     rect.left_top(),

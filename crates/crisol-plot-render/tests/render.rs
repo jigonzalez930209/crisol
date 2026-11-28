@@ -4,7 +4,7 @@
 
 use crisol_plot_core::axis::Scale;
 use crisol_plot_core::spec::{MarkerSpec, PlotSpec, SeriesSpec};
-use crisol_plot_render::{RenderError, render_png, render_svg};
+use crisol_plot_render::{RenderError, render_pdf, render_png, render_svg};
 
 fn wave() -> Vec<[f64; 2]> {
     (0..200)
@@ -89,4 +89,17 @@ fn different_data_produces_different_pixels() {
     let a = PlotSpec::new(300, 200).series(SeriesSpec::line("a", vec![[0.0, 0.0], [1.0, 1.0]]));
     let b = PlotSpec::new(300, 200).series(SeriesSpec::line("a", vec![[0.0, 1.0], [1.0, 0.0]]));
     assert_ne!(render_png(&a).expect("a"), render_png(&b).expect("b"));
+}
+
+#[test]
+fn a_pdf_embeds_the_font_and_draws_text() {
+    let spec = PlotSpec::new(400, 260)
+        .title("Signal")
+        .series(SeriesSpec::line("v", wave()));
+    let pdf = render_pdf(&spec).expect("pdf");
+    let text = String::from_utf8_lossy(&pdf);
+    assert!(text.starts_with("%PDF-1.4"));
+    assert!(text.contains("/FontFile2"));
+    assert!(text.contains("/Type0"));
+    assert!(text.ends_with("%%EOF\n"));
 }

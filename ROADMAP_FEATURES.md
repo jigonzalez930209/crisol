@@ -166,9 +166,9 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 - [x] A1 — `crisol-plot-render 1.8.0`: headless SVG/PNG renderer for `PlotSpec`.
 - [x] A2 — `PlotSpec` versioned serde model in `crisol-plot-core`, re-exported by `crisol-plot` and `crisol`.
 - [x] A3 — Python headless plotting API: `crisol.plot(...)`, `Chart.png/svg/save`, Jupyter `_repr_png_`/`_repr_svg_`.
-- [ ] A5 — Level-of-detail streaming.
-- [ ] A6 — GPU path for every series kind.
-- [ ] A7 — Publication PDF: embedded fonts and journal presets.
+- [ ] A5 — Level-of-detail streaming: `MinMaxPyramid` exists in the core; plot streaming source integration remains.
+- [x] A6 — GPU path for filled series: areas, bars, heatmaps, pies/gauges, scatter, and 3D surfaces (GPU smoke test).
+- [x] A7 — Publication PDF: embedded TrueType font, Unicode math labels, and journal page presets in `crisol-plot-render`.
 - [x] A8 — Shared plot theme data: `PlotTheme` in the spec and `crisol_plot::chart_theme::plot_theme`.
 - [x] A9 — Advanced analysis: STFT spectrogram, notch filter, and inline per-filter parameter controls (issue #1).
 - [ ] A10 — Geographic layer.

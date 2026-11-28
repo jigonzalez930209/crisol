@@ -5,6 +5,11 @@ use ab_glyph::{Font, FontRef, PxScale, ScaleFont};
 
 const FONT_BYTES: &[u8] = include_bytes!("../assets/DejaVuSans.ttf");
 
+/// The bundled font bytes, for embedding.
+pub(crate) fn font_bytes() -> &'static [u8] {
+    FONT_BYTES
+}
+
 /// The bundled DejaVu Sans face.
 pub(crate) fn font() -> Result<FontRef<'static>, RenderError> {
     FontRef::try_from_slice(FONT_BYTES).map_err(|error| RenderError::Font(error.to_string()))
