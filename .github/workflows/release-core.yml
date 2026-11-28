@@ -22,13 +22,15 @@ jobs:
       - uses: actions/checkout@v7
       - name: Tag matches the core manifest
         run: |
-          expected="${GITHUB_REF_NAME#crisol-core-v}"
           version=$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "crisol-core") | .version')
-          [ "$version" = "$expected" ] || {
-            echo "::error::tag $GITHUB_REF_NAME != crisol-core $version"
-            exit 1
-          }
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            expected="${GITHUB_REF_NAME#crisol-core-v}"
+            [ "$version" = "$expected" ] || {
+              echo "::error::tag $GITHUB_REF_NAME != crisol-core $version"
+              exit 1
+            }
+          fi
           grep -q "^## $version" crates/crisol-core/CHANGELOG.md || {
             echo "::error::missing core changelog entry for $version"
             exit 1
@@ -76,7 +78,7 @@ jobs:
           version="${GITHUB_REF_NAME#crisol-core-v}"
           gh release create "$GITHUB_REF_NAME" \
             --title "crisol-core $version" \
-            --notes "Core 1.0.0: egui-free data model, themes, metrics, localization, state, commands, spec/protocol, extensions, agent policy, and jobs. See crates/crisol-core/CHANGELOG.md."
+            --notes "Core $version: egui-free data model, themes, metrics, localization, state, commands, spec/protocol, extensions, agent policy, and jobs. See crates/crisol-core/CHANGELOG.md."
 
   verify:
     name: verify from crates.io
