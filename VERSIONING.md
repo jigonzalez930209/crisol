@@ -11,8 +11,8 @@ Every published crate and package follows Semantic Versioning:
 - `crisol-core` starts at `0.1.3` when it is extracted and reaches `1.0.0` on its own
   schedule. The UI (`crisol`) also reaches `1.0.0`; the milestone the old roadmap called
   **2.0** is **Crisol 1.0**.
-- After the first publication, core and UI version independently. `crisol 1.2.0` uses
-  `crisol-core 1.0.0`; the chemistry plugins remain on their `1.0.0` line. A companion
+- After the first publication, core and UI version independently. `crisol 1.8.0` uses
+  `crisol-core 1.1.0`; the chemistry plugins remain on their `1.0.0` line. A companion
   crate can publish a minor when it adopts a new feature set without forcing a core
   release. The compatibility table lives in each release's README.
 - A major version changes when a public Rust API, the host spec, the protocol, the

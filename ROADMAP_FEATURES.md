@@ -179,8 +179,8 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
   same `1.(n).0` version; the next track starts from that tag.
 - The split crates (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-viewer`)
   and any new crate align with the same track version when they change.
-- `crisol-core` and the chemistry model stay on their own `1.0.0` line until a track
-  explicitly needs a core change.
+- Track A needed a core API addition, so `crisol-core` moves to `1.1.0`; the chemistry
+  model stays on `1.0.0`. Future core changes follow the same rule.
 - Patches (`1.(n).1`, …) are reserved for fixes inside a track, never for a new track.
 - A track that cannot close leaves the previous version published; it never skips a
   minor or opens a major.

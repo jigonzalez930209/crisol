@@ -206,8 +206,9 @@ jobs:
             return 1
           }
           # spec: REL-01
-          # The core and the frozen chemistry plugins are published from their own tags.
-          # The split crates go first so the workbench resolves their exact pins.
+          # The core is published first because the split crates pin it exactly; the
+          # chemistry plugins still have their own tags.
+          publish -p crisol-core
           publish -p crisol-plot-core
           publish -p crisol-ui-kit
           publish -p crisol-plot-render

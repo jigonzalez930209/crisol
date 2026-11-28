@@ -1,5 +1,13 @@
 # Changelog: crisol-core
 
+## 1.1.0
+
+Track A streaming support:
+
+- `MinMaxPyramid::tiles_in_x` and `polyline_in_x` select the finest tiles for a visible
+  x range.
+- `MinMaxPyramid` implements `Debug`.
+
 ## 1.0.0
 
 API freeze candidate. The public surface is documented and linted:
