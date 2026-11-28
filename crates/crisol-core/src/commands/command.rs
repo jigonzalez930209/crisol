@@ -1,4 +1,8 @@
 //! Command metadata, ids, arguments, and binding errors.
+//!
+//! ```
+//! use crisol_core::commands::command;
+//! ```
 
 use std::fmt;
 
@@ -6,6 +10,11 @@ use super::{KeySequence, When, WhenContext};
 
 /// A stable, namespaced command identifier such as `file.save`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::CommandId;
+/// ```
 pub struct CommandId(String);
 
 impl CommandId {
@@ -78,6 +87,11 @@ impl<'de> serde::Deserialize<'de> for CommandId {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::ArgKind;
+/// ```
 pub enum ArgKind {
     /// Free text.
     Text,
@@ -105,6 +119,11 @@ impl ArgKind {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::ArgSchema;
+/// ```
 pub struct ArgSchema {
     /// The argument name, used in the prompt and the command journal.
     pub name: String,
@@ -143,6 +162,11 @@ impl ArgSchema {
 /// Enabled and checked state, updated by the application before drawing a frame.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::CommandState;
+/// ```
 pub struct CommandState {
     /// Whether the command can run now.
     pub enabled: bool,
@@ -163,6 +187,11 @@ impl Default for CommandState {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Debug)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::Command;
+/// ```
 pub struct Command {
     /// Stable namespaced identifier.
     pub id: CommandId,
@@ -281,16 +310,25 @@ impl Command {
 }
 
 /// Why a binding could not be applied.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::BindingError;
+/// ```
 pub enum BindingError {
     /// The command does not exist.
+    #[error("unknown command `{0}`")]
     UnknownCommand(CommandId),
     /// The shortcut text is not a valid chord or sequence.
+    #[error("`{0}` is not a valid key sequence")]
     InvalidSequence(String),
     /// The `when` expression is invalid.
+    #[error("invalid when expression: {0}")]
     InvalidWhen(String),
     /// Another command already owns the sequence.
+    #[error("{sequence} is already bound to `{existing}`")]
     Conflict {
         /// The sequence that is already bound.
         sequence: KeySequence,
@@ -298,18 +336,3 @@ pub enum BindingError {
         existing: CommandId,
     },
 }
-
-impl fmt::Display for BindingError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UnknownCommand(id) => write!(formatter, "unknown command `{id}`"),
-            Self::InvalidSequence(text) => write!(formatter, "`{text}` is not a valid key sequence"),
-            Self::InvalidWhen(text) => write!(formatter, "invalid when expression: {text}"),
-            Self::Conflict { sequence, existing } => {
-                write!(formatter, "{sequence} is already bound to `{existing}`")
-            }
-        }
-    }
-}
-
-impl std::error::Error for BindingError {}

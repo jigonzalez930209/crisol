@@ -4,6 +4,10 @@
 //! stashes, and session paths live here. The UI keeps the window adapters (close
 //! requests, theme application) and re-exports these types through `crisol::app`
 //! (CORE-DET-03/05, SWAP-01).
+//!
+//! ```
+//! use crisol_core::state;
+//! ```
 
 pub mod close_guard;
 pub mod documents;

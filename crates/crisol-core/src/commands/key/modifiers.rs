@@ -2,6 +2,11 @@
 
 /// A set of pressed modifier keys.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::Modifiers;
+/// ```
 pub struct Modifiers {
     /// Alt / Option.
     pub alt: bool,

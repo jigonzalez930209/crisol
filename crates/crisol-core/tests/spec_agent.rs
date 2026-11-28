@@ -68,18 +68,14 @@ fn protocol_messages_and_frames_round_trip() {
 
 #[test]
 fn the_extension_manifest_validates_ids_ranges_and_paths() {
-    let manifest = ExtensionManifest {
-        id: "com.example.plot".to_owned(),
-        version: "1.2.3".to_owned(),
-        name: "Plot".to_owned(),
-        api: ApiRange::line("0.15"),
-        entry: "extension.wasm".to_owned(),
-        checksum: None,
-        signature: None,
-        capabilities: BTreeSet::from(["commands".to_owned(), "panels".to_owned()]),
-        author: Some("Example".to_owned()),
-        description: None,
-    };
+    let mut manifest = ExtensionManifest::default();
+    manifest.id = "com.example.plot".to_owned();
+    manifest.version = "1.2.3".to_owned();
+    manifest.name = "Plot".to_owned();
+    manifest.api = ApiRange::line("0.15");
+    manifest.entry = "extension.wasm".to_owned();
+    manifest.capabilities = BTreeSet::from(["commands".to_owned(), "panels".to_owned()]);
+    manifest.author = Some("Example".to_owned());
     manifest.validate().expect("valid");
     assert!(
         manifest

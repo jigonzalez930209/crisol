@@ -3,6 +3,10 @@
 //! Messages are JSON documents. On a byte stream they are length-prefixed with a
 //! four-byte big-endian length, so the same frames travel over stdio, a socket, or a
 //! WebSocket binary message. The protocol is versioned and rejects a newer version.
+//!
+//! ```
+//! use crisol_core::protocol;
+//! ```
 
 pub mod data_buffer;
 pub mod events;
@@ -17,12 +21,22 @@ use serde_json::Value;
 use crate::spec::Patch;
 
 /// The protocol version understood by this host.
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::PROTOCOL_VERSION;
+/// ```
 pub const PROTOCOL_VERSION: u32 = 1;
 
 /// One protocol message.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::Message;
+/// ```
 pub enum Message {
     /// First message on a connection.
     Hello {
@@ -73,6 +87,11 @@ pub enum Message {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::Request;
+/// ```
 pub enum Request {
     /// Apply a patch.
     ApplyPatch {
@@ -101,6 +120,11 @@ pub enum Request {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::Response;
+/// ```
 pub enum Response {
     /// The current spec.
     Spec {
@@ -127,28 +151,24 @@ pub enum Response {
 }
 
 /// Why a protocol message could not be decoded or accepted.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::ProtocolError;
+/// ```
 pub enum ProtocolError {
     /// Malformed JSON.
+    #[error("invalid protocol JSON: {0}")]
     Json(String),
     /// A newer protocol version.
+    #[error("unsupported protocol version {0}")]
     UnsupportedVersion(u32),
     /// A frame is too large.
+    #[error("frame of {0} bytes is too large")]
     FrameTooLarge(usize),
 }
-
-impl std::fmt::Display for ProtocolError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid protocol JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported protocol version {version}"),
-            Self::FrameTooLarge(size) => write!(formatter, "frame of {size} bytes is too large"),
-        }
-    }
-}
-
-impl std::error::Error for ProtocolError {}
 
 impl Message {
     /// Encode as compact JSON.
@@ -175,28 +195,24 @@ impl Message {
 }
 
 /// A framed read or write error.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::FrameError;
+/// ```
 pub enum FrameError {
     /// The underlying stream failed.
+    #[error("{0}")]
     Io(String),
     /// The peer closed the stream cleanly before a new frame began.
+    #[error("the stream was closed")]
     Closed,
     /// The payload was not valid JSON or protocol.
+    #[error(transparent)]
     Protocol(ProtocolError),
 }
-
-impl std::fmt::Display for FrameError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(error) => formatter.write_str(error),
-            Self::Closed => formatter.write_str("the stream was closed"),
-            Self::Protocol(error) => write!(formatter, "{error}"),
-        }
-    }
-}
-
-impl std::error::Error for FrameError {}
 
 /// Largest frame accepted by [`read_frame`].
 const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024;
@@ -205,6 +221,11 @@ const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024;
 ///
 /// # Errors
 /// When encoding or writing fails.
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::write_frame;
+/// ```
 pub fn write_frame(mut writer: impl Write, message: &Message) -> Result<(), FrameError> {
     let json = message.encode().map_err(FrameError::Protocol)?;
     let length =
@@ -220,6 +241,11 @@ pub fn write_frame(mut writer: impl Write, message: &Message) -> Result<(), Fram
 ///
 /// # Errors
 /// When reading, decoding, or validating fails.
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::read_frame;
+/// ```
 pub fn read_frame(mut reader: impl Read) -> Result<Message, FrameError> {
     let mut length = [0u8; 4];
     match reader.read_exact(&mut length) {

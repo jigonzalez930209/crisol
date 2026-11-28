@@ -6,6 +6,11 @@ use std::fmt;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::EditorGroupId;
+/// ```
 pub struct EditorGroupId(pub u64);
 
 impl fmt::Display for EditorGroupId {
@@ -18,6 +23,11 @@ impl fmt::Display for EditorGroupId {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::SplitDirection;
+/// ```
 pub enum SplitDirection {
     /// Two columns.
     #[default]
@@ -30,6 +40,11 @@ pub enum SplitDirection {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::LayoutTab;
+/// ```
 pub struct LayoutTab {
     /// Stable application id.
     pub id: String,
@@ -71,6 +86,11 @@ impl LayoutTab {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::EditorGroup;
+/// ```
 pub struct EditorGroup {
     /// Stable id.
     pub id: EditorGroupId,
@@ -114,6 +134,12 @@ impl EditorGroup {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(tag = "kind", rename_all = "snake_case"))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::LayoutNode;
+/// ```
 pub enum LayoutNode {
     /// A leaf with an editor group.
     Group(EditorGroup),

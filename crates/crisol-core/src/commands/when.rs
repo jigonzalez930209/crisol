@@ -3,6 +3,10 @@
 //! The language is intentionally small: identifiers, `!`, `&&`, `||`, and parentheses.
 //! A command is available when its `when` expression is true for the current
 //! [`WhenContext`]. An empty expression is always true.
+//!
+//! ```
+//! use crisol_core::commands::when;
+//! ```
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -14,6 +18,11 @@ use std::fmt;
 /// The constants are the names the workbench itself uses; an application may add its
 /// own. Keys are case-sensitive and must be identifiers.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::WhenContext;
+/// ```
 pub struct WhenContext {
     keys: BTreeSet<String>,
 }
@@ -57,20 +66,55 @@ impl WhenContext {
 }
 
 /// The standard context key for a focused text editor.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::EDITOR_FOCUS;
+/// ```
 pub const EDITOR_FOCUS: &str = "editorFocus";
 /// The standard context key for a non-empty selection.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::HAS_SELECTION;
+/// ```
 pub const HAS_SELECTION: &str = "hasSelection";
 /// The standard context key for an open modal.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::DIALOG_OPEN;
+/// ```
 pub const DIALOG_OPEN: &str = "dialogOpen";
 /// The standard context key for an open command palette.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::PALETTE_OPEN;
+/// ```
 pub const PALETTE_OPEN: &str = "paletteOpen";
 /// The standard context key for a read-only document.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::READ_ONLY;
+/// ```
 pub const READ_ONLY: &str = "readOnly";
 /// The standard context key for unsaved changes.
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::DIRTY;
+/// ```
 pub const DIRTY: &str = "dirty";
 
 /// A parsed `when` expression.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::When;
+/// ```
 pub struct When {
     source: String,
     expression: Option<Expression>,
@@ -143,7 +187,13 @@ impl Expression {
 }
 
 /// What went wrong while parsing a `when` expression.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::WhenError;
+/// ```
+#[error("{message} at byte {offset}")]
 pub struct WhenError {
     message: String,
     offset: usize,
@@ -160,14 +210,6 @@ impl WhenError {
         self.offset
     }
 }
-
-impl fmt::Display for WhenError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{} at byte {}", self.message, self.offset)
-    }
-}
-
-impl std::error::Error for WhenError {}
 
 struct Parser<'a> {
     source: &'a str,

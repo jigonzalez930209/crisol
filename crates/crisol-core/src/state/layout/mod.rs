@@ -3,18 +3,27 @@
 //! The layout is a serializable tree. A host can save it with the workspace, switch
 //! named layouts from the palette, and drive every drag with a keyboard action; the UI
 //! is a view of this tree, not the source of truth.
+//!
+//! ```
+//! use crisol_core::state::layout;
+//! ```
 
 mod node;
 
 pub use node::{EditorGroup, EditorGroupId, LayoutNode, LayoutTab, SplitDirection};
 
 use std::collections::VecDeque;
-use std::fmt;
 
 /// The whole layout.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(default))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Layout;
+/// ```
 pub struct Layout {
     /// File format version.
     pub version: u32,
@@ -278,6 +287,11 @@ fn replace_group(node: LayoutNode, id: EditorGroupId, replacement: LayoutNode) -
 /// A keyboard-drivable layout action. Every drag has one of these equivalents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::layout::LayoutAction;
+/// ```
 pub enum LayoutAction {
     /// Split the focused group horizontally.
     SplitRight,
@@ -359,25 +373,21 @@ impl Layout {
 }
 
 /// Why a layout could not be read or written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::layout::LayoutError;
+/// ```
 pub enum LayoutError {
     /// Malformed JSON.
+    #[error("invalid layout JSON: {0}")]
     Json(String),
     /// A newer file version.
+    #[error("unsupported layout version {0}")]
     UnsupportedVersion(u32),
 }
-
-impl fmt::Display for LayoutError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid layout JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported layout version {version}"),
-        }
-    }
-}
-
-impl std::error::Error for LayoutError {}
 
 #[cfg(test)]
 mod tests;

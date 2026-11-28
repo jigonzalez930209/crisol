@@ -9,6 +9,12 @@ use super::*;
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::WidgetSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "A widget in the spec tree."))]
 pub enum WidgetSpec {
     /// A label.
     Label {

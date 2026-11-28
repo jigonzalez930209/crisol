@@ -4,6 +4,12 @@ use std::collections::HashSet;
 
 /// Read/write permissions for one MCP session.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::Permissions;
+/// ```
 pub struct Permissions {
     /// When true (the default), every mutating tool is denied.
     pub read_only: bool,

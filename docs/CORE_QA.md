@@ -41,11 +41,17 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
+| 23 | `cargo xtask api-lint` | PASS | 240 public items: `#[non_exhaustive]`, `Default`, and one example each (CORE-API-02/07) |
+| 24 | `cargo test --doc -p crisol-core --all-features` | PASS | 240 doctests |
+| 25 | `cargo test -p crisol-core --test errors` | PASS | every error is `thiserror`, `Send + Sync + 'static` (CORE-API-03) |
 
 ## 3. Manual review
 
 - **API surface.** Every public path used in 0.1.3 was imported by `tests/reexports.rs`.
   The core names no egui type; the only `Color32` use is the deliberate UI adapter.
+  `api-lint` checks all 240 public items over rustdoc JSON: growable enums and
+  public-field structs are non-exhaustive (fixed-size value types are reviewed and
+  listed), configuration structs implement `Default`, and every item has a doctest.
 - **Dependencies.** `cargo tree -p crisol-core --all-features` contains no `egui`,
   `eframe`, `epaint`, `emath`, `ecolor`, `winit`, `wgpu`, or `glow`. Default features
   show only `serde`, `serde_json`, and `thiserror` at depth 1.
@@ -67,10 +73,11 @@ Each command was run from the repository root; the log is kept under `target/`.
 
 ## 4. Known gaps
 
-Phase 5 is partially done: jobs/events, the fuzz targets, and the 85 % line-coverage
-gate are green; branch coverage needs a nightly instrumented run, `miri` was not
-installed, and the Go conformance client could not run because `go` is not installed.
-The 1.0 freeze remains. `MIGRATION_CORE.md` and the headless example are written;
+Phase 5 is green except branch coverage and `miri`: jobs/events, fuzz, the 85 % line
+coverage gate, the API lint, every-item doctests, and the typed-error test pass. Branch
+coverage needs a nightly instrumented run, `miri` was not installed, and the Go
+conformance client could not run because `go` is not installed. The 1.0 publication and
+`cargo-semver-checks` remain. `MIGRATION_CORE.md` and the headless example are written;
 `crisol-core 1.0.0` is not published. `ThemeState` still lives in
 the UI as an adapter on top of the core tokens. The phase 1–3 IDs are green; phase 4+
 IDs are not activated in `xtask spec-check` yet.

@@ -396,6 +396,8 @@ Tareas:
 - ✅ Ningún `unwrap`/`expect`/`panic!` en producción; documentación y presupuestos verdes.
 - ✅ Cobertura de líneas 85.06 % (`--fail-under-lines 85`); cobertura de ramas y `miri`
   quedan pendientes.
+- ✅ API freeze candidate: `api-lint` verde sobre 240 ítems públicos, 240 doctests y
+  los 23 errores son `thiserror` (`CORE-API-02/03/07`).
 - ✅ `cargo publish --dry-run -p crisol-core` pasa.
 
 **Aceptación:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` sin diferencias de píxeles.
@@ -408,8 +410,8 @@ Tareas:
 
 Tareas:
 
-- 🟡 Cerrar la API y el schema: el schema está congelado y tiene snapshot; la revisión
-  de `#[non_exhaustive]` y los ejemplos de cada ítem siguen pendientes.
+- ✅ Cerrar la API y el schema: snapshot congelado, `api-lint` verde, `#[non_exhaustive]`
+  y un doctest por ítem público.
 - 🟡 Dos aplicaciones internas compilan contra el core: la UI y el host lo hacen; falta
   una segunda aplicación headless independiente.
 - 🟡 `crisol-core 1.0.0` no se ha publicado; `0.2.0` pasa el dry-run.

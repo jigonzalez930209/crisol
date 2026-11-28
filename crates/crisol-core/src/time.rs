@@ -3,6 +3,10 @@
 //! History, jobs, debounce, and key sequences take a [`Clock`]. Native builds use
 //! [`SystemClock`], wasm builds use `PerformanceClock`, and tests use [`ManualClock`]
 //! and never sleep (CORE-DET-02).
+//!
+//! ```
+//! use crisol_core::time;
+//! ```
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -11,6 +15,11 @@ use std::time::Duration;
 ///
 /// The origin is arbitrary; only differences are meaningful. Implementations must be
 /// cheap and thread-safe.
+/// # Example
+///
+/// ```
+/// use crisol_core::time::Clock;
+/// ```
 pub trait Clock: Send + Sync + 'static {
     /// Seconds since this clock's origin.
     fn now(&self) -> f64;
@@ -23,6 +32,11 @@ pub trait Clock: Send + Sync + 'static {
 
 /// A clock for tests and deterministic replays.
 #[derive(Debug, Default)]
+/// # Example
+///
+/// ```
+/// use crisol_core::time::ManualClock;
+/// ```
 pub struct ManualClock {
     seconds: Mutex<f64>,
 }
@@ -64,6 +78,11 @@ impl Clock for ManualClock {
 /// A native monotonic clock backed by `Instant`.
 #[cfg(all(feature = "threads", not(target_arch = "wasm32")))]
 #[derive(Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::time::SystemClock;
+/// ```
 pub struct SystemClock {
     origin: std::time::Instant,
 }
@@ -133,6 +152,11 @@ impl Clock for PerformanceClock {
 }
 
 /// Convert a `Duration` to seconds.
+/// # Example
+///
+/// ```
+/// use crisol_core::time::seconds;
+/// ```
 pub fn seconds(duration: Duration) -> f64 {
     duration.as_secs_f64()
 }

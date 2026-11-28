@@ -12,6 +12,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 const MAX_ROWS: usize = 5_000_000;
 
 /// A SQLite query exposed as a paged data source.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::SqliteSource;
+/// ```
 pub struct SqliteSource {
     path: PathBuf,
     name: String,
@@ -96,6 +101,11 @@ impl DataSource for SqliteSource {
 /// # Errors
 /// When the database or query fails.
 #[cfg(feature = "threads")]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::read_sqlite;
+/// ```
 pub fn read_sqlite(path: impl AsRef<Path>, query: &str) -> Result<Dataset, DataError> {
     // Read-only and never creating: a viewer must not modify the database, and a typo in
     // the path must not leave an empty file behind.

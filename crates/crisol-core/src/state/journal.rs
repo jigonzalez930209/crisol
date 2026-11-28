@@ -3,8 +3,11 @@
 //! Every dispatched command can be appended with its arguments and a timestamp. A
 //! recorded range becomes a named macro; replaying the same `(command, args)` sequence
 //! is deterministic, so a recorded session doubles as a regression test.
+//!
+//! ```
+//! use crisol_core::state::journal;
+//! ```
 
-use std::fmt;
 use std::path::Path;
 
 use serde_json::Value;
@@ -15,6 +18,11 @@ use crate::commands::{Command, CommandId, CommandRegistry};
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::JournalEntry;
+/// ```
 pub struct JournalEntry {
     /// Monotonic sequence number, starting at 1.
     pub sequence: u64,
@@ -43,6 +51,12 @@ impl JournalEntry {
 /// A versioned, append-only journal.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::CommandJournal;
+/// ```
 pub struct CommandJournal {
     /// File format version. Currently 1.
     pub version: u32,
@@ -185,6 +199,11 @@ impl CommandJournal {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Macro;
+/// ```
 pub struct Macro {
     /// Display name.
     pub name: String,
@@ -223,6 +242,12 @@ impl Macro {
 /// The named macros, versioned for the workspace file.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::MacroLibrary;
+/// ```
 pub struct MacroLibrary {
     /// File format version.
     pub version: u32,
@@ -286,28 +311,24 @@ impl MacroLibrary {
 }
 
 /// Why a journal file could not be read or written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::JournalError;
+/// ```
 pub enum JournalError {
     /// The JSON is malformed.
+    #[error("invalid journal JSON: {0}")]
     Json(String),
     /// The file version is newer than this crate understands.
+    #[error("unsupported journal version {0}")]
     UnsupportedVersion(u32),
     /// The file could not be read or written.
+    #[error("{0}")]
     Io(String),
 }
-
-impl fmt::Display for JournalError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid journal JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported journal version {version}"),
-            Self::Io(error) => formatter.write_str(error),
-        }
-    }
-}
-
-impl std::error::Error for JournalError {}
 
 #[cfg(all(test, feature = "threads"))]
 mod tests {

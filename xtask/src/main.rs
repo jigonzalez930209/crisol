@@ -18,6 +18,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod api_lint;
 mod baseline;
 mod core_check;
 mod doctor;
@@ -38,6 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     match task.as_str() {
         "new" => new(arguments),
         "check" => check(&arguments.collect::<Vec<_>>()),
+        "api-lint" => api_lint::run(),
         "core-check" => {
             let options: Vec<String> = arguments.collect();
             core_check::run(options.iter().any(|argument| argument == "--allow-missing"))
@@ -246,6 +248,7 @@ fn usage() {
          new <path> [--name <crate>] [--title <title>]  create an application from templates/app\n\
          check [--allow-missing]                        fmt, style-lint, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
+         api-lint                                       public API rules over rustdoc JSON\n\
          baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
          golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\
          spec-check                                     every active CORE_SPEC requirement has a test\n\

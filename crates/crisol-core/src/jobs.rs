@@ -33,6 +33,11 @@ use std::sync::{Arc, Mutex};
 /// Why a job failed.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobError;
+/// ```
 pub enum JobError {
     /// The job was cancelled before or during its work.
     #[error("the job was cancelled")]
@@ -54,6 +59,11 @@ impl JobError {
 
 /// A cooperative cancellation flag shared by a job and its owner.
 #[derive(Clone, Debug, Default)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::CancellationToken;
+/// ```
 pub struct CancellationToken {
     cancelled: Arc<AtomicBool>,
 }
@@ -89,6 +99,11 @@ impl CancellationToken {
 
 /// A shared progress counter.
 #[derive(Clone, Debug, Default)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::Progress;
+/// ```
 pub struct Progress {
     state: Arc<ProgressState>,
 }
@@ -156,6 +171,11 @@ impl Progress {
 /// The lifecycle of one job.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobStatus;
+/// ```
 pub enum JobStatus {
     /// Waiting to run.
     Queued,
@@ -193,6 +213,11 @@ impl JobStatus {
 
 /// A stable job id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobId;
+/// ```
 pub struct JobId(u64);
 
 impl JobId {
@@ -210,6 +235,11 @@ impl fmt::Display for JobId {
 
 /// What a job receives: cancellation and progress.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobContext;
+/// ```
 pub struct JobContext {
     token: CancellationToken,
     progress: Progress,
@@ -236,6 +266,11 @@ impl JobContext {
 }
 
 /// One unit of background work.
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::Job;
+/// ```
 pub trait Job: Send + Sync + 'static {
     /// What the job produces.
     type Output: Send + 'static;
@@ -249,6 +284,11 @@ pub trait Job: Send + Sync + 'static {
 
 /// A handle to a spawned job.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobHandle;
+/// ```
 pub struct JobHandle {
     id: JobId,
     token: CancellationToken,
@@ -287,6 +327,11 @@ type ResultRow<O> = (JobId, Result<O, JobError>);
 type PendingJob<O> = (JobId, Arc<dyn Job<Output = O>>, JobContext, Arc<AtomicU8>);
 
 /// A queue of jobs and their results.
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::JobQueue;
+/// ```
 pub struct JobQueue<O: Send + 'static> {
     next_id: u64,
     pending: Vec<PendingJob<O>>,

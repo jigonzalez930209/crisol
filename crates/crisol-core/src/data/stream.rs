@@ -7,6 +7,11 @@ use std::collections::VecDeque;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::StreamMode;
+/// ```
 pub enum StreamMode {
     /// New points replace old ones.
     #[default]
@@ -18,6 +23,12 @@ pub enum StreamMode {
 /// A level crossing that fires once per edge.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::Trigger;
+/// ```
 pub struct Trigger {
     /// Threshold.
     pub level: f64,
@@ -72,6 +83,11 @@ impl Trigger {
 /// A bounded, append-only (x, y) series for live data.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::StreamingSeries;
+/// ```
 pub struct StreamingSeries {
     capacity: usize,
     x_window: Option<f64>,

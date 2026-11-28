@@ -1,4 +1,8 @@
 //! The command registry: registration, bindings, and shortcut polling.
+//!
+//! ```
+//! use crisol_core::commands::registry;
+//! ```
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -8,6 +12,11 @@ use super::{BindingError, Command, CommandId, KeyChord, KeySequence, Modifiers, 
 /// One palette row without the widget: label, secondary text, and command id.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::PaletteEntry;
+/// ```
 pub struct PaletteEntry {
     /// Primary text.
     pub label: String,
@@ -20,6 +29,11 @@ pub struct PaletteEntry {
 /// The result of feeding one key press to the registry.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::KeyOutcome;
+/// ```
 pub struct KeyOutcome {
     /// Whether the key belonged to a binding (and should not reach a text field).
     pub consumed: bool,
@@ -29,6 +43,11 @@ pub struct KeyOutcome {
 
 /// A default binding that was skipped because another command already owns it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::BindingConflict;
+/// ```
 pub struct BindingConflict {
     /// The command whose default was ignored.
     pub command: CommandId,
@@ -40,6 +59,11 @@ pub struct BindingConflict {
 
 /// The command registry.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::CommandRegistry;
+/// ```
 pub struct CommandRegistry {
     commands: BTreeMap<CommandId, Command>,
     overrides: BTreeMap<CommandId, Option<KeySequence>>,

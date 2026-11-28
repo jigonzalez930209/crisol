@@ -13,6 +13,11 @@ use super::Query;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::LinkMode;
+/// ```
 pub enum LinkMode {
     /// Draw selected rows with emphasis, keep the rest visible.
     #[default]
@@ -27,6 +32,11 @@ pub enum LinkMode {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::LinkSelection;
+/// ```
 pub struct LinkSelection {
     /// Selected row indices.
     pub rows: BTreeSet<usize>,
@@ -51,6 +61,12 @@ impl LinkSelection {
 /// The selection bus for one dataset.
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::LinkHub;
+/// ```
 pub struct LinkHub {
     /// Dataset key, such as a path or a document id.
     pub key: String,

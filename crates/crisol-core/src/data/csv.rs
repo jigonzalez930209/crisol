@@ -8,6 +8,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 
 /// CSV options.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::CsvOptions;
+/// ```
 pub struct CsvOptions {
     /// Field delimiter.
     pub delimiter: u8,
@@ -41,6 +46,11 @@ impl CsvOptions {
 
 /// A parsed CSV/TSV source.
 #[derive(Clone, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::CsvSource;
+/// ```
 pub struct CsvSource {
     name: String,
     data: Dataset,
@@ -112,6 +122,11 @@ impl DataSource for CsvSource {
 ///
 /// # Errors
 /// When there is no header and no rows, or a row has more fields than the header.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::parse_csv;
+/// ```
 pub fn parse_csv(name: &str, bytes: &[u8], options: CsvOptions) -> Result<Dataset, DataError> {
     let text = std::str::from_utf8(bytes).map_err(|error| DataError::Connector(error.to_string()))?;
     // A byte-order mark would stay glued to the first header name.

@@ -16,6 +16,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 ///
 /// # Errors
 /// When the file is not a valid Arrow IPC file or a column type is unsupported.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::read_arrow_ipc;
+/// ```
 pub fn read_arrow_ipc(bytes: &[u8]) -> Result<Dataset, DataError> {
     let reader = arrow::ipc::reader::FileReader::try_new(std::io::Cursor::new(bytes), None)
         .map_err(|error| DataError::Connector(error.to_string()))?;
@@ -35,6 +40,11 @@ pub fn read_arrow_ipc(bytes: &[u8]) -> Result<Dataset, DataError> {
 ///
 /// # Errors
 /// When a column type has no dataset representation.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::dataset_from_batch;
+/// ```
 pub fn dataset_from_batch(batch: &RecordBatch) -> Result<Dataset, DataError> {
     let mut columns = Vec::with_capacity(batch.num_columns());
     for (index, field) in batch.schema().fields().iter().enumerate() {
@@ -309,6 +319,11 @@ fn with_validity<A: Array>(column: Column, array: &A) -> Column {
 }
 
 /// An Arrow IPC file exposed as a paged data source.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ArrowSource;
+/// ```
 pub struct ArrowSource {
     name: String,
     data: Dataset,

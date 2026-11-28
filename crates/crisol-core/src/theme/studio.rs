@@ -198,24 +198,18 @@ fn parse_color(text: &str) -> Option<Color32> {
 
 /// Why a VS Code theme could not be imported.
 #[cfg(feature = "serde")]
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::ThemeImportError;
+/// ```
 pub enum ThemeImportError {
     /// The JSON is malformed.
+    #[error("{0}")]
     Json(String),
     /// A required color key is missing.
+    #[error("missing VS Code color `{0}`")]
     Missing(&'static str),
 }
-
-#[cfg(feature = "serde")]
-impl std::fmt::Display for ThemeImportError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Json(error) => formatter.write_str(error),
-            Self::Missing(key) => write!(formatter, "missing VS Code color `{key}`"),
-        }
-    }
-}
-
-#[cfg(feature = "serde")]
-impl std::error::Error for ThemeImportError {}

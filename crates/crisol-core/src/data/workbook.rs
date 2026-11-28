@@ -13,6 +13,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 const MAX_CELLS: usize = 50_000_000;
 
 /// One workbook with a dataset per sheet.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::WorkbookSource;
+/// ```
 pub struct WorkbookSource {
     path: PathBuf,
     sheets: BTreeMap<String, Dataset>,

@@ -1,4 +1,8 @@
 //! Agent permissions and the accessibility tree.
+//!
+//! ```
+//! use crisol_core::agent;
+//! ```
 
 pub mod access;
 mod permissions;

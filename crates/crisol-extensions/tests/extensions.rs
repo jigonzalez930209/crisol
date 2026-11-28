@@ -75,41 +75,23 @@ fn capabilities_parse_and_the_host_api_range_is_checked() {
         matches!(Capability::parse("filesystem:read:notes").expect("cap"), Capability::FilesystemRead { prefix } if prefix == "notes")
     );
     assert!(Capability::parse("network").is_err());
-    let manifest = crisol_extensions::ExtensionManifest {
-        id: "com.example.future".to_owned(),
-        version: "0.1.0".to_owned(),
-        name: "Future".to_owned(),
-        api: crisol_extensions::manifest::ApiRange {
-            min: "0.16".to_owned(),
-            max: "0.17".to_owned(),
-        },
-        entry: "future.wasm".to_owned(),
-        checksum: None,
-        signature: None,
-        capabilities: Default::default(),
-        author: None,
-        description: None,
-    };
+    let mut manifest = crisol_extensions::ExtensionManifest::default();
+    manifest.id = "com.example.future".to_owned();
+    manifest.version = "0.1.0".to_owned();
+    manifest.name = "Future".to_owned();
+    manifest.api = crisol_extensions::manifest::ApiRange::new("0.16", "0.17");
+    manifest.entry = "future.wasm".to_owned();
     assert!(manifest.validate().is_err());
 }
 
 #[test]
 fn the_manifest_entry_cannot_escape_or_use_a_platform_prefix() {
-    let base = crisol_extensions::ExtensionManifest {
-        id: "com.example.entry".to_owned(),
-        version: "0.1.0".to_owned(),
-        name: "Entry".to_owned(),
-        api: crisol_extensions::manifest::ApiRange {
-            min: "0.15".to_owned(),
-            max: "0.16".to_owned(),
-        },
-        entry: "module.wasm".to_owned(),
-        checksum: None,
-        signature: None,
-        capabilities: Default::default(),
-        author: None,
-        description: None,
-    };
+    let mut base = crisol_extensions::ExtensionManifest::default();
+    base.id = "com.example.entry".to_owned();
+    base.version = "0.1.0".to_owned();
+    base.name = "Entry".to_owned();
+    base.api = crisol_extensions::manifest::ApiRange::new("0.15", "0.16");
+    base.entry = "module.wasm".to_owned();
     for entry in [r"C:\x.wasm", r"\\srv\x.wasm", "a/../b.wasm", "/x.wasm", "", r"a\b.wasm"] {
         let mut manifest = base.clone();
         manifest.entry = entry.to_owned();

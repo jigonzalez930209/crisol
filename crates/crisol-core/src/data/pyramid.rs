@@ -9,6 +9,11 @@ use super::source::{DataError, DataSource};
 
 /// One block of a level: its x span and the y minimum/maximum in that span.
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::LodTile;
+/// ```
 pub struct LodTile {
     /// First x in the block.
     pub x_min: f64,
@@ -38,6 +43,11 @@ impl LodTile {
 
 /// A min/max pyramid over a paged source. Levels are built on first use and blocks are
 /// cached, so a plot asks only for the tiles its viewport needs.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::MinMaxPyramid;
+/// ```
 pub struct MinMaxPyramid {
     source: Arc<dyn DataSource>,
     x_column: usize,

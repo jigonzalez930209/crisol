@@ -2,10 +2,19 @@
 //!
 //! The state only decides whether the next close request must be cancelled. The UI
 //! turns `true` into `ViewportCommand::CancelClose` and `allow()` into `Close`.
+//!
+//! ```
+//! use crisol_core::state::close_guard;
+//! ```
 
 /// Delays window close requests until unsaved documents are resolved.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::CloseGuard;
+/// ```
 pub struct CloseGuard {
     allow: bool,
 }

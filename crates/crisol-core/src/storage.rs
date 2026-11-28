@@ -3,6 +3,10 @@
 //! A write goes to a hidden temporary sibling, is flushed with `sync_all`, and is then
 //! renamed over the target. A crash leaves the old file or the new one, never a partial
 //! write; a failed write leaves the old file untouched (CORE-DET-04).
+//!
+//! ```
+//! use crisol_core::storage;
+//! ```
 
 #[cfg(feature = "threads")]
 use std::io::Write;
@@ -13,6 +17,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 /// Why a file could not be written.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::StorageError;
+/// ```
 pub enum StorageError {
     /// The path has no file name, so no sibling temporary can be made.
     #[error("the path has no file name")]
@@ -45,6 +54,11 @@ pub enum StorageError {
 /// When the temporary cannot be created, written, or flushed, or the rename fails. The
 /// target is left as it was.
 #[cfg(feature = "threads")]
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::atomic_write;
+/// ```
 pub fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), StorageError> {
     atomic_write_with(path, bytes, |file| file.sync_all())
 }
@@ -103,6 +117,11 @@ fn atomic_write_with(
 /// # Errors
 /// When the file cannot be read.
 #[cfg(feature = "threads")]
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::read_to_string;
+/// ```
 pub fn read_to_string(path: impl AsRef<Path>) -> Result<String, StorageError> {
     std::fs::read_to_string(path).map_err(|error| StorageError::Read(error.to_string()))
 }
@@ -113,6 +132,11 @@ pub fn read_to_string(path: impl AsRef<Path>) -> Result<String, StorageError> {
 /// than the latest it knows; older versions are migrated by the caller (CORE-DET-03).
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::Versioned;
+/// ```
 pub struct Versioned<T> {
     /// The file format version.
     pub version: u32,
@@ -131,6 +155,11 @@ impl<T> Versioned<T> {
 ///
 /// # Errors
 /// When `found` is newer than `latest`.
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::check_version;
+/// ```
 pub fn check_version(found: u32, latest: u32) -> Result<(), StorageError> {
     if found > latest {
         Err(StorageError::Read(format!(
@@ -143,6 +172,11 @@ pub fn check_version(found: u32, latest: u32) -> Result<(), StorageError> {
 
 /// A directory and the files a session keeps in it.
 #[derive(Clone, Debug, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::storage::SessionPaths;
+/// ```
 pub struct SessionPaths {
     /// The session directory.
     pub directory: PathBuf,

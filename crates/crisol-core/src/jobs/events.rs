@@ -1,10 +1,19 @@
 //! The event queue and its injectable waker.
+//!
+//! ```
+//! use crisol_core::jobs::events;
+//! ```
 
 use std::collections::VecDeque;
 use std::fmt;
 use std::sync::{Arc, Mutex};
 
 /// A wakeup callback for an [`EventQueue`].
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::Waker;
+/// ```
 pub trait Waker: Send + Sync + 'static {
     /// Wake the consumer.
     fn wake(&self);
@@ -12,6 +21,11 @@ pub trait Waker: Send + Sync + 'static {
 
 /// A waker that does nothing, for tests and polling consumers.
 #[derive(Clone, Copy, Debug, Default)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::NoopWaker;
+/// ```
 pub struct NoopWaker;
 
 impl Waker for NoopWaker {
@@ -20,6 +34,11 @@ impl Waker for NoopWaker {
 
 /// A waker backed by any `Fn()`.
 #[derive(Clone)]
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::CallbackWaker;
+/// ```
 pub struct CallbackWaker(Arc<dyn Fn() + Send + Sync>);
 
 impl CallbackWaker {
@@ -42,6 +61,11 @@ impl Waker for CallbackWaker {
 }
 
 /// A thread-safe event queue with an injected waker.
+/// # Example
+///
+/// ```
+/// use crisol_core::jobs::EventQueue;
+/// ```
 pub struct EventQueue<E> {
     events: Arc<Mutex<VecDeque<E>>>,
     waker: Arc<dyn Waker>,

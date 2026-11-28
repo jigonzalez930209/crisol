@@ -3,6 +3,10 @@
 //! [`Rgba`] stores exactly the four bytes of `egui::Color32` in the same order and with
 //! the same premultiplication, so the conversion in the UI is a lossless bijection for
 //! all 2³² byte combinations (PIX-COL-01).
+//!
+//! ```
+//! use crisol_core::color;
+//! ```
 
 use std::fmt;
 
@@ -15,6 +19,11 @@ use std::fmt;
 #[derive(Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
+/// # Example
+///
+/// ```
+/// use crisol_core::color::Rgba;
+/// ```
 pub struct Rgba([u8; 4]);
 
 impl Rgba {
@@ -181,25 +190,21 @@ impl From<[u8; 4]> for Rgba {
 }
 
 /// Why a hexadecimal color could not be parsed.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::color::ParseRgbaError;
+/// ```
 pub enum ParseRgbaError {
     /// The text had the wrong number of digits.
+    #[error("a color needs 6 or 8 hex digits, found {0}")]
     Length(usize),
     /// A pair of digits was not hexadecimal.
+    #[error("invalid hex digits at byte {0}")]
     Digit(usize),
 }
-
-impl fmt::Display for ParseRgbaError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Length(length) => write!(formatter, "a color needs 6 or 8 hex digits, found {length}"),
-            Self::Digit(offset) => write!(formatter, "invalid hex digits at byte {offset}"),
-        }
-    }
-}
-
-impl std::error::Error for ParseRgbaError {}
 
 #[cfg(test)]
 mod tests {

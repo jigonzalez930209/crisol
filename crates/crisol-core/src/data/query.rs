@@ -16,6 +16,11 @@ use parser::{Lexer, Parser};
 
 /// A parsed filter expression.
 #[derive(Clone, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::Query;
+/// ```
 pub struct Query {
     source: String,
     expression: Expr,
@@ -61,6 +66,11 @@ impl Query {
 }
 
 /// A query with column names resolved to indices.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::BoundQuery;
+/// ```
 pub struct BoundQuery {
     expression: BoundExpr,
 }
@@ -86,8 +96,14 @@ impl fmt::Display for Query {
 }
 
 /// What went wrong while parsing or evaluating a query.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::QueryError;
+/// ```
+#[error("{message} at byte {offset}")]
 pub struct QueryError {
     message: String,
     offset: usize,
@@ -104,11 +120,3 @@ impl QueryError {
         self.offset
     }
 }
-
-impl fmt::Display for QueryError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{} at byte {}", self.message, self.offset)
-    }
-}
-
-impl std::error::Error for QueryError {}

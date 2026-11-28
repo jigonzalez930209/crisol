@@ -1,4 +1,8 @@
 //! Events emitted by a host.
+//!
+//! ```
+//! use crisol_core::protocol::events;
+//! ```
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -7,6 +11,11 @@ use serde_json::Value;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "event", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::HostEvent;
+/// ```
 pub enum HostEvent {
     /// A button or command ran.
     Command {

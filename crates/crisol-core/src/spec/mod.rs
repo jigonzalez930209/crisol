@@ -1,4 +1,8 @@
 //! The versioned application specification and its JSON Schema.
+//!
+//! ```
+//! use crisol_core::spec;
+//! ```
 
 pub mod patch;
 pub use patch::{Patch, PatchError};
@@ -10,12 +14,24 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The specification version understood by this host.
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::SPEC_VERSION;
+/// ```
 pub const SPEC_VERSION: u32 = 1;
 
 /// A complete application description.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::HostSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "A complete application description."))]
 pub struct HostSpec {
     /// Specification version. A host rejects a newer version.
     pub version: u32,
@@ -94,6 +110,13 @@ impl HostSpec {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::WindowSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "Window title and size."))]
 pub struct WindowSpec {
     /// Window title.
     pub title: String,
@@ -123,6 +146,13 @@ impl Default for WindowSpec {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::ThemeSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "Theme preferences."))]
 pub struct ThemeSpec {
     /// Theme id, such as `github-dark` or `dracula`.
     pub id: String,
@@ -146,6 +176,13 @@ impl Default for ThemeSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::CommandSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "One command."))]
 pub struct CommandSpec {
     /// Stable namespaced id.
     pub id: String,
@@ -167,6 +204,13 @@ pub struct CommandSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::MenuSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "One top-level menu."))]
 pub struct MenuSpec {
     /// Menu title.
     pub title: String,
@@ -178,6 +222,13 @@ pub struct MenuSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::MenuItemSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "One menu row."))]
 pub struct MenuItemSpec {
     /// Row label.
     pub label: String,
@@ -191,6 +242,13 @@ pub struct MenuItemSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+#[cfg_attr(feature = "schema", schemars(description = "One explorer node."))]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::TreeSpec;
+/// ```
 pub struct TreeSpec {
     /// Stable key.
     pub key: String,
@@ -208,6 +266,13 @@ pub struct TreeSpec {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::LayoutSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "Editor groups and tabs."))]
 pub struct LayoutSpec {
     /// Groups left to right.
     pub groups: Vec<GroupSpec>,
@@ -231,6 +296,13 @@ impl Default for LayoutSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::GroupSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "One editor group."))]
 pub struct GroupSpec {
     /// Stable id.
     pub id: String,
@@ -244,6 +316,13 @@ pub struct GroupSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+#[cfg_attr(feature = "schema", schemars(description = "One editor tab."))]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::TabSpec;
+/// ```
 pub struct TabSpec {
     /// Stable id.
     pub id: String,
@@ -257,6 +336,13 @@ pub struct TabSpec {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::PanelsSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "Visible panels."))]
 pub struct PanelsSpec {
     /// Explorer.
     pub sidebar: bool,
@@ -283,6 +369,13 @@ impl Default for PanelsSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::StatusSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "Status bar items."))]
 pub struct StatusSpec {
     /// Left-aligned items.
     pub left: Vec<String>,
@@ -298,6 +391,13 @@ pub use widget::WidgetSpec;
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::SeriesSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "A plot series in a spec."))]
 pub struct SeriesSpec {
     /// Series name.
     pub name: String,
@@ -321,6 +421,13 @@ pub struct SeriesSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::DialogSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "A dialog declaration."))]
 pub struct DialogSpec {
     /// Stable id.
     pub id: String,
@@ -340,6 +447,13 @@ pub struct DialogSpec {
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::ToastSpec;
+/// ```
+#[cfg_attr(feature = "schema", schemars(description = "A toast declaration."))]
 pub struct ToastSpec {
     /// `info`, `success`, `warning`, `error`, or `loading`.
     pub kind: String,

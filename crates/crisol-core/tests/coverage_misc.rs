@@ -174,18 +174,13 @@ fn extension_ranges_and_capabilities_cover_the_spellings() {
         Capability::parse("filesystem:read:"),
         Err(ManifestError::Capability(_))
     ));
-    let manifest = ExtensionManifest {
-        id: "com.example.x".to_owned(),
-        version: "1.0.0".to_owned(),
-        name: "X".to_owned(),
-        api: ApiRange::line("0.15"),
-        entry: "x.wasm".to_owned(),
-        checksum: None,
-        signature: None,
-        capabilities: BTreeSet::new(),
-        author: None,
-        description: None,
-    };
+    let mut manifest = ExtensionManifest::default();
+    manifest.id = "com.example.x".to_owned();
+    manifest.version = "1.0.0".to_owned();
+    manifest.name = "X".to_owned();
+    manifest.api = ApiRange::line("0.15");
+    manifest.entry = "x.wasm".to_owned();
+    manifest.capabilities = BTreeSet::new();
     assert!(manifest.validate().is_ok());
     assert!(manifest.parsed_capabilities().expect("empty").is_empty());
     let mut invalid = manifest.clone();
@@ -202,21 +197,19 @@ fn extension_ranges_and_capabilities_cover_the_spellings() {
 #[test]
 fn the_accessibility_tree_covers_every_widget_family() {
     let mut spec = HostSpec::default();
-    spec.menus = vec![MenuSpec {
-        title: "File".to_owned(),
-        items: vec![MenuItemSpec {
-            label: "Save".to_owned(),
-            command: Some("file.save".to_owned()),
-            separator: false,
-        }],
-    }];
-    spec.explorer = vec![TreeSpec {
-        key: "root".to_owned(),
-        label: "Root".to_owned(),
-        icon: Some("folder".to_owned()),
-        expanded: true,
-        children: Vec::new(),
-    }];
+    let mut menu = MenuSpec::default();
+    menu.title = "File".to_owned();
+    let mut item = MenuItemSpec::default();
+    item.label = "Save".to_owned();
+    item.command = Some("file.save".to_owned());
+    menu.items = vec![item];
+    spec.menus = vec![menu];
+    let mut tree = TreeSpec::default();
+    tree.key = "root".to_owned();
+    tree.label = "Root".to_owned();
+    tree.icon = Some("folder".to_owned());
+    tree.expanded = true;
+    spec.explorer = vec![tree];
     spec.widgets = vec![
         WidgetSpec::Label {
             text: "Label".to_owned(),
@@ -257,10 +250,11 @@ fn the_accessibility_tree_covers_every_widget_family() {
     spec.widgets.push(WidgetSpec::Plot {
         id: "plot".to_owned(),
         title: "Plot".to_owned(),
-        series: vec![SeriesSpec {
-            name: "s".to_owned(),
-            style: "line".to_owned(),
-            ..SeriesSpec::default()
+        series: vec![{
+            let mut series = SeriesSpec::default();
+            series.name = "s".to_owned();
+            series.style = "line".to_owned();
+            series
         }],
         height: 200.0,
         renderer: "cpu".to_owned(),

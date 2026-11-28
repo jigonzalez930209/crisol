@@ -41,6 +41,7 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
 
     // spec: CORE-DEP-06
     util::run("cargo", &["fmt", "--all", "--check"], &[])?;
+    crate::api_lint::run()?;
     util::run(
         "cargo",
         &[

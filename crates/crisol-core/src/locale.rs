@@ -19,6 +19,11 @@ const SPANISH: &str = include_str!("../locales/es.ftl");
 
 /// A locale and its messages.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::locale::Localizer;
+/// ```
 pub struct Localizer {
     locale: String,
     messages: BTreeMap<String, String>,
@@ -121,6 +126,12 @@ impl Localizer {
 
 /// Runtime locale state.
 #[derive(Clone, Debug)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::locale::LocalizationState;
+/// ```
 pub struct LocalizationState {
     /// The active localizer.
     pub localizer: Localizer,
@@ -164,6 +175,11 @@ impl LocalizationState {
 /// Why a locale file could not be loaded.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::locale::LocalizationError;
+/// ```
 pub enum LocalizationError {
     /// I/O failed.
     #[error("{0}")]

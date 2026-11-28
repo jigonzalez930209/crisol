@@ -42,10 +42,8 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let mut permissions = Permissions {
-        read_only,
-        ..Permissions::default()
-    };
+    let mut permissions = Permissions::default();
+    permissions.read_only = read_only;
     if !allow.is_empty() {
         permissions = permissions.allow_commands(allow);
     }

@@ -8,6 +8,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 
 /// A ring of the newest rows with a fixed schema.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::RingBuffer;
+/// ```
 pub struct RingBuffer {
     capacity: usize,
     schema: Vec<ColumnSchema>,

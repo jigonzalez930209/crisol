@@ -3,6 +3,10 @@
 //! This is the stable, serializable view an agent uses to find controls. It mirrors the
 //! accessible names and roles the components expose through AccessKit, without requiring
 //! a rendered frame or a platform accessibility bridge.
+//!
+//! ```
+//! use crisol_core::agent::access;
+//! ```
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -11,6 +15,11 @@ use crate::spec::{HostSpec, SeriesSpec, TreeSpec, WidgetSpec};
 
 /// One node in the accessibility tree.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::AccessNode;
+/// ```
 pub struct AccessNode {
     /// Accessible role, such as `button` or `text_field`.
     pub role: String,
@@ -34,6 +43,11 @@ impl AccessNode {
 }
 
 /// Build the accessibility tree of a spec.
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::accessibility_tree;
+/// ```
 pub fn accessibility_tree(spec: &HostSpec) -> Vec<AccessNode> {
     let mut nodes = Vec::new();
     for widget in &spec.widgets {
@@ -43,6 +57,11 @@ pub fn accessibility_tree(spec: &HostSpec) -> Vec<AccessNode> {
 }
 
 /// Depth-first search by accessible name and, optionally, role.
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::find_node;
+/// ```
 pub fn find_node<'a>(nodes: &'a [AccessNode], name: &str, role: Option<&str>) -> Option<&'a AccessNode> {
     for node in nodes {
         if node.name == name && role.is_none_or(|role| node.role == role) {
@@ -156,11 +175,21 @@ fn tree_node(node: &TreeSpec) -> AccessNode {
 }
 
 /// A small JSON view used by the `get_accessibility_tree` MCP tool.
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::to_json;
+/// ```
 pub fn to_json(nodes: &[AccessNode]) -> Value {
     serde_json::to_value(nodes).unwrap_or(Value::Null)
 }
 
 /// The series array of a plot, if a caller wants to inspect it without the full spec.
+/// # Example
+///
+/// ```
+/// use crisol_core::agent::series_summary;
+/// ```
 pub fn series_summary(series: &[SeriesSpec]) -> Vec<String> {
     series
         .iter()

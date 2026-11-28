@@ -74,18 +74,17 @@ fn layout_actions_and_error_paths() {
 
 #[test]
 fn extension_manifest_json_and_signature_fields() {
-    let manifest = ExtensionManifest {
-        id: "com.example.x".to_owned(),
-        version: "1.0.0".to_owned(),
-        name: "X".to_owned(),
-        api: ApiRange::line("0.15"),
-        entry: "x.wasm".to_owned(),
-        checksum: Some(format!("sha256:{}", "0".repeat(64))),
-        signature: Some("sig".to_owned()),
-        capabilities: BTreeSet::from(["filesystem:read:notes".to_owned()]),
-        author: Some("A".to_owned()),
-        description: Some("D".to_owned()),
-    };
+    let mut manifest = ExtensionManifest::default();
+    manifest.id = "com.example.x".to_owned();
+    manifest.version = "1.0.0".to_owned();
+    manifest.name = "X".to_owned();
+    manifest.api = ApiRange::line("0.15");
+    manifest.entry = "x.wasm".to_owned();
+    manifest.checksum = Some(format!("sha256:{}", "0".repeat(64)));
+    manifest.signature = Some("sig".to_owned());
+    manifest.capabilities = BTreeSet::from(["filesystem:read:notes".to_owned()]);
+    manifest.author = Some("A".to_owned());
+    manifest.description = Some("D".to_owned());
     let json = serde_json::to_string(&manifest).expect("json");
     let back: ExtensionManifest = serde_json::from_str(&json).expect("parse");
     assert_eq!(back.id, manifest.id);
@@ -325,28 +324,24 @@ fn agent_access_covers_tree_grid_tabs_and_custom() {
     use crisol_core::agent::{accessibility_tree, find_node, series_summary};
     use crisol_core::spec::{SeriesSpec, TreeSpec, WidgetSpec};
     let mut spec = HostSpec::default();
-    spec.explorer = vec![TreeSpec {
-        key: "root".to_owned(),
-        label: "Root".to_owned(),
-        icon: None,
-        expanded: true,
-        children: vec![TreeSpec {
-            key: "child".to_owned(),
-            label: "Child".to_owned(),
-            icon: None,
-            expanded: false,
-            children: Vec::new(),
-        }],
-    }];
+    let mut child = TreeSpec::default();
+    child.key = "child".to_owned();
+    child.label = "Child".to_owned();
+    let mut root = TreeSpec::default();
+    root.key = "root".to_owned();
+    root.label = "Root".to_owned();
+    root.expanded = true;
+    root.children = vec![child];
+    spec.explorer = vec![root];
     spec.widgets = vec![
         WidgetSpec::Tree {
             id: "tree".to_owned(),
-            nodes: vec![TreeSpec {
-                key: "n".to_owned(),
-                label: "N".to_owned(),
-                icon: None,
-                expanded: true,
-                children: Vec::new(),
+            nodes: vec![{
+                let mut node = TreeSpec::default();
+                node.key = "n".to_owned();
+                node.label = "N".to_owned();
+                node.expanded = true;
+                node
             }],
             selected: Some("n".to_owned()),
         },
@@ -390,10 +385,11 @@ fn agent_access_covers_tree_grid_tabs_and_custom() {
     assert!(find_node(&tree, "One", Some("tab")).is_some());
     assert!(find_node(&tree, "plot3d", Some("group")).is_some());
     assert!(find_node(&tree, "Inside", Some("label")).is_some());
-    let series = vec![SeriesSpec {
-        name: "s".to_owned(),
-        style: "line".to_owned(),
-        ..SeriesSpec::default()
+    let series = vec![{
+        let mut series = SeriesSpec::default();
+        series.name = "s".to_owned();
+        series.style = "line".to_owned();
+        series
     }];
     assert_eq!(series_summary(&series).len(), 1);
 }

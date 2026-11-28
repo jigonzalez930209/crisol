@@ -8,6 +8,11 @@ use std::sync::Arc;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ColumnType;
+/// ```
 pub enum ColumnType {
     /// IEEE-754 double.
     Float,
@@ -45,6 +50,11 @@ impl ColumnType {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ColumnValues;
+/// ```
 pub enum ColumnValues {
     /// Floats.
     Float(Arc<[f64]>),
@@ -99,6 +109,11 @@ impl ColumnValues {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::Column;
+/// ```
 pub struct Column {
     /// Column name.
     pub name: String,
@@ -255,6 +270,11 @@ impl Column {
 /// A borrowed cell value.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::CellValue;
+/// ```
 pub enum CellValue<'a> {
     /// No value.
     Null,
@@ -311,6 +331,11 @@ impl CellValue<'_> {
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::DataValue;
+/// ```
 pub enum DataValue {
     /// No value.
     Null,

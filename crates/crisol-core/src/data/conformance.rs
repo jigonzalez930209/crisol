@@ -21,18 +21,30 @@ use super::source::{ColumnSchema, DataSource};
 ///
 /// The fixture must have three rows: `x = [1.0, 2.0, 3.0]`, `n = [1, 2, 3]`, and
 /// `label = ["a", "b", "c"]`, with the middle `x` invalid (null).
+/// # Example
+///
+/// ```
+/// use crisol_core::data::conformance::Conformance;
+/// ```
 pub trait Conformance: DataSource {
     /// Build the fixture described by the trait documentation.
     fn fixture() -> Self;
 }
 
 /// One failure from the suite.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::conformance::ConformanceError;
+/// ```
 pub enum ConformanceError {
     /// The schema does not have the expected shape.
+    #[error("schema: {0}")]
     Schema(String),
     /// A row count is wrong.
+    #[error("row count: expected {expected}, got {actual}")]
     RowCount {
         /// Expected rows.
         expected: usize,
@@ -40,32 +52,26 @@ pub enum ConformanceError {
         actual: usize,
     },
     /// A page did not have the expected values.
+    #[error("page: {0}")]
     Page(String),
     /// A range that should fail did not.
+    #[error("range {0:?} was accepted")]
     RangeAccepted(Range<usize>),
     /// The backend could not read a valid range.
+    #[error("read: {0}")]
     Read(String),
 }
-
-impl std::fmt::Display for ConformanceError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Schema(message) => write!(formatter, "schema: {message}"),
-            Self::RowCount { expected, actual } => write!(formatter, "row count: expected {expected}, got {actual}"),
-            Self::Page(message) => write!(formatter, "page: {message}"),
-            Self::RangeAccepted(range) => write!(formatter, "range {range:?} was accepted"),
-            Self::Read(message) => write!(formatter, "read: {message}"),
-        }
-    }
-}
-
-impl std::error::Error for ConformanceError {}
 
 /// Run the full suite against a backend.
 ///
 /// # Errors
 /// With the first failed expectation.
 // spec: SWAP-04
+/// # Example
+///
+/// ```
+/// use crisol_core::data::conformance::run;
+/// ```
 pub fn run<Impl: Conformance>() -> Result<(), ConformanceError> {
     let source = Impl::fixture();
     check_schema(source.schema())?;

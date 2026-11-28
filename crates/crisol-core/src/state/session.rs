@@ -1,8 +1,11 @@
 //! Versioned workspace persistence: documents, active tab, explorer, panels, theme,
 //! and plot views in one atomically written file.
+//!
+//! ```
+//! use crisol_core::state::session;
+//! ```
 
 use std::collections::BTreeMap;
-use std::fmt;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +17,11 @@ use super::layout::Layout;
 /// One open document in the workspace.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::WorkspaceDocument;
+/// ```
 pub struct WorkspaceDocument {
     /// Stable application id.
     pub id: String,
@@ -44,6 +52,11 @@ impl WorkspaceDocument {
 /// Which panels are visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::WorkspacePanels;
+/// ```
 pub struct WorkspacePanels {
     /// Explorer.
     pub sidebar: bool,
@@ -69,6 +82,11 @@ impl Default for WorkspacePanels {
 /// A serializable plot view: the visible x and y ranges plus hidden series.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::WorkspacePlotView;
+/// ```
 pub struct WorkspacePlotView {
     /// Visible x range.
     pub x: [f64; 2],
@@ -93,6 +111,12 @@ impl WorkspacePlotView {
 /// The persisted workspace.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Workspace;
+/// ```
 pub struct Workspace {
     /// File format version.
     pub version: u32,
@@ -277,28 +301,24 @@ impl Workspace {
 }
 
 /// Why a workspace could not be read or written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::SessionError;
+/// ```
 pub enum SessionError {
     /// The JSON is malformed.
+    #[error("invalid workspace JSON: {0}")]
     Json(String),
     /// The file version is newer than this crate understands.
+    #[error("unsupported workspace version {0}")]
     UnsupportedVersion(u32),
     /// The file could not be read or written.
+    #[error("{0}")]
     Io(String),
 }
-
-impl fmt::Display for SessionError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid workspace JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported workspace version {version}"),
-            Self::Io(error) => formatter.write_str(error),
-        }
-    }
-}
-
-impl std::error::Error for SessionError {}
 
 #[cfg(all(test, feature = "threads"))]
 mod tests {

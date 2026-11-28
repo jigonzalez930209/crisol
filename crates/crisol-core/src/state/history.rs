@@ -3,6 +3,10 @@
 //! Undo moves to the parent; editing after an undo adds a sibling branch instead of
 //! discarding the abandoned one. A group coalesces typing or a drag into one node, and a
 //! the History panel in `crisol::app` lets the user jump anywhere.
+//!
+//! ```
+//! use crisol_core::state::history;
+//! ```
 
 use std::fmt;
 
@@ -10,6 +14,11 @@ use std::fmt;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::NodeId;
+/// ```
 pub struct NodeId(u64);
 
 impl NodeId {
@@ -33,6 +42,11 @@ impl fmt::Display for NodeId {
 /// One state snapshot in the tree.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::HistoryNode;
+/// ```
 pub struct HistoryNode<S> {
     /// Stable id.
     pub id: NodeId,
@@ -54,6 +68,11 @@ pub struct HistoryNode<S> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::GroupId;
+/// ```
 pub struct GroupId(u64);
 
 impl GroupId {
@@ -70,31 +89,27 @@ impl fmt::Display for GroupId {
 }
 
 /// Why a history operation failed.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::HistoryError;
+/// ```
 pub enum HistoryError {
     /// The node id does not exist.
+    #[error("unknown history node {0}")]
     UnknownNode(NodeId),
     /// The history is empty.
+    #[error("the history is empty")]
     Empty,
     /// A group is already open.
+    #[error("group {0} is already open")]
     GroupAlreadyOpen(GroupId),
     /// No group is open.
+    #[error("no group is open")]
     NoGroup,
 }
-
-impl fmt::Display for HistoryError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UnknownNode(id) => write!(formatter, "unknown history node {id}"),
-            Self::Empty => formatter.write_str("the history is empty"),
-            Self::GroupAlreadyOpen(id) => write!(formatter, "group {id} is already open"),
-            Self::NoGroup => formatter.write_str("no group is open"),
-        }
-    }
-}
-
-impl std::error::Error for HistoryError {}
 
 /// A tree of state snapshots with a current node.
 ///

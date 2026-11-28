@@ -1,6 +1,8 @@
 //! The keybindings file and the VS Code importer.
-
-use std::fmt;
+//!
+//! ```
+//! use crisol_core::commands::keybindings;
+//! ```
 
 use super::{BindingError, CommandId, CommandRegistry, KeySequence};
 
@@ -8,6 +10,11 @@ use super::{BindingError, CommandId, CommandRegistry, KeySequence};
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::KeybindingEntry;
+/// ```
 pub struct KeybindingEntry {
     /// The command to bind.
     pub command: CommandId,
@@ -107,10 +114,16 @@ impl Keybindings {
 }
 
 /// Why a keybindings file entry could not be applied.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::keybindings::KeybindingError;
+/// ```
 pub enum KeybindingError {
     /// The shortcut text is invalid.
+    #[error("`{command}` has an invalid shortcut `{keys}`")]
     InvalidSequence {
         /// The command.
         command: CommandId,
@@ -118,6 +131,7 @@ pub enum KeybindingError {
         keys: String,
     },
     /// The registry rejected the binding.
+    #[error("`{command}` was not bound: {error}")]
     Binding {
         /// The command.
         command: CommandId,
@@ -126,42 +140,25 @@ pub enum KeybindingError {
     },
 }
 
-impl fmt::Display for KeybindingError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::InvalidSequence { command, keys } => {
-                write!(formatter, "`{command}` has an invalid shortcut `{keys}`")
-            }
-            Self::Binding { command, error } => write!(formatter, "`{command}` was not bound: {error}"),
-        }
-    }
-}
-
-impl std::error::Error for KeybindingError {}
-
 /// Why a keybindings file could not be read.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::KeybindingsError;
+/// ```
 pub enum KeybindingsError {
     /// The JSON is malformed.
+    #[error("invalid keybindings JSON: {0}")]
     Json(String),
     /// The version is newer than this crate understands.
+    #[error("unsupported keybindings version {0}")]
     UnsupportedVersion(u32),
     /// The VS Code file is not an array of bindings.
+    #[error("invalid VS Code keybindings: {0}")]
     InvalidVscode(String),
 }
-
-impl fmt::Display for KeybindingsError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid keybindings JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported keybindings version {version}"),
-            Self::InvalidVscode(error) => write!(formatter, "invalid VS Code keybindings: {error}"),
-        }
-    }
-}
-
-impl std::error::Error for KeybindingsError {}
 
 #[cfg(feature = "serde")]
 mod file {

@@ -23,6 +23,11 @@ pub use palette::ThemeId;
 pub use studio::ThemeImportError;
 
 /// Duration of every hover, tab, and switch animation, in seconds.
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::ANIMATION_TIME;
+/// ```
 pub const ANIMATION_TIME: f32 = 0.10;
 
 /// The light or dark base of a theme.
@@ -30,6 +35,11 @@ pub const ANIMATION_TIME: f32 = 0.10;
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::ThemeMode;
+/// ```
 pub enum ThemeMode {
     /// Light surfaces.
     #[default]
@@ -56,6 +66,12 @@ impl ThemeMode {
 /// The color tokens of one theme.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::Theme;
+/// ```
 pub struct Theme {
     /// Window, editor, and panel background (`visuals.panel_fill`).
     pub background: Rgba,
@@ -93,6 +109,12 @@ pub struct Theme {
     pub scrollbar: Rgba,
     /// Keyboard focus ring, hovered borders, and the active-row marker.
     pub focus: Rgba,
+}
+
+impl Default for Theme {
+    fn default() -> Self {
+        Self::light()
+    }
 }
 
 impl Theme {
@@ -200,6 +222,11 @@ impl Theme {
 }
 
 /// Resolve a theme against the system preference, keeping its family.
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::effective_id;
+/// ```
 pub fn effective_id(id: ThemeId, follow_system: bool, system_dark: bool) -> ThemeId {
     if follow_system {
         id.follow_system(system_dark)
@@ -209,6 +236,11 @@ pub fn effective_id(id: ThemeId, follow_system: bool, system_dark: bool) -> Them
 }
 
 /// `a` blended towards `b` by `t` (0 = `a`, 1 = `b`), in sRGB.
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::mix;
+/// ```
 pub fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
     a.mix(b, t)
 }
@@ -227,11 +259,21 @@ pub(crate) fn until_contrast(color: Rgba, background: Rgba, towards: Rgba, minim
 }
 
 /// Relative luminance of an sRGB color (WCAG 2.2).
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::relative_luminance;
+/// ```
 pub fn relative_luminance(color: Rgba) -> f32 {
     color.relative_luminance()
 }
 
 /// White or `dark`, whichever reads better on `fill` (for text on colored buttons).
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::readable_on;
+/// ```
 pub fn readable_on(fill: Rgba, dark: Rgba) -> Rgba {
     if contrast_ratio(Rgba::WHITE, fill) >= contrast_ratio(dark, fill) {
         Rgba::WHITE
@@ -241,6 +283,11 @@ pub fn readable_on(fill: Rgba, dark: Rgba) -> Rgba {
 }
 
 /// Contrast ratio between two opaque colors, from 1.0 to 21.0.
+/// # Example
+///
+/// ```
+/// use crisol_core::theme::contrast_ratio;
+/// ```
 pub fn contrast_ratio(a: Rgba, b: Rgba) -> f32 {
     let (first, second) = (relative_luminance(a), relative_luminance(b));
     let (light, dark) = if first > second {

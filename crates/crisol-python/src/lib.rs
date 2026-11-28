@@ -90,11 +90,11 @@ impl NativeWorkbench {
     /// Queue a toast for the next frame.
     #[pyo3(signature = (kind, title, description=None))]
     fn queue_toast(&self, kind: &str, title: &str, description: Option<String>) {
-        self.actions.push(HostAction::Toast(ToastSpec {
-            kind: kind.to_owned(),
-            title: title.to_owned(),
-            description,
-        }));
+        let mut toast = ToastSpec::default();
+        toast.kind = kind.to_owned();
+        toast.title = title.to_owned();
+        toast.description = description;
+        self.actions.push(HostAction::Toast(toast));
     }
 
     /// Ask the window to redraw.

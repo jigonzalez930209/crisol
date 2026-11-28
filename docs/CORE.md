@@ -82,6 +82,7 @@ With default features the direct dependencies are exactly `serde`, `serde_json`,
 
 ```bash
 cargo xtask core-check        # guard, matrix, wasm, MSRV, docs, deny, package, dry-run
+cargo xtask api-lint          # non_exhaustive, Default, and a doctest per public item
 cargo xtask spec-check        # every active CORE_SPEC ID is cited by a test
 cargo xtask baseline --compare
 cargo xtask golden --verify

@@ -98,26 +98,26 @@ impl Theme {
 
     /// The core token set, for persistence and parity checks.
     pub fn to_core(self) -> crate::core::theme::Theme {
-        crate::core::theme::Theme {
-            background: rgba(self.background),
-            surface: rgba(self.surface),
-            surface_raised: rgba(self.surface_raised),
-            sunken: rgba(self.sunken),
-            text: rgba(self.text),
-            text_muted: rgba(self.text_muted),
-            accent: rgba(self.accent),
-            accent_text: rgba(self.accent_text),
-            border: rgba(self.border),
-            selection: rgba(self.selection),
-            hover: rgba(self.hover),
-            danger: rgba(self.danger),
-            warning: rgba(self.warning),
-            success: rgba(self.success),
-            done: rgba(self.done),
-            link: rgba(self.link),
-            scrollbar: rgba(self.scrollbar),
-            focus: rgba(self.focus),
-        }
+        let mut theme = crate::core::theme::Theme::default();
+        theme.background = rgba(self.background);
+        theme.surface = rgba(self.surface);
+        theme.surface_raised = rgba(self.surface_raised);
+        theme.sunken = rgba(self.sunken);
+        theme.text = rgba(self.text);
+        theme.text_muted = rgba(self.text_muted);
+        theme.accent = rgba(self.accent);
+        theme.accent_text = rgba(self.accent_text);
+        theme.border = rgba(self.border);
+        theme.selection = rgba(self.selection);
+        theme.hover = rgba(self.hover);
+        theme.danger = rgba(self.danger);
+        theme.warning = rgba(self.warning);
+        theme.success = rgba(self.success);
+        theme.done = rgba(self.done);
+        theme.link = rgba(self.link);
+        theme.scrollbar = rgba(self.scrollbar);
+        theme.focus = rgba(self.focus);
+        theme
     }
 
     /// Build the adapter from core tokens.

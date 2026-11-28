@@ -1,4 +1,8 @@
 //! JSON-pointer patches that update a spec without rebuilding the UI.
+//!
+//! ```
+//! use crisol_core::spec::patch;
+//! ```
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -7,6 +11,11 @@ use serde_json::Value;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::Patch;
+/// ```
 pub enum Patch {
     /// Set an existing value (or create a missing object key).
     Set {
@@ -62,31 +71,27 @@ impl Patch {
 }
 
 /// Why a patch could not be applied.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::spec::PatchError;
+/// ```
 pub enum PatchError {
     /// The path does not start with `/`.
+    #[error("invalid JSON pointer `{0}`")]
     InvalidPointer(String),
     /// The path does not exist.
+    #[error("missing path `{0}`")]
     Missing(String),
     /// The target is not an array.
+    #[error("`{0}` is not an array")]
     NotArray(String),
     /// An array index is out of range or not numeric.
+    #[error("bad array index in `{0}`")]
     BadIndex(String),
 }
-
-impl std::fmt::Display for PatchError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidPointer(path) => write!(formatter, "invalid JSON pointer `{path}`"),
-            Self::Missing(path) => write!(formatter, "missing path `{path}`"),
-            Self::NotArray(path) => write!(formatter, "`{path}` is not an array"),
-            Self::BadIndex(path) => write!(formatter, "bad array index in `{path}`"),
-        }
-    }
-}
-
-impl std::error::Error for PatchError {}
 
 fn tokens(path: &str) -> Result<Vec<String>, PatchError> {
     if path.is_empty() {

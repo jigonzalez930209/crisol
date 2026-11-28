@@ -13,6 +13,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 ///
 /// # Errors
 /// When the bytes are not a valid Parquet file or a column type is unsupported.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::read_parquet_bytes;
+/// ```
 pub fn read_parquet_bytes(bytes: &[u8]) -> Result<Dataset, DataError> {
     let builder = ParquetRecordBatchReaderBuilder::try_new(Bytes::copy_from_slice(bytes))
         .map_err(|error| DataError::Connector(error.to_string()))?;
@@ -32,6 +37,11 @@ pub fn read_parquet_bytes(bytes: &[u8]) -> Result<Dataset, DataError> {
 }
 
 /// A Parquet file exposed as a paged data source.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ParquetSource;
+/// ```
 pub struct ParquetSource {
     name: String,
     data: Dataset,

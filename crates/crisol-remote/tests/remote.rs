@@ -12,16 +12,15 @@ use crisol_remote::RemoteServer;
 use serde_json::json;
 
 fn spec(text: &str) -> HostSpec {
-    HostSpec {
-        version: SPEC_VERSION,
-        widgets: vec![WidgetSpec::Label {
-            text: text.to_owned(),
-            size: 13.0,
-            tone: "default".to_owned(),
-            strong: false,
-        }],
-        ..HostSpec::default()
-    }
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION;
+    spec.widgets = vec![WidgetSpec::Label {
+        text: text.to_owned(),
+        size: 13.0,
+        tone: "default".to_owned(),
+        strong: false,
+    }];
+    spec
 }
 
 fn read_frame_payload(stream: &mut impl Read) -> Vec<u8> {

@@ -1,4 +1,8 @@
 //! Large data buffers registered with a host.
+//!
+//! ```
+//! use crisol_core::protocol::data_buffer;
+//! ```
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -8,6 +12,11 @@ use serde::{Deserialize, Serialize};
 
 /// A named dataset registered with a host.
 #[derive(Clone, Debug)]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::DataBuffer;
+/// ```
 pub struct DataBuffer {
     /// Dataset name used by spec widgets and plot series.
     pub name: String,
@@ -30,6 +39,11 @@ impl DataBuffer {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::BufferColumn;
+/// ```
 pub enum BufferColumn {
     /// Floats.
     Float {
@@ -89,9 +103,19 @@ fn with_validity(column: Column, validity: &Option<Vec<bool>>) -> Column {
 }
 
 /// Build a dataset from protocol columns.
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::dataset_from_columns;
+/// ```
 pub fn dataset_from_columns(columns: impl IntoIterator<Item = BufferColumn>) -> Dataset {
     Dataset::from_columns(columns.into_iter().map(|column| column.to_column()))
 }
 
 /// A map of named datasets, shared by the runtime.
+/// # Example
+///
+/// ```
+/// use crisol_core::protocol::data_buffer::Datasets;
+/// ```
 pub type Datasets = BTreeMap<String, Arc<Dataset>>;

@@ -3,8 +3,17 @@
 //! Applications implement [`Document`] for their own tab model and keep the actual
 //! content in `T`. [`Documents`] only manages order, the active index, and the dirty
 //! query used by the close guard. It performs no I/O and knows nothing about paths.
+//!
+//! ```
+//! use crisol_core::state::documents;
+//! ```
 
 /// One tab in a [`Documents`] list.
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Document;
+/// ```
 pub trait Document {
     /// The label shown on the tab, without the dirty marker.
     fn title(&self) -> &str;

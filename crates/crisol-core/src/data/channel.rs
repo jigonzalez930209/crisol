@@ -9,6 +9,11 @@ use super::source::{ColumnSchema, DataError, DataSource};
 ///
 /// The sender lives on a worker thread; [`ChannelSource::poll`] uses `try_recv`, so the
 /// UI never blocks waiting for the next snapshot.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ChannelSource;
+/// ```
 pub struct ChannelSource {
     schema: Vec<ColumnSchema>,
     data: Dataset,

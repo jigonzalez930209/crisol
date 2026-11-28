@@ -3,6 +3,10 @@
 //! [`Key`] mirrors every variant of `egui::Key` 0.37 and [`Modifiers`] mirrors the
 //! pressed set. The UI adapter is exhaustive: adding a key in egui without adding it
 //! here fails to compile (CORE-KEY-01).
+//!
+//! ```
+//! use crisol_core::commands::key;
+//! ```
 
 use std::fmt;
 use std::str::FromStr;
@@ -14,6 +18,11 @@ pub use modifiers::Modifiers;
 
 /// A logical key, independent of the physical keyboard layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::Key;
+/// ```
 pub enum Key {
     /// The `Down` key.
     ArrowDown,
@@ -340,4 +349,9 @@ impl FromStr for Key {
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("`{0}` is not a key name")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::ParseKeyError;
+/// ```
 pub struct ParseKeyError(pub String);

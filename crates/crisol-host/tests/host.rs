@@ -115,10 +115,8 @@ fn the_conformance_fixture_applies() {
 #[test]
 fn a_spec_file_loads_and_reloads() {
     let path = std::env::temp_dir().join(format!("crisol-host-{}.json", std::process::id()));
-    let spec = HostSpec {
-        version: SPEC_VERSION,
-        ..HostSpec::default()
-    };
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION;
     std::fs::write(&path, serde_json::to_string_pretty(&spec).expect("json")).expect("write");
     let mut host = Host::load(&path).expect("load");
     assert!(host.source().is_some());
@@ -130,27 +128,24 @@ fn a_spec_file_loads_and_reloads() {
 fn queued_actions_apply_on_the_next_frame() {
     use crisol_host::{HostAction, ToastSpec};
 
-    let spec = HostSpec {
-        version: SPEC_VERSION,
-        widgets: vec![WidgetSpec::Label {
-            text: "before".to_owned(),
-            size: 13.0,
-            tone: "default".to_owned(),
-            strong: false,
-        }],
-        ..HostSpec::default()
-    };
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION;
+    spec.widgets = vec![WidgetSpec::Label {
+        text: "before".to_owned(),
+        size: 13.0,
+        tone: "default".to_owned(),
+        strong: false,
+    }];
     let mut host = Host::new(spec).expect("host");
     let actions = host.actions();
     actions.push(HostAction::Patch(Patch::Set {
         path: "/widgets/0/text".to_owned(),
         value: json!("after"),
     }));
-    actions.push(HostAction::Toast(ToastSpec {
-        kind: "success".to_owned(),
-        title: "Saved".to_owned(),
-        description: None,
-    }));
+    let mut toast = ToastSpec::default();
+    toast.kind = "success".to_owned();
+    toast.title = "Saved".to_owned();
+    actions.push(HostAction::Toast(toast));
     assert!(!host.apply_actions());
     assert_eq!(host.json()["widgets"][0]["text"], "after");
     let _ = host.frame();
@@ -160,25 +155,20 @@ fn queued_actions_apply_on_the_next_frame() {
 fn initial_toasts_are_seeded_from_the_spec() {
     use crisol_host::ToastSpec;
 
-    let spec = HostSpec {
-        version: SPEC_VERSION,
-        toasts: vec![ToastSpec {
-            kind: "success".to_owned(),
-            title: "Ready".to_owned(),
-            description: None,
-        }],
-        ..HostSpec::default()
-    };
+    let mut toast = ToastSpec::default();
+    toast.kind = "success".to_owned();
+    toast.title = "Ready".to_owned();
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION;
+    spec.toasts = vec![toast];
     let host = Host::new(spec).expect("host");
     assert_eq!(host.toast_count(), 1);
 }
 
 #[test]
 fn a_newer_spec_version_is_rejected() {
-    let spec = HostSpec {
-        version: SPEC_VERSION + 1,
-        ..HostSpec::default()
-    };
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION + 1;
     assert!(matches!(
         Host::new(spec),
         Err(crisol_host::HostError::UnsupportedVersion(_))

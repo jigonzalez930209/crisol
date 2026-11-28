@@ -1,7 +1,10 @@
 //! Hot exit and crash recovery: dirty buffers stashed on a timer or on close, restored
 //! with the workspace and journal after a crash.
+//!
+//! ```
+//! use crisol_core::state::recovery;
+//! ```
 
-use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
@@ -12,6 +15,11 @@ use super::session::Workspace;
 /// One dirty buffer in the stash.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::StashDocument;
+/// ```
 pub struct StashDocument {
     /// Matches [`super::session::WorkspaceDocument::id`].
     pub id: String,
@@ -35,6 +43,12 @@ impl StashDocument {
 /// The versioned dirty-buffer stash.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Stash;
+/// ```
 pub struct Stash {
     /// File format version.
     pub version: u32,
@@ -123,6 +137,11 @@ impl Stash {
 /// What was found after a crash.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::Recovery;
+/// ```
 pub struct Recovery {
     /// The workspace, when the file exists and parses.
     pub workspace: Option<Workspace>,
@@ -159,6 +178,11 @@ impl Recovery {
 /// A missing file is not a warning; a present file that fails to parse is, so a single
 /// corrupt file does not block the rest of the recovery.
 #[cfg(feature = "threads")]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::recover;
+/// ```
 pub fn recover(directory: impl AsRef<Path>) -> Recovery {
     let directory = directory.as_ref();
     let mut recovery = Recovery::default();
@@ -196,6 +220,11 @@ pub fn recover(directory: impl AsRef<Path>) -> Recovery {
 /// buffers, and the journal with [`Self::save`]. The close path calls `save` once more
 /// regardless of the timer.
 #[derive(Clone, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::HotExit;
+/// ```
 pub struct HotExit {
     /// Seconds between automatic stashes.
     pub interval: f64,
@@ -259,28 +288,24 @@ impl Default for HotExit {
 pub use crate::storage::SessionPaths;
 
 /// Why recovery data could not be read or written.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::RecoveryError;
+/// ```
 pub enum RecoveryError {
     /// Malformed JSON.
+    #[error("invalid recovery JSON: {0}")]
     Json(String),
     /// A newer file version.
+    #[error("unsupported recovery version {0}")]
     UnsupportedVersion(u32),
     /// A read or write failure.
+    #[error("{0}")]
     Io(String),
 }
-
-impl fmt::Display for RecoveryError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Json(error) => write!(formatter, "invalid recovery JSON: {error}"),
-            Self::UnsupportedVersion(version) => write!(formatter, "unsupported recovery version {version}"),
-            Self::Io(error) => formatter.write_str(error),
-        }
-    }
-}
-
-impl std::error::Error for RecoveryError {}
 
 #[cfg(all(test, feature = "threads"))]
 mod tests {

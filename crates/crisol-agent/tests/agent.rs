@@ -5,45 +5,39 @@ use crisol_host::{CommandSpec, Host, HostSpec, Patch, SPEC_VERSION, WidgetSpec};
 use serde_json::{Value, json};
 
 fn spec() -> HostSpec {
-    HostSpec {
-        version: SPEC_VERSION,
-        commands: vec![
-            CommandSpec {
-                id: "save".to_owned(),
-                title: "Save".to_owned(),
-                category: "file".to_owned(),
-                shortcut: Some("Ctrl+S".to_owned()),
-                ..CommandSpec::default()
-            },
-            CommandSpec {
-                id: "delete".to_owned(),
-                title: "Delete".to_owned(),
-                category: "destructive".to_owned(),
-                ..CommandSpec::default()
-            },
-        ],
-        widgets: vec![
-            WidgetSpec::Label {
-                text: "before".to_owned(),
-                size: 13.0,
-                tone: "default".to_owned(),
-                strong: false,
-            },
-            WidgetSpec::Button {
-                id: "save".to_owned(),
-                label: "Save".to_owned(),
-                variant: "primary".to_owned(),
-                enabled: true,
-            },
-            WidgetSpec::TextField {
-                id: "name".to_owned(),
-                label: "Name".to_owned(),
-                value: String::new(),
-                hint: String::new(),
-            },
-        ],
-        ..HostSpec::default()
-    }
+    let mut save = CommandSpec::default();
+    save.id = "save".to_owned();
+    save.title = "Save".to_owned();
+    save.category = "file".to_owned();
+    save.shortcut = Some("Ctrl+S".to_owned());
+    let mut delete = CommandSpec::default();
+    delete.id = "delete".to_owned();
+    delete.title = "Delete".to_owned();
+    delete.category = "destructive".to_owned();
+    let mut spec = HostSpec::default();
+    spec.version = SPEC_VERSION;
+    spec.commands = vec![save, delete];
+    spec.widgets = vec![
+        WidgetSpec::Label {
+            text: "before".to_owned(),
+            size: 13.0,
+            tone: "default".to_owned(),
+            strong: false,
+        },
+        WidgetSpec::Button {
+            id: "save".to_owned(),
+            label: "Save".to_owned(),
+            variant: "primary".to_owned(),
+            enabled: true,
+        },
+        WidgetSpec::TextField {
+            id: "name".to_owned(),
+            label: "Name".to_owned(),
+            value: String::new(),
+            hint: String::new(),
+        },
+    ];
+    spec
 }
 
 fn call(server: &mut McpServer, id: u64, name: &str, arguments: Value) -> Value {

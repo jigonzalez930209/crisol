@@ -3,6 +3,11 @@
 /// An axis-aligned range in data space.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Clone, Copy, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::Bounds;
+/// ```
 pub struct Bounds {
     /// Smallest x.
     pub min_x: f64,

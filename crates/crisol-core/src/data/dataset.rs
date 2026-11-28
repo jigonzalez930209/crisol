@@ -8,6 +8,11 @@ use super::column::{CellValue, Column, ColumnType, ColumnValues};
 /// A typed table: columns of equal length with dataset metadata.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::Dataset;
+/// ```
 pub struct Dataset {
     columns: Vec<Column>,
     len: usize,
@@ -301,6 +306,11 @@ fn column_from_values(
 /// Summary statistics of one numeric column.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ColumnStats;
+/// ```
 pub struct ColumnStats {
     /// Non-null numeric values.
     pub count: usize,

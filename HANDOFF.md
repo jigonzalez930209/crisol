@@ -44,9 +44,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Phase 5 of [`ROADMAP_CORE.md`](ROADMAP_CORE.md): jobs, events, fuzzing, coverage, and
-the API freeze. Phases 1–4 are extracted: data/theme/storage, commands/keys,
-application state, and spec/protocol/extensions/agent.
+Phase 5 is extracted and API-linted; the remaining 1.0 work is `cargo-semver-checks`,
+branch coverage, `miri`, and the publication. Phases 1–4 are extracted:
+data/theme/storage, commands/keys, application state, and
+spec/protocol/extensions/agent.
 
 The phase 1 commands are already wired:
 

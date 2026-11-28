@@ -2,6 +2,10 @@
 //!
 //! The runtime and the UI stay in `crisol-extensions`; the manifest and its validation
 //! live here so remote hosts and the agent can read them without egui.
+//!
+//! ```
+//! use crisol_core::extensions;
+//! ```
 
 use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf};
@@ -9,10 +13,21 @@ use std::path::{Component, Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// The host API version this core implements.
+/// # Example
+///
+/// ```
+/// use crisol_core::extensions::HOST_API_VERSION;
+/// ```
 pub const HOST_API_VERSION: &str = "0.15";
 
 /// The API range this extension targets.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::extensions::ApiRange;
+/// ```
 pub struct ApiRange {
     /// Minimum host API version, such as `0.15`.
     pub min: String,
@@ -20,7 +35,21 @@ pub struct ApiRange {
     pub max: String,
 }
 
+impl Default for ApiRange {
+    fn default() -> Self {
+        Self::line(HOST_API_VERSION)
+    }
+}
+
 impl ApiRange {
+    /// A range from its lower and exclusive upper bound.
+    pub fn new(min: impl Into<String>, max: impl Into<String>) -> Self {
+        Self {
+            min: min.into(),
+            max: max.into(),
+        }
+    }
+
     /// A range for one minor line.
     pub fn line(version: &str) -> Self {
         let mut parts = version.split('.');
@@ -78,6 +107,11 @@ fn entry_is_safe(entry: &str) -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::extensions::Capability;
+/// ```
 pub enum Capability {
     /// Contribute commands.
     Commands,
@@ -140,7 +174,13 @@ impl Capability {
 }
 
 /// The manifest on disk.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::extensions::ExtensionManifest;
+/// ```
 pub struct ExtensionManifest {
     /// Stable, reverse-DNS id.
     pub id: String,
@@ -230,20 +270,31 @@ impl ExtensionManifest {
 }
 
 /// Why a manifest is invalid.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::extensions::ManifestError;
+/// ```
 pub enum ManifestError {
     /// I/O failed.
+    #[error("{0}")]
     Io(String),
     /// JSON failed.
+    #[error("{0}")]
     Json(String),
     /// The id is invalid.
+    #[error("invalid extension id `{0}`")]
     Id(String),
     /// The version is invalid.
+    #[error("invalid extension version `{0}`")]
     Version(String),
     /// The entry path escapes the directory.
+    #[error("invalid entry `{0}`")]
     Entry(String),
     /// The host API range does not include this host.
+    #[error("host API {host} is outside {min}..{max}", host = crate::extensions::HOST_API_VERSION)]
     Api {
         /// The minimum accepted host version.
         min: String,
@@ -251,25 +302,6 @@ pub enum ManifestError {
         max: String,
     },
     /// A capability spelling is unknown.
+    #[error("unknown capability `{0}`")]
     Capability(String),
 }
-
-impl std::fmt::Display for ManifestError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Io(error) => formatter.write_str(error),
-            Self::Json(error) => formatter.write_str(error),
-            Self::Id(id) => write!(formatter, "invalid extension id `{id}`"),
-            Self::Version(version) => write!(formatter, "invalid extension version `{version}`"),
-            Self::Entry(entry) => write!(formatter, "invalid entry `{entry}`"),
-            Self::Api { min, max } => write!(
-                formatter,
-                "host API {} is outside {min}..{max}",
-                crate::extensions::HOST_API_VERSION
-            ),
-            Self::Capability(capability) => write!(formatter, "unknown capability `{capability}`"),
-        }
-    }
-}
-
-impl std::error::Error for ManifestError {}

@@ -10,6 +10,11 @@ use super::dataset::Dataset;
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::ColumnSchema;
+/// ```
 pub struct ColumnSchema {
     /// Column name.
     pub name: String,
@@ -44,10 +49,16 @@ impl ColumnSchema {
 }
 
 /// Why a data source could not read.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::DataError;
+/// ```
 pub enum DataError {
     /// The requested range is outside the source.
+    #[error("rows {start}..{end} are outside {rows} available rows")]
     OutOfRange {
         /// Requested start.
         start: usize,
@@ -57,26 +68,20 @@ pub enum DataError {
         rows: usize,
     },
     /// The source cannot answer without more information.
+    #[error("{0}")]
     Unsupported(String),
     /// The connector failed.
+    #[error("{0}")]
     Connector(String),
 }
 
-impl std::fmt::Display for DataError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::OutOfRange { start, end, rows } => {
-                write!(formatter, "rows {start}..{end} are outside {rows} available rows")
-            }
-            Self::Unsupported(message) | Self::Connector(message) => formatter.write_str(message),
-        }
-    }
-}
-
-impl std::error::Error for DataError {}
-
 /// A lazy, paged table. A source can be backed by a file, a database, a channel, or a
 /// thread; the trait is synchronous and never pulls in an async runtime.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::DataSource;
+/// ```
 pub trait DataSource {
     /// The column schema.
     fn schema(&self) -> &[ColumnSchema];
@@ -101,6 +106,11 @@ pub trait DataSource {
 
 /// A source backed by an in-memory dataset.
 #[derive(Clone, Debug, PartialEq)]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::MemorySource;
+/// ```
 pub struct MemorySource {
     schema: Vec<ColumnSchema>,
     data: Dataset,
@@ -144,6 +154,11 @@ impl DataSource for MemorySource {
 }
 
 /// Largest file a connector or the viewer reads into memory.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::MAX_FILE_BYTES;
+/// ```
 pub const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
 
 #[cfg(feature = "threads")]
@@ -155,6 +170,11 @@ pub const MAX_FILE_BYTES: u64 = 512 * 1024 * 1024;
 /// # Errors
 /// When the file cannot be read or is too large.
 #[cfg(feature = "threads")]
+/// # Example
+///
+/// ```
+/// use crisol_core::data::read_limited;
+/// ```
 pub fn read_limited(path: impl AsRef<std::path::Path>) -> Result<Vec<u8>, DataError> {
     use std::io::Read;
     let file = std::fs::File::open(path).map_err(|error| DataError::Connector(error.to_string()))?;

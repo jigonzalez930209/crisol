@@ -1,17 +1,26 @@
 //! The core-wide error envelope for operations that cross module boundaries.
-
-use std::fmt;
+//!
+//! ```
+//! use crisol_core::error;
+//! ```
 
 /// A failure that does not belong to one specific subsystem.
 ///
 /// Subsystems return their own error types (`DataError`, `StorageError`, `ThemeImportError`,
 /// …); this envelope is for generic helpers and for callers that need one type.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::error::CoreError;
+/// ```
 pub enum CoreError {
     /// An input value was rejected.
+    #[error("{0}")]
     Invalid(&'static str),
     /// A versioned file is newer than the code understands.
+    #[error("version {found} is newer than {latest}")]
     UnsupportedVersion {
         /// The version found in the file.
         found: u32,
@@ -19,22 +28,9 @@ pub enum CoreError {
         latest: u32,
     },
     /// An I/O operation failed.
+    #[error("{0}")]
     Io(String),
 }
-
-impl fmt::Display for CoreError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Invalid(message) => formatter.write_str(message),
-            Self::UnsupportedVersion { found, latest } => {
-                write!(formatter, "version {found} is newer than {latest}")
-            }
-            Self::Io(error) => formatter.write_str(error),
-        }
-    }
-}
-
-impl std::error::Error for CoreError {}
 
 #[cfg(test)]
 mod tests {

@@ -2,6 +2,10 @@
 //!
 //! The core owns the state and the syntax; the UI adapts `egui::Key` and
 //! `egui::Modifiers` and feeds `(key, modifiers)` pairs here (CORE-KEY-02/03).
+//!
+//! ```
+//! use crisol_core::commands::chord;
+//! ```
 
 use std::fmt;
 use std::str::FromStr;
@@ -10,6 +14,11 @@ use super::key::{Key, Modifiers};
 
 /// One key press with its modifiers, such as `Ctrl+Shift+P`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::KeyChord;
+/// ```
 pub struct KeyChord {
     /// The modifiers held with the key.
     pub modifiers: Modifiers,
@@ -125,6 +134,11 @@ fn parse_key(text: &str) -> Option<Key> {
 
 /// A sequence of chords, such as `Ctrl+K Ctrl+S`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+/// # Example
+///
+/// ```
+/// use crisol_core::commands::KeySequence;
+/// ```
 pub struct KeySequence {
     chords: Vec<KeyChord>,
 }
