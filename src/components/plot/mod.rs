@@ -99,6 +99,7 @@ pub use measure::{
     PlotMeasurement, SeriesMeasurement, curve_area_summary, region_measurements,
 };
 pub use pipeline::Pipeline;
+use pipeline::PipelineSeries;
 use scene::Measure;
 pub use series::{LineStyle, Marker, Series, Smoothing, YAxis, points_in};
 pub use three::{

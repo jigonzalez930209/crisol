@@ -912,6 +912,8 @@ dependencies = [
  "bytes",
  "calamine",
  "crisol-core",
+ "crisol-plot-core",
+ "crisol-ui-kit",
  "criterion",
  "eframe",
  "egui",
@@ -924,7 +926,6 @@ dependencies = [
  "rayon",
  "resvg",
  "rusqlite",
- "rust-embed",
  "serde",
  "serde_json",
  "serde_norway",
@@ -1035,6 +1036,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "crisol-plot-core"
+version = "1.3.0"
+dependencies = [
+ "crisol-core",
+ "criterion",
+ "jiff",
+ "serde",
+]
+
+[[package]]
 name = "crisol-python"
 version = "1.2.0"
 dependencies = [
@@ -1053,6 +1064,19 @@ dependencies = [
  "crisol-host",
  "serde_json",
  "sha1",
+]
+
+[[package]]
+name = "crisol-ui-kit"
+version = "1.4.0"
+dependencies = [
+ "crisol-core",
+ "egui",
+ "resvg",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "usvg",
 ]
 
 [[package]]

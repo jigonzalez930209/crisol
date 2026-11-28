@@ -2,7 +2,7 @@
 
 use egui::{Color32, Rect, Visuals, pos2};
 
-use super::axis::{Bounds, SecondAxis, Tick, TickRules, ticks};
+use super::axis::{Bounds, SecondAxis, Tick, tick_rules, ticks};
 use super::config::{AxisConfig, PlotColors, PlotConfig};
 use super::scene::Measure;
 
@@ -116,7 +116,7 @@ pub(super) fn layout(
         view.max_y,
         frame_height,
         36.0,
-        TickRules::of(&config.y),
+        tick_rules(&config.y),
     );
     let left = vertical_margin(measure, config, &config.y, &y_ticks);
     let y2_margin = y2.map(|axis| {
@@ -126,7 +126,7 @@ pub(super) fn layout(
             axis.max,
             frame_height,
             36.0,
-            TickRules::of(&config.y2),
+            tick_rules(&config.y2),
         );
         vertical_margin(measure, config, &config.y2, &y2_ticks)
     });
@@ -141,7 +141,7 @@ pub(super) fn layout(
             view.max_x,
             frame_width,
             spacing,
-            TickRules::of(&config.x),
+            tick_rules(&config.x),
         );
         let majors: Vec<f64> = x_ticks
             .iter()

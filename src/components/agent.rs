@@ -7,10 +7,7 @@
 
 use egui::{RichText, Ui};
 
-use super::Component;
-use super::button::Button;
-use super::input::TextArea;
-use super::style::ButtonVariant;
+use crate::components::{Button, ButtonVariant, Component, TextArea};
 
 /// Who wrote a message.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

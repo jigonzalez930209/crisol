@@ -39,19 +39,7 @@ pub enum TitleAlign {
     Right,
 }
 
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-/// How many minor ticks sit between two major ticks.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum Minor {
-    /// Chosen from the space between majors (5, 2, or none); 2…9 per decade on log axes.
-    #[default]
-    Auto,
-    /// No minor ticks.
-    Off,
-    /// This many subdivisions per major interval (2 = one minor tick in the middle).
-    Divisions(u8),
-}
+pub use super::axis::Minor;
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 /// One axis: range, scale, ticks, grid, and labels.

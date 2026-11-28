@@ -3,7 +3,7 @@
 use egui::{Align2, Color32, Pos2, Rect, pos2};
 
 use super::animation::Effect;
-use super::axis::{TickRules, Transform, ticks};
+use super::axis::{Transform, tick_rules, ticks};
 use super::config::{AxisConfig, PlotConfig, TitleAlign};
 use super::direction;
 use super::math_text::to_unicode_math;
@@ -240,7 +240,7 @@ fn axis_prims(
         view.max_x,
         frame.width(),
         layout.x_spacing,
-        TickRules::of(&config.x),
+        tick_rules(&config.x),
     );
     let mark = config.x.tick_color.unwrap_or(colors.frame);
     let text = config.x.tick_color.unwrap_or(colors.tick_text);
@@ -339,7 +339,7 @@ fn vertical_axis(
         view.max_y,
         frame.height(),
         36.0,
-        TickRules::of(axis),
+        tick_rules(axis),
     );
     let mark = axis.tick_color.unwrap_or(colors.frame);
     let text = axis.tick_color.unwrap_or(colors.tick_text);

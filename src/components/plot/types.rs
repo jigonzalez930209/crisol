@@ -5,6 +5,8 @@ use egui::{Pos2, Rect, Response};
 use super::axis::{Bounds, Transform};
 use super::series::YAxis;
 
+pub use crisol_plot_core::state::PlotTool;
+
 /// A file format the toolbar's export menu asked for.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
@@ -21,23 +23,6 @@ pub enum ExportFormat {
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
-/// What a primary-button drag does.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum PlotTool {
-    /// Drag moves the view.
-    #[default]
-    Pan,
-    /// Drag draws a box and zooms to it.
-    Zoom,
-    /// Drag draws a box and reports it as the selection.
-    Select,
-    /// Drag measures the distance and slope between two points.
-    MeasureDistance,
-    /// Drag measures a rectangular region: area, extrema, slopes, and integrals.
-    MeasureArea,
-}
-
 /// The family of a plot, inferred from its series.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]

@@ -2,7 +2,7 @@
 
 use egui::{Align2, Color32, Pos2, pos2};
 
-use super::super::axis::{TickRules, ticks};
+use super::super::axis::{tick_rules, ticks};
 use super::super::layout::Colors;
 use super::super::scene::{Dash, Measure, Prim, Scene};
 use super::camera::{Projector, corners};
@@ -39,7 +39,7 @@ pub(super) fn build(
         bounds.max_x,
         frame.width(),
         52.0,
-        TickRules::of(&config.x),
+        tick_rules(&config.x),
     );
     let y_ticks = ticks(
         config.y.scale,
@@ -47,7 +47,7 @@ pub(super) fn build(
         bounds.max_y,
         frame.width() * 0.72,
         52.0,
-        TickRules::of(&config.y),
+        tick_rules(&config.y),
     );
     let z_ticks = ticks(
         config.z.scale,
@@ -55,7 +55,7 @@ pub(super) fn build(
         bounds.max_z,
         frame.height(),
         44.0,
-        TickRules::of(&config.z),
+        tick_rules(&config.z),
     );
 
     // Grid on the floor and on the two far walls, so it reads as a room.

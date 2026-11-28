@@ -32,38 +32,16 @@
 //! See `docs/COMPONENTS.md` for the full table and authoring rules, and run
 //! `cargo run --example catalog` for the live catalog.
 
-use egui::Ui;
-
-use crate::Icons;
-
 mod activity_bar;
 mod agent;
-mod badge;
 pub mod blocks;
-mod button;
-mod card;
-mod checkbox;
 mod data_grid;
-mod dialog;
-mod feedback;
 mod icon_grid;
 mod icon_preview;
-mod input;
-mod label;
-mod menu;
 mod nav;
 mod palette;
 #[cfg(feature = "plot")]
 pub mod plot;
-mod segmented;
-mod select;
-mod separator;
-mod status;
-mod stepper;
-mod style;
-mod switch;
-mod tabs;
-mod toast;
 mod tree;
 #[cfg(feature = "viewer")]
 pub mod viewer;
@@ -76,68 +54,33 @@ pub use viewer::{
 
 pub use activity_bar::{ActivityBar, ActivityBarItem};
 pub use agent::{AgentAction, AgentPanelState, AgentRole, ChatMessage, ToolCall, ToolCallState, show_agent_panel};
-pub use badge::Badge;
-pub use button::{Button, CloseButton, IconButton};
-pub use card::Card;
-pub use checkbox::Checkbox;
+pub use blocks::*;
+#[doc(inline)]
+pub use crisol_ui_kit::components::{
+    Badge, Banner, Button, ButtonVariant, Card, Checkbox, CloseButton, Component, ConfirmDialog, Dialog, IconButton,
+    IconButtonSize, IconComponent, Label, Menu, MenuButton, MenuIconButton, MenuItem, MenuToggle, NameDialog,
+    Orientation, Popover, ProgressDialog, PromptAction, SegmentedControl, Select, Separator, Size, StatusBar, Stepper,
+    Switch, TabEvent, TabIcon, TabItem, TabStrip, TextArea, TextField, Toast, ToastEvent, ToastId, ToastKind,
+    ToastPosition, Toasts, Tone,
+};
 pub use data_grid::{DataGrid, DataGridEvent, DataGridState, SortDirection};
-pub use dialog::{ConfirmDialog, Dialog, NameDialog, ProgressDialog, PromptAction};
-pub use feedback::{Banner, Popover};
 pub use icon_grid::{IconGrid, IconLayout, IconSize};
 pub use icon_preview::IconPreview;
-pub use input::{TextArea, TextField};
-pub use label::Label;
-pub use menu::{Menu, MenuButton, MenuIconButton, MenuItem, MenuToggle};
 pub use nav::NavTab;
 pub use palette::{CommandPalette, PaletteFeed, PaletteItem, PaletteLabels, PaletteMode, PaletteState};
-pub use segmented::SegmentedControl;
-pub use select::Select;
-pub use separator::{Orientation, Separator};
-pub use status::StatusBar;
-pub use stepper::Stepper;
-pub use style::{ButtonVariant, IconButtonSize, Size, Tone};
-pub use switch::Switch;
-pub use tabs::{TabEvent, TabIcon, TabItem, TabStrip};
-pub use toast::{Toast, ToastEvent, ToastId, ToastKind, ToastPosition, Toasts};
 pub use tree::{RowIcon, Tree, TreeEvent, TreeNode, TreeState};
-
-/// A component that takes only a [`Ui`] and returns a value.
-///
-/// Implement it for builders that can be rendered with `Component::show`. Components
-/// that need the icon cache implement [`IconComponent`] instead. Dialogs take a
-/// [`egui::Context`] and are called directly; they are composition, not a `Ui` child.
-pub trait Component {
-    /// What the component returns after painting.
-    type Output;
-
-    /// Paint the component.
-    fn show(self, ui: &mut Ui) -> Self::Output;
-}
-
-/// A component that paints glyphs from the shared [`Icons`] cache.
-pub trait IconComponent {
-    /// What the component returns after painting.
-    type Output;
-
-    /// Paint the component with the application's icon cache.
-    fn show(self, ui: &mut Ui, icons: &mut Icons) -> Self::Output;
-}
 
 /// The names most applications import.
 pub mod prelude {
     pub use super::{
-        ActivityBar, ActivityBarItem, AgentAction, AgentPanelState, AgentRole, Badge, Banner, Button, ButtonVariant,
-        Card, ChatMessage, Checkbox, CloseButton, CommandPalette, Component, ConfirmDialog, DataGrid, DataGridEvent,
-        DataGridState, Dialog, IconButton, IconButtonSize, IconComponent, IconGrid, IconLayout, IconPreview, IconSize,
-        Label, Menu, MenuButton, MenuIconButton, MenuItem, MenuToggle, NameDialog, NavTab, Orientation, PaletteItem,
-        PaletteLabels, PaletteState, Popover, ProgressDialog, PromptAction, RowIcon, SegmentedControl, Select,
-        Separator, Size, StatusBar, Stepper, Switch, TabEvent, TabIcon, TabItem, TabStrip, TextArea, TextField, Toast,
-        ToastEvent, ToastKind, ToastPosition, Toasts, Tone, ToolCall, ToolCallState, Tree, TreeEvent, TreeNode,
-        TreeState, show_agent_panel,
+        ActivityBar, ActivityBarItem, AgentAction, AgentPanelState, AgentRole, ChatMessage, CommandPalette, DataGrid,
+        DataGridEvent, DataGridState, IconGrid, IconLayout, IconPreview, IconSize, NavTab, PaletteItem, PaletteLabels,
+        PaletteState, RowIcon, ToolCall, ToolCallState, Tree, TreeEvent, TreeNode, TreeState, show_agent_panel,
     };
     #[cfg(feature = "viewer")]
     pub use super::{
         Cell, CellKind, Document, FileFormat, FileViewer, LogLevel, Sheet, Table, TextFile, ViewerError, ViewerEvent,
         ViewerFile, ViewerKind, ViewerRegistry, Workbook,
     };
+    pub use crisol_ui_kit::components::prelude::*;
 }

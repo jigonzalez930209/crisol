@@ -44,18 +44,7 @@ pub enum LineStyle {
     Dotted,
 }
 
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
-/// Which vertical axis a series is measured against.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum YAxis {
-    /// The primary axis on the left.
-    #[default]
-    Left,
-    /// The secondary axis on the right; it appears as soon as one series uses it.
-    Right,
-}
+pub use crisol_plot_core::transform::YAxis;
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]

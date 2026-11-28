@@ -1,8 +1,13 @@
 //! The data ↔ screen transform, with the right y axis.
+//!
+//! The arithmetic lives in `crisol-plot-core`; this adapter keeps egui's `Rect` and
+//! converts on demand.
 
 use egui::{Pos2, Rect, pos2};
 
 use super::axis::{Bounds, Scale};
+
+pub(super) use crisol_plot_core::transform::{SecondAxis, YAxis};
 
 /// Maps data to screen and back. Works in "scaled" space (log10 already applied), so
 /// zoom and pan are linear in what the user sees.
@@ -17,19 +22,11 @@ pub(super) struct Transform {
     pub y2: Option<SecondAxis>,
 }
 
-/// The visible range of the right y axis, in scaled units.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct SecondAxis {
-    pub min: f64,
-    pub max: f64,
-    pub scale: Scale,
-}
-
 impl Transform {
     /// The transform for series on `axis`: the right axis swaps in its range and scale.
-    pub fn for_axis(self, axis: super::series::YAxis) -> Self {
+    pub fn for_axis(self, axis: YAxis) -> Self {
         match (axis, self.y2) {
-            (super::series::YAxis::Right, Some(y2)) => Self {
+            (YAxis::Right, Some(y2)) => Self {
                 view: Bounds {
                     min_y: y2.min,
                     max_y: y2.max,
@@ -52,8 +49,8 @@ impl Transform {
         let tx = (x - self.view.min_x) / self.view.width();
         let ty = (y - self.view.min_y) / self.view.height();
         pos2(
-            self.frame.left() + (tx * self.frame.width() as f64) as f32,
-            self.frame.bottom() - (ty * self.frame.height() as f64) as f32,
+            self.frame.left() + (tx * f64::from(self.frame.width())) as f32,
+            self.frame.bottom() - (ty * f64::from(self.frame.height())) as f32,
         )
     }
 
