@@ -125,7 +125,22 @@ headless with `default-features = false`.
 | Published sidecar | PASS | `cargo install crisol-host@1.2.0`; `--schema` and `--version` headless |
 | crates.io / npm / PyPI / docs | PASS | `1.2.0` UI line, `1.0.0` core/chemistry, docs HTTP 200 |
 
-## 7. Sign-off
+## 7. `crisol 1.7.0`: the crate split
+
+Date: 2026-11-28. `crisol-plot-core 1.3.0`, `crisol-ui-kit 1.4.0`, `crisol-plot 1.5.0`,
+and `crisol-viewer 1.6.0` sit under the workbench. `crisol-agent` defaults to no features;
+`Automation::replay` moved behind `replay`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `cargo xtask check --allow-missing` | PASS | fmt, style-lint, module-tree, clippy, doc, tests, template, C ABI, deny, semver note, MSRV 1.95 |
+| `cargo test --workspace --all-features` | PASS | 97 test binaries, including the moved plot and viewer suites |
+| Plot snapshots | PASS | same PNG content in `crates/crisol-plot/tests/snapshots` |
+| `cargo xtask egui-check` | PASS | `crisol-plot-core` and every headless service crate |
+| Re-export compatibility | PASS | `tests/api_reexports.rs` imports 368 paths and exercises `PlotState` |
+| `cargo xtask golden --verify` | PASS | 4 fixtures from v0.1.3 |
+
+## 8. Sign-off
 
 | Role | Evidence |
 |---|---|
