@@ -1,6 +1,6 @@
 [package]
 name = "crisol"
-version = "1.8.1"
+version = "1.9.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -117,11 +117,11 @@ wgpu-renderer = ["eframe/wgpu"]
 # Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
 egui = "0.37"
 crisol-core = { path = "crates/crisol-core", version = "=1.2.0", default-features = false, features = ["data", "storage", "state", "threads"] }
-crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.8.1", default-features = false, optional = true }
-crisol-ui-kit = { path = "crates/crisol-ui-kit", version = "=1.8.1", default-features = false }
-crisol-plot = { path = "crates/crisol-plot", version = "=1.8.1", default-features = false, optional = true }
-crisol-geo = { path = "crates/crisol-geo", version = "=1.8.1", optional = true }
-crisol-viewer = { path = "crates/crisol-viewer", version = "=1.8.1", default-features = false, optional = true }
+crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.9.0", default-features = false, optional = true }
+crisol-ui-kit = { path = "crates/crisol-ui-kit", version = "=1.9.0", default-features = false }
+crisol-plot = { path = "crates/crisol-plot", version = "=1.9.0", default-features = false, optional = true }
+crisol-geo = { path = "crates/crisol-geo", version = "=1.9.0", optional = true }
+crisol-viewer = { path = "crates/crisol-viewer", version = "=1.9.0", default-features = false, optional = true }
 jiff = { version = "1", default-features = false, features = ["std"] }
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 serde = { version = "1", features = ["derive", "rc"], optional = true }

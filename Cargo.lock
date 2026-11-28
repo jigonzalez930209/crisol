@@ -980,7 +980,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "bytes",
@@ -1005,7 +1005,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-agent"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-core",
@@ -1016,7 +1016,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-c"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -1051,6 +1051,9 @@ dependencies = [
  "arrow",
  "bytes",
  "calamine",
+ "hdf5-pure",
+ "netcdf-reader",
+ "netcdf-writer",
  "parquet",
  "polars-core",
  "proptest",
@@ -1065,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-extensions"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1079,7 +1082,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1087,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -1117,7 +1120,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "bytemuck",
  "crisol-core",
@@ -1135,7 +1138,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "crisol-core",
  "criterion",
@@ -1146,7 +1149,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-render"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "ab_glyph",
  "crisol-core",
@@ -1158,7 +1161,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-python"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "arrow",
  "crisol",
@@ -1171,7 +1174,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-remote"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-host",
@@ -1181,7 +1184,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1194,7 +1197,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.8.1"
+version = "1.9.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -2123,6 +2126,81 @@ dependencies = [
 ]
 
 [[package]]
+name = "hdf5-core"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8677f7e6cdd34853d824de6d4394395aff5f4d00e388e75b7366e08fefe91236"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "hdf5-pure"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "70485cc6c7ae0829c1b702454c1159b887fa36324cc728b5a950cba4039ee2d6"
+dependencies = [
+ "hdf5-pure-core",
+ "hdf5-pure-filter",
+ "hdf5-pure-format",
+ "hdf5-pure-space",
+]
+
+[[package]]
+name = "hdf5-pure-core"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2be8b744ebcbbb06399f515fd545bfda0befdc84d7aa8191403868126b02156c"
+
+[[package]]
+name = "hdf5-pure-filter"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "356a1b586a0af9acbf57ddfde1907c83a16adb053a258d165d4632e6d4029ac5"
+dependencies = [
+ "flate2",
+ "hdf5-pure-core",
+]
+
+[[package]]
+name = "hdf5-pure-format"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92c76b7b4f591755c8b87911f48ba5fe32014739f309ea4d599857639f662083"
+dependencies = [
+ "byteorder",
+ "hdf5-pure-core",
+]
+
+[[package]]
+name = "hdf5-pure-space"
+version = "0.48.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72ecfd5315cd3f684fb3714353b8e4c0fa7ac0d97b098f00c8622733f5e5f643"
+dependencies = [
+ "hdf5-pure-core",
+]
+
+[[package]]
+name = "hdf5-reader"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a34ef20fa8f104da38fbc79438b31d18c790e5f65d7200021987f974d69e7462"
+dependencies = [
+ "flate2",
+ "hdf5-core",
+ "libc",
+ "lru",
+ "lz4_flex",
+ "memmap2",
+ "ndarray",
+ "parking_lot",
+ "rayon",
+ "smallvec",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2572,6 +2650,34 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "lru"
+version = "0.19.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4e2a1b977b42ee8b53a2a4adbd1183431c493f1d1960b7ccd893e2f0b9407ba"
+dependencies = [
+ "hashbrown 0.17.2",
+]
+
+[[package]]
+name = "lz4_flex"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+dependencies = [
+ "twox-hash",
+]
+
+[[package]]
+name = "matrixmultiply"
+version = "0.3.11"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7"
+dependencies = [
+ "autocfg",
+ "rawpointer",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2688,6 +2794,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ndarray"
+version = "0.17.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d"
+dependencies = [
+ "matrixmultiply",
+ "num-complex",
+ "num-integer",
+ "num-traits",
+ "portable-atomic",
+ "portable-atomic-util",
+ "rawpointer",
+]
+
+[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2715,6 +2836,38 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
+]
+
+[[package]]
+name = "netcdf-core"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e0c8352e5715be57c27c37152188eed61fd9402c869b71a23d981e8e19685638"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "netcdf-reader"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "511aa141b4ac02fc0c40ffe3282f296eaba60a73696f9b66abbe1f26bddc8e0d"
+dependencies = [
+ "hdf5-reader",
+ "memmap2",
+ "ndarray",
+ "netcdf-core",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "netcdf-writer"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5c31a66fc5423c82a6469752a14b3292ecac26362a31751d27557346b5785b62"
+dependencies = [
+ "netcdf-core",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3871,6 +4024,12 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
 ]
+
+[[package]]
+name = "rawpointer"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "60a357793950651c4ed0f3f52338f53b2f809f32d83a07f72909fa13e4c6c1e3"
 
 [[package]]
 name = "rayon"

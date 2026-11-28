@@ -39,8 +39,11 @@ mod parquet_file;
 mod pyramid;
 mod quality;
 mod query;
+mod query_v2;
 #[cfg(feature = "ring")]
 mod ring;
+#[cfg(any(feature = "hdf5", feature = "netcdf", feature = "zarr"))]
+pub mod scientific;
 mod source;
 #[cfg(feature = "sqlite")]
 mod sqlite;
@@ -72,8 +75,15 @@ pub use parquet_file::{ParquetSource, read_parquet_bytes};
 pub use pyramid::{LodTile, MinMaxPyramid};
 pub use quality::{DatasetDiff, ValidationIssue, ValidationRule, diff, validate};
 pub use query::{BoundQuery, Query, QueryError};
+pub use query_v2::{JoinKind, QueryPlan, WindowFunction, join, plan, window, window_column};
 #[cfg(feature = "ring")]
 pub use ring::RingBuffer;
+#[cfg(feature = "hdf5")]
+pub use scientific::read_hdf5;
+#[cfg(feature = "netcdf")]
+pub use scientific::read_netcdf;
+#[cfg(feature = "zarr")]
+pub use scientific::read_zarr;
 #[cfg(feature = "threads")]
 pub use source::read_limited;
 pub use source::{ColumnSchema, DataError, DataSource, MAX_FILE_BYTES, MemorySource};

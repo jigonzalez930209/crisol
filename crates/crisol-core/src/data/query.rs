@@ -47,6 +47,13 @@ impl Query {
         &self.source
     }
 
+    /// The distinct column names referenced by the expression.
+    pub fn columns(&self) -> Vec<String> {
+        let mut columns = Vec::new();
+        self.expression.columns(&mut columns);
+        columns
+    }
+
     /// Bind column names to indices once, for repeated evaluation.
     pub fn bind(&self, data: &Dataset) -> BoundQuery {
         BoundQuery {

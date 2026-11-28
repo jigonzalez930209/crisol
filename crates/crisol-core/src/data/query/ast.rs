@@ -82,6 +82,37 @@ impl Expr {
 }
 
 impl Expr {
+    pub(super) fn columns(&self, out: &mut Vec<String>) {
+        match self {
+            Self::Column(name) => {
+                if !out.contains(name) {
+                    out.push(name.clone());
+                }
+            }
+            Self::Not(inner) => inner.columns(out),
+            Self::And(left, right) | Self::Or(left, right) => {
+                left.columns(out);
+                right.columns(out);
+            }
+            Self::Compare { left, right, .. } => {
+                left.columns(out);
+                right.columns(out);
+            }
+            Self::InRange { value, start, end } => {
+                value.columns(out);
+                start.columns(out);
+                end.columns(out);
+            }
+            Self::InList { value, values } => {
+                value.columns(out);
+                for value in values {
+                    value.columns(out);
+                }
+            }
+            Self::Literal(_) => {}
+        }
+    }
+
     pub(super) fn bind(&self, data: &Dataset) -> BoundExpr {
         match self {
             Self::Literal(value) => BoundExpr::Literal(value.clone()),

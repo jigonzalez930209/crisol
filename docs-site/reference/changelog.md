@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-28
+
+Track B: Polars, Arrow zero-copy, HDF5/NetCDF/Zarr, query v2 joins and windows,
+lineage, validation, and units.
+
 ## [1.8.1] - 2026-11-28
 
 Patch release for the Track A publication chain: `crisol-core 1.1.0` provides the

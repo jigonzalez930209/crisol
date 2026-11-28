@@ -7,6 +7,19 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-11-28
+
+Track B — data fabric:
+
+- **Polars backend** (`polars` feature) validated by the conformance suite.
+- **Arrow zero-copy** across Python, C, and wasm, including the C Data Interface and
+  Arrow IPC export.
+- **Scientific containers**: HDF5, NetCDF, and Zarr v2 readers with `hdf5`, `netcdf`,
+  and `zarr` features.
+- **Query v2**: inner/left joins, window functions, and a column/row pushdown plan.
+- **Lineage**, **dataset diff/validation**, and **units of measure** with conversion.
+- `crisol-core` moves to `1.2.0`; the UI line and split crates publish at `1.9.0`.
+
 ## [1.8.1] - 2026-11-28
 
 Patch release for the Track A publication chain:
