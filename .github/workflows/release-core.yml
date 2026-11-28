@@ -1,0 +1,109 @@
+name: Release crisol-core
+
+# Core releases are independent from the UI: `crisol-core-vX.Y.Z` publishes only the
+# core crate. The UI keeps its own `v*` release and compatibility table.
+on:
+  push:
+    tags: ["crisol-core-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-core-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    name: versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the core manifest
+        run: |
+          expected="${GITHUB_REF_NAME#crisol-core-v}"
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "crisol-core") | .version')
+          [ "$version" = "$expected" ] || {
+            echo "::error::tag $GITHUB_REF_NAME != crisol-core $version"
+            exit 1
+          }
+          grep -q "^## $version" crates/crisol-core/CHANGELOG.md || {
+            echo "::error::missing core changelog entry for $version"
+            exit 1
+          }
+
+  publish:
+    name: publish crisol-core
+    if: startsWith(github.ref, 'refs/tags/crisol-core-v')
+    needs: versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-core
+          save-if: false
+      - name: Dry run
+        run: cargo publish --dry-run -p crisol-core --locked
+      - name: Publish (idempotent)
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#crisol-core-v}"
+          if curl -sf -A "crisol-release (github actions)" \
+            "https://crates.io/api/v1/crates/crisol-core/$version" > /dev/null; then
+            echo "crisol-core $version is already published"
+            exit 0
+          fi
+          for attempt in $(seq 1 30); do
+            cargo publish -p crisol-core --locked && exit 0
+            echo "waiting for crates.io (attempt $attempt)"
+            sleep 30
+          done
+          exit 1
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/crisol-core-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#crisol-core-v}"
+          gh release create "$GITHUB_REF_NAME" \
+            --title "crisol-core $version" \
+            --notes "Core 1.0.0: egui-free data model, themes, metrics, localization, state, commands, spec/protocol, extensions, agent policy, and jobs. See crates/crisol-core/CHANGELOG.md."
+
+  verify:
+    name: verify from crates.io
+    if: startsWith(github.ref, 'refs/tags/crisol-core-v')
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+      - name: Install the published crate in a fresh project
+        run: |
+          version="${GITHUB_REF_NAME#crisol-core-v}"
+          for attempt in $(seq 1 40); do
+            if cargo search crisol-core --limit 1 | grep -q "^crisol-core = \"$version\""; then
+              break
+            fi
+            echo "waiting for the crates.io index (attempt $attempt)"
+            sleep 30
+          done
+          cargo new --quiet /tmp/verify-core
+          cd /tmp/verify-core
+          cargo add --quiet "crisol-core@$version" --features data
+          cat > src/main.rs <<'RS'
+          fn main() {
+              let data = crisol_core::data::Dataset::new();
+              println!("crisol-core {} rows", data.row_count());
+          }
+          RS
+          cargo run --quiet
