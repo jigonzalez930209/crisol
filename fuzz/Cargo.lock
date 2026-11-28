@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "crisol",
  "crisol-core",

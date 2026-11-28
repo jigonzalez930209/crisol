@@ -47,7 +47,7 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 32 | Release workflow run 46099064585 (`v1.0.0`) | PASS | 8 crates, wheels, PyPI, npm, docs, GitHub Release |
 | 33 | `cargo add crisol@1.0.0` in `/tmp/crisol-ui-verify` | PASS | UI 1.0.0 resolves to core 1.0.0 |
 | 34 | `cargo test -p crisol-core --target wasm32-wasip2` with wasmtime | PASS | full wasip2 suite executed, not just compiled |
-| 35 | 1 h fuzz campaign (six targets, parallel) | running | ROB-01 pre-1.0 campaign; logs in `target/fuzz-1h-*.log` |
+| 35 | 1 h fuzz campaign (six targets, parallel) | PASS | csv 42.1M, workbook 6.5M, query 20.2M, persist 78.9M, keybindings 164.6M, spec 166.5M runs; no crashes (ROB-01) |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |

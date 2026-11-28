@@ -393,7 +393,8 @@ Tareas:
 **Salida:**
 
 - ✅ Jobs, cancelación, progreso y `EventQueue` en el core.
-- ✅ Fuzz de CSV, workbook, query, persistencia, keybindings y spec (60 s por target).
+- ✅ Fuzz de CSV, workbook, query, persistencia, keybindings y spec: 60 s por target y
+  campaña final de 1 h por target, sin fallos (ROB-01).
 - ✅ Suite `wasm32-wasip2` ejecutada con wasmtime, no solo compilada.
 - ✅ Ningún `unwrap`/`expect`/`panic!` en producción; documentación y presupuestos verdes.
 - ✅ Cobertura de líneas 85.06 % (`--fail-under-lines 85`); cobertura de ramas y `miri`
