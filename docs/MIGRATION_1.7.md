@@ -63,3 +63,4 @@ crisol-agent = { version = "1.7", features = ["replay"] }
   their signatures.
 - The plot snapshots changed location, not content; the reference PNGs are byte-identical.
 - The workspace still targets Rust 1.95 and egui/eframe 0.37.
+- `cargo semver-checks` runs in major mode; the changelog is the compatibility record.

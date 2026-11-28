@@ -30,6 +30,9 @@ release may change the API, and each entry says how to migrate.
   PNGs are byte-identical.
 - `cargo xtask check` now rejects any `.rs` file under `src/` that the module tree does
   not reach.
+- `cargo semver-checks` runs in `--release-type major`: it never blocks on published
+  history. Compatibility changes are recorded here, with `tests/api_reexports.rs` as the
+  compile-level path guard.
 
 ### Migration
 

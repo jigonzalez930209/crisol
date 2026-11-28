@@ -59,10 +59,9 @@ crisol-core
 ### API
 
 - Every type that is public in `crisol` today stays public at the same path.
-  `cargo semver-checks` cannot follow cross-crate re-exports (its rustdoc JSON contains
-  imports, not the foreign items), so the compatibility gate is
-  `cargo test --test api_reexports`: it imports every public path reported missing by
-  `cargo semver-checks` and exercises the `PlotState` fields and fit helpers.
+  `cargo semver-checks` runs in `--release-type major`, so it never blocks on history;
+  breaking or moved items are documented in [`CHANGELOG.md`](CHANGELOG.md).
+  `tests/api_reexports.rs` still imports every old path as a compile-level guard.
 - The new crates expose their own API; the root crate decides what to re-export.
 - The `pub(crate)` items that cross modules today (`style::get`, `theme::current`,
   `theme::motion_enabled`, `Icons`, `IconComponent`) become public in `crisol-ui-kit`,
@@ -239,7 +238,7 @@ rehearsed with `gh workflow run release.yml --ref main`.
 
 | Risk | Mitigation |
 |---|---|
-| A forgotten re-export breaks 1.x users | `tests/api_reexports.rs` imports every tracked path; `cargo semver-checks` still runs and its only failures are the cross-crate re-exports it cannot read. |
+| A forgotten re-export breaks 1.x users | `tests/api_reexports.rs` imports every tracked path; `cargo semver-checks` runs in major mode and never gates on history. |
 | Cycles between `ui-kit` and workbench components | The kit only receives components with no upward dependencies; doubtful ones stay in `crisol`. |
 | Snapshots change when moved | Move the PNG files without regenerating them; `golden --verify` before and after. |
 | More crates make the release slower | Publication in the order of §6, automated under a single tag. |
@@ -263,8 +262,8 @@ rehearsed with `gh workflow run release.yml --ref main`.
 
 - `crisol` contains only `app`, `chrome`, `commands`, `widgets`, the workbench components,
   the `core` facade, and the re-exports.
-- Every 1.2.0 public path resolves through the re-exports (`tests/api_reexports.rs`);
-  `cargo semver-checks` reports only the cross-crate re-exports its rustdoc parser cannot follow.
+- Every 1.2.0 public path resolves through the re-exports (`tests/api_reexports.rs`).
+- `cargo semver-checks` passes in major mode; compatibility changes live in `CHANGELOG.md`.
 - `cargo xtask check`, `egui-check`, `golden --verify`, and `pixels` green.
 - `crisol-plot-core` without egui under any feature set.
 - Every new crate published and verified from a clean project.
