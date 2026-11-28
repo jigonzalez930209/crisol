@@ -12,6 +12,38 @@ mod node;
 
 pub use node::{EditorGroup, EditorGroupId, LayoutNode, LayoutTab, SplitDirection};
 
+/// A free-floating panel (a tool window, not a split).
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[non_exhaustive]
+/// # Example
+///
+/// ```
+/// use crisol_core::state::FloatingPanel;
+///
+/// let panel = FloatingPanel::new("inspector", [20.0, 40.0, 320.0, 200.0]);
+/// assert!(panel.visible);
+/// ```
+pub struct FloatingPanel {
+    /// Stable application id.
+    pub id: String,
+    /// Screen rectangle: x, y, width, height.
+    pub rect: [f32; 4],
+    /// Whether it is visible.
+    pub visible: bool,
+}
+
+impl FloatingPanel {
+    /// A visible floating panel.
+    pub fn new(id: impl Into<String>, rect: [f32; 4]) -> Self {
+        Self {
+            id: id.into(),
+            rect,
+            visible: true,
+        }
+    }
+}
+
 use std::collections::VecDeque;
 
 /// The whole layout.
@@ -37,6 +69,9 @@ pub struct Layout {
     pub zen: bool,
     /// The last closed tabs, newest first.
     pub closed: VecDeque<LayoutTab>,
+    /// Free-floating panels, with their screen rectangles.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub floating: Vec<FloatingPanel>,
     next_id: u64,
 }
 
@@ -49,6 +84,7 @@ impl Default for Layout {
             maximized: None,
             zen: false,
             closed: VecDeque::new(),
+            floating: Vec::new(),
             next_id: 1,
         }
     }
@@ -120,6 +156,31 @@ impl Layout {
         );
         self.active = new_id;
         Some(new_id)
+    }
+
+    /// Open or raise a floating panel.
+    pub fn float(&mut self, panel: FloatingPanel) {
+        if let Some(existing) = self.floating.iter_mut().find(|candidate| candidate.id == panel.id) {
+            existing.rect = panel.rect;
+            existing.visible = true;
+        } else {
+            self.floating.push(panel);
+        }
+    }
+
+    /// Close a floating panel by id.
+    pub fn close_floating(&mut self, id: &str) -> bool {
+        if let Some(index) = self.floating.iter().position(|panel| panel.id == id) {
+            self.floating.remove(index);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// A floating panel by id.
+    pub fn floating_panel(&self, id: &str) -> Option<&FloatingPanel> {
+        self.floating.iter().find(|panel| panel.id == id)
     }
 
     /// Close a group, promoting its sibling. The last group cannot be closed.

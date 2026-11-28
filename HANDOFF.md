@@ -49,7 +49,7 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.9.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
+Crisol 1.10.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
 and `crisol-agent` are headless by default; `Automation::replay` is behind
 `crisol-agent/replay`; remote and fuzz are headless. Future work starts from
 `crisol-core 1.1.0` and `crisol 1.8.0`. The compatibility gate is

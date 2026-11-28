@@ -1,0 +1,17 @@
+app.title = Arbeitsbereich
+app.save = Speichern
+app.cancel = Abbrechen
+app.close = Schließen
+app.search = Suchen
+app.settings = Einstellungen
+app.help = Hilfe
+app.rename = Umbenennen
+app.delete = Löschen
+app.open = Öffnen
+app.new = Neu
+app.export = Exportieren
+app.import = Importieren
+app.loading = Wird geladen…
+app.empty = Noch nichts hier
+app.error = Etwas ist schiefgelaufen
+app.retry = Wiederholen

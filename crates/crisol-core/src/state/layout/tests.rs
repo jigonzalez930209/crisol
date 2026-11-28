@@ -82,3 +82,18 @@ fn a_newer_layout_version_is_rejected() {
         Err(LayoutError::UnsupportedVersion(9))
     ));
 }
+
+#[test]
+fn floating_panels_open_raise_and_close() {
+    let mut layout = Layout::single();
+    layout.float(super::FloatingPanel::new("inspector", [10.0, 20.0, 300.0, 200.0]));
+    assert!(layout.floating_panel("inspector").is_some());
+    layout.float(super::FloatingPanel::new("inspector", [30.0, 40.0, 320.0, 220.0]));
+    assert_eq!(layout.floating.len(), 1);
+    assert_eq!(
+        layout.floating_panel("inspector").map(|panel| panel.rect[0]),
+        Some(30.0)
+    );
+    assert!(layout.close_floating("inspector"));
+    assert!(!layout.close_floating("inspector"));
+}

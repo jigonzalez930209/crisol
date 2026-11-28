@@ -7,6 +7,17 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-28
+
+Track C — workbench and state:
+
+- Floating-panel and saved-layout model, project files, and notebook documents.
+- Command-journal export to Python and Rust replay scripts.
+- Settings forms generated from JSON Schema in `crisol-ui-kit`.
+- High-contrast theme tokens and expanded AccessKit coverage tests.
+- French, German, Portuguese, and Arabic dictionaries with an RTL test.
+- `crisol-core` moves to `1.3.0`; the UI line publishes at `1.10.0`.
+
 ## [1.9.0] - 2026-11-28
 
 Track B — data fabric:

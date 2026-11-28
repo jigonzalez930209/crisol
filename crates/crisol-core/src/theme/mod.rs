@@ -339,6 +339,14 @@ mod tests {
     }
 
     #[test]
+    fn the_high_contrast_theme_meets_aaa_text() {
+        let theme = Theme::dark().high_contrast();
+        assert!(contrast_ratio(theme.text, theme.background) >= 7.0);
+        assert!(contrast_ratio(theme.text_muted, theme.background) >= 7.0);
+        assert!(theme.is_dark());
+    }
+
+    #[test]
     fn built_in_themes_have_no_accessibility_issues() {
         for id in ThemeId::ALL {
             assert_eq!(Theme::for_id(id).accessibility_issues(), Vec::new(), "{id:?}");

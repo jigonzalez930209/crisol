@@ -1,0 +1,17 @@
+app.title = مساحة العمل
+app.save = حفظ
+app.cancel = إلغاء
+app.close = إغلاق
+app.search = بحث
+app.settings = الإعدادات
+app.help = مساعدة
+app.rename = إعادة تسمية
+app.delete = حذف
+app.open = فتح
+app.new = جديد
+app.export = تصدير
+app.import = استيراد
+app.loading = جارٍ التحميل…
+app.empty = لا شيء هنا بعد
+app.error = حدث خطأ
+app.retry = إعادة المحاولة

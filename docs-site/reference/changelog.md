@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-11-28
+
+Track C: projects, notebooks, journal export, schema-driven settings, accessibility,
+and new locales.
+
 ## [1.9.0] - 2026-11-28
 
 Track B: Polars, Arrow zero-copy, HDF5/NetCDF/Zarr, query v2 joins and windows,

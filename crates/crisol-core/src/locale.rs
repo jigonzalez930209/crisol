@@ -16,6 +16,10 @@ use std::path::Path;
 
 const ENGLISH: &str = include_str!("../locales/en.ftl");
 const SPANISH: &str = include_str!("../locales/es.ftl");
+const FRENCH: &str = include_str!("../locales/fr.ftl");
+const GERMAN: &str = include_str!("../locales/de.ftl");
+const PORTUGUESE: &str = include_str!("../locales/pt.ftl");
+const ARABIC: &str = include_str!("../locales/ar.ftl");
 
 /// A locale and its messages.
 #[derive(Clone, Debug)]
@@ -37,10 +41,15 @@ impl Default for Localizer {
 }
 
 impl Localizer {
-    /// The built-in dictionary for `en` or `es`; any other locale gets English.
+    /// The built-in dictionaries for `en`, `es`, `fr`, `de`, `pt`, and `ar`; any other
+    /// locale gets English.
     pub fn builtin(locale: &str) -> Self {
         let messages = match locale {
             "es" => parse(SPANISH),
+            "fr" => parse(FRENCH),
+            "de" => parse(GERMAN),
+            "pt" => parse(PORTUGUESE),
+            "ar" => parse(ARABIC),
             _ => parse(ENGLISH),
         };
         Self {
@@ -283,6 +292,21 @@ fn select_plural(raw: &str, category: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_built_in_locale_translates_and_arabic_is_rtl() {
+        for (locale, save) in [
+            ("fr", "Enregistrer"),
+            ("de", "Speichern"),
+            ("pt", "Salvar"),
+            ("ar", "حفظ"),
+        ] {
+            assert_eq!(Localizer::builtin(locale).text("app.save"), save, "{locale}");
+        }
+        assert!(Localizer::builtin("ar").is_rtl());
+        assert!(!Localizer::builtin("fr").is_rtl());
+        assert_eq!(Localizer::builtin("ar").text("tabs.close"), "Close tab");
+    }
 
     #[test]
     fn english_and_spanish_strings_switch_at_runtime() {
