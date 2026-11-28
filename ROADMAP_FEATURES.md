@@ -135,15 +135,15 @@ items make that path a first-class product.
 
 ## 10. Sprint order and versions
 
-Published baseline: **`crisol 1.7.0`** (2026-11-28). The next version is **`1.8.0`**; no
-release reaches a major version.
+Published baseline: **`crisol 1.7.0`** (2026-11-28). Track A publishes as **`1.8.1`**
+(the 1.8.0 split-crate tarballs predate the core 1.1.0 pin and are not selected).
 
 One track per release. A track is “complete” only when every in-scope item in it has
 tests and gates green; the tag for that track is pushed immediately afterwards.
 
 | Release | Track | In-scope items | New/changed crates | Status |
 |---|---|---|---|---|
-| `1.8.0` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | published |
+| `1.8.1` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | published |
 | `1.9.0` | B — Data fabric | B1, B2, B3, B6, B7, B8, B9 | `core/data`, `python`, `wasm`, `c`, `viewer`, `plot-core` | pending |
 | `1.10.0` | C — Workbench and state | C1, C2, C3, C4, C5, C6, C7 | `core/state`, `crisol`, `ui-kit`, `python`, `agent` | pending |
 | `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | pending |

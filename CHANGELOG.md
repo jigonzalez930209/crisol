@@ -7,6 +7,16 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-11-28
+
+Patch release for the Track A publication chain:
+
+- `crisol-core` moves to `1.1.0` (streaming tile API); every split crate now pins it
+  exactly.
+- `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot-render`, `crisol-geo`, `crisol-plot`,
+  and `crisol-viewer` publish at `1.8.1` so the first published 1.8.0 packages with the
+  old core pin are not selected.
+
 ## [1.8.0] - 2026-11-28
 
 ### Added

@@ -8,12 +8,12 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.8.0** keeps **`crisol-core 1.1.0`** (tag `crisol-core-v1.0.0`) and completes
+> **Crisol 1.8.1** keeps **`crisol-core 1.1.0`** (tag `crisol-core-v1.0.0`) and completes
 > the crate split on the 1.x line: `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`,
 > and `crisol-viewer` sit under the workbench, which still re-exports every old path.
 > `crisol-host`, `crisol-extensions`, and `crisol-agent` are headless by default; the
 > remote server and the fuzz targets do not link egui. The UI line and bindings are
-> published from the `v1.8.0` tag. See [`docs/CORE.md`](docs/CORE.md) and
+> published from the `v1.8.1` tag. See [`docs/CORE.md`](docs/CORE.md) and
 > [`docs/MIGRATION_1.7.md`](docs/MIGRATION_1.7.md).
 
 **[Documentation and live demos →](https://jigonzalez930209.github.io/crisol/)**
@@ -248,7 +248,7 @@ See the [host guide](https://jigonzalez930209.github.io/crisol/app/host.html).
 
 ```toml
 [dependencies]
-crisol = "1.8.0"
+crisol = "1.8.1"
 # or the latest main:
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```

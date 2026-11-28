@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-11-28
+
+Patch release for the Track A publication chain: `crisol-core 1.1.0` provides the
+streaming tile API, and every split crate republished at `1.8.1` pins it exactly.
+
 ## [1.8.0] - 2026-11-28
 
 Track A completes on the 1.x line: versioned `PlotSpec`, headless SVG/PNG/PDF rendering
