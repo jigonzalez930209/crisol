@@ -10,5 +10,7 @@
 
 pub mod plot;
 
+pub use crisol_plot_core::spec;
+
 pub use crisol_ui_kit::{FULL_UV, Icons, Theme, ThemeId, ThemeMode, egui as kit_egui, style, theme};
 pub use egui;

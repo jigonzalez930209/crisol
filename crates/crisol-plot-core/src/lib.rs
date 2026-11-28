@@ -15,6 +15,7 @@ pub mod history;
 pub mod math_text;
 pub mod pipeline;
 pub mod series_bounds;
+pub mod spec;
 pub mod state;
 pub mod transform;
 pub mod transforms;

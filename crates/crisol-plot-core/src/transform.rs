@@ -120,6 +120,11 @@ impl ScreenRect {
         self.max.y - self.min.y
     }
 
+    /// The center of the rectangle.
+    pub fn center(self) -> ScreenPoint {
+        ScreenPoint::new((self.min.x + self.max.x) * 0.5, (self.min.y + self.max.y) * 0.5)
+    }
+
     /// Whether the rectangle has a positive area.
     pub fn is_positive(self) -> bool {
         self.width() > 0.0 && self.height() > 0.0

@@ -143,7 +143,7 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 
 | Release | Track | In-scope items | New/changed crates | Status |
 |---|---|---|---|---|
-| `1.8.0` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | pending |
+| `1.8.0` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | in progress |
 | `1.9.0` | B — Data fabric | B1, B2, B3, B6, B7, B8, B9 | `core/data`, `python`, `wasm`, `c`, `viewer`, `plot-core` | pending |
 | `1.10.0` | C — Workbench and state | C1, C2, C3, C4, C5, C6, C7 | `core/state`, `crisol`, `ui-kit`, `python`, `agent` | pending |
 | `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | pending |
@@ -160,6 +160,18 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 | B4 — Instrument and time-series connectors | NO GO |
 | B5 — Remote datasets | NO GO |
 | C8 — Real-time collaboration | NO GO |
+
+### Track A progress
+
+- [x] A1 — `crisol-plot-render 1.8.0`: headless SVG/PNG renderer for `PlotSpec`.
+- [x] A2 — `PlotSpec` versioned serde model in `crisol-plot-core`, re-exported by `crisol-plot` and `crisol`.
+- [ ] A3 — Python headless plotting API.
+- [ ] A5 — Level-of-detail streaming.
+- [ ] A6 — GPU path for every series kind.
+- [ ] A7 — Publication PDF: embedded fonts and journal presets.
+- [ ] A8 — Shared plot theme data with Theme Studio.
+- [ ] A9 — Spectrogram and the issue #1 notch filter/parameter controls. Notch filter and inline UI parameters are done; spectrogram remains.
+- [ ] A10 — Geographic layer.
 
 ### Version rules
 

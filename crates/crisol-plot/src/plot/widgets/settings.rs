@@ -13,6 +13,9 @@ pub(super) fn analysis_menu(ui: &mut Ui, state: &mut PlotState) {
         if ui.checkbox(&mut enabled, filter.label()).changed() {
             state.pipeline_mut().set_filter(filter, enabled);
         }
+        if enabled {
+            ui.indent(("filter-params", filter), |ui| filter_parameters(ui, state, filter));
+        }
     }
     ui.separator();
     ui.label(RichText::new("Transforms").strong());
@@ -94,45 +97,73 @@ fn analysis_controls(ui: &mut Ui, state: &mut PlotState) {
         if ui.checkbox(&mut enabled, filter.label()).changed() {
             state.pipeline_mut().set_filter(filter, enabled);
         }
-    }
-    let mut settings = state.pipeline().filter_settings;
-    let mut changed = false;
-    changed |= ui
-        .add(
-            egui::Slider::new(&mut settings.savgol_window, 5..=31)
-                .step_by(2.0)
-                .text("Savitzky–Golay window"),
-        )
-        .changed();
-    changed |= ui
-        .add(egui::Slider::new(&mut settings.savgol_order, 1..=5).text("Savitzky–Golay order"))
-        .changed();
-    changed |= ui
-        .add(
-            egui::Slider::new(&mut settings.moving_window, 3..=31)
-                .step_by(2.0)
-                .text("Moving-average window"),
-        )
-        .changed();
-    changed |= ui
-        .add(egui::Slider::new(&mut settings.gaussian_sigma, 0.5..=10.0).text("Gaussian sigma"))
-        .changed();
-    changed |= ui
-        .add(
-            egui::Slider::new(&mut settings.median_window, 3..=31)
-                .step_by(2.0)
-                .text("Median window"),
-        )
-        .changed();
-    changed |= ui
-        .add(egui::Slider::new(&mut settings.lowpass_alpha, 0.01..=1.0).text("Low-pass alpha"))
-        .changed();
-    if changed {
-        state.pipeline_mut().filter_settings = settings;
+        if enabled {
+            ui.indent(("filter-params", filter), |ui| filter_parameters(ui, state, filter));
+        }
     }
     ui.separator();
     ui.label(RichText::new("Transforms").strong());
     transform_radios(ui, state);
+}
+
+/// The parameters of one enabled filter, shown inline where the filter is selected.
+fn filter_parameters(ui: &mut Ui, state: &mut PlotState, filter: FilterKind) {
+    let mut settings = state.pipeline().filter_settings;
+    let mut changed = false;
+    match filter {
+        FilterKind::SavitzkyGolay => {
+            changed |= ui
+                .add(
+                    egui::Slider::new(&mut settings.savgol_window, 5..=31)
+                        .step_by(2.0)
+                        .text("Window"),
+                )
+                .changed();
+            changed |= ui
+                .add(egui::Slider::new(&mut settings.savgol_order, 1..=5).text("Order"))
+                .changed();
+        }
+        FilterKind::MovingAverage => {
+            changed |= ui
+                .add(
+                    egui::Slider::new(&mut settings.moving_window, 3..=31)
+                        .step_by(2.0)
+                        .text("Window"),
+                )
+                .changed();
+        }
+        FilterKind::Gaussian => {
+            changed |= ui
+                .add(egui::Slider::new(&mut settings.gaussian_sigma, 0.5..=10.0).text("Sigma"))
+                .changed();
+        }
+        FilterKind::Median => {
+            changed |= ui
+                .add(
+                    egui::Slider::new(&mut settings.median_window, 3..=31)
+                        .step_by(2.0)
+                        .text("Window"),
+                )
+                .changed();
+        }
+        FilterKind::LowPass => {
+            changed |= ui
+                .add(egui::Slider::new(&mut settings.lowpass_alpha, 0.01..=1.0).text("Alpha"))
+                .changed();
+        }
+        FilterKind::Notch => {
+            changed |= ui
+                .add(egui::Slider::new(&mut settings.notch_frequency, 0.01..=0.45).text("Frequency (cycles/sample)"))
+                .changed();
+            changed |= ui
+                .add(egui::Slider::new(&mut settings.notch_q, 1.0..=50.0).text("Q (higher is narrower)"))
+                .changed();
+        }
+        _ => {}
+    }
+    if changed {
+        state.pipeline_mut().filter_settings = settings;
+    }
 }
 
 fn transform_radios(ui: &mut Ui, state: &mut PlotState) {

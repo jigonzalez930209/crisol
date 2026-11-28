@@ -21,16 +21,19 @@ pub enum FilterKind {
     Median,
     /// A first-order exponential low-pass filter.
     LowPass,
+    /// A second-order IIR notch at [`FilterSettings::notch_frequency`].
+    Notch,
 }
 
 impl FilterKind {
     /// Every filter, in menu order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::SavitzkyGolay,
         Self::MovingAverage,
         Self::Gaussian,
         Self::Median,
         Self::LowPass,
+        Self::Notch,
     ];
 
     /// The menu label.
@@ -41,6 +44,7 @@ impl FilterKind {
             Self::Gaussian => "Gaussian",
             Self::Median => "Median",
             Self::LowPass => "Low-pass (exponential)",
+            Self::Notch => "Notch (band-stop)",
         }
     }
 }
@@ -61,6 +65,10 @@ pub struct FilterSettings {
     pub median_window: usize,
     /// Exponential low-pass coefficient in `(0, 1]`.
     pub lowpass_alpha: f64,
+    /// Notch center frequency in cycles per sample, `(0, 0.5)`.
+    pub notch_frequency: f64,
+    /// Notch quality factor: higher is narrower.
+    pub notch_q: f64,
 }
 
 impl Default for FilterSettings {
@@ -72,6 +80,8 @@ impl Default for FilterSettings {
             gaussian_sigma: 2.0,
             median_window: 5,
             lowpass_alpha: 0.25,
+            notch_frequency: 0.1,
+            notch_q: 10.0,
         }
     }
 }
@@ -114,7 +124,36 @@ fn apply(filter: FilterKind, values: &[f64], settings: &FilterSettings) -> Vec<f
             }
             out
         }
+        FilterKind::Notch => notch(values, settings.notch_frequency, settings.notch_q),
     }
+}
+
+/// Second-order IIR notch (band-stop) at `frequency` cycles per sample.
+fn notch(values: &[f64], frequency: f64, q: f64) -> Vec<f64> {
+    let frequency = frequency.clamp(1.0e-4, 0.499);
+    let q = q.max(0.1);
+    let omega = std::f64::consts::TAU * frequency;
+    let alpha = omega.sin() / (2.0 * q);
+    let a0 = 1.0 + alpha;
+    let b0 = 1.0 / a0;
+    let b1 = -2.0 * omega.cos() / a0;
+    let a1 = -2.0 * omega.cos() / a0;
+    let a2 = (1.0 - alpha) / a0;
+    let mut x1 = values.first().copied().unwrap_or(0.0);
+    let mut x2 = x1;
+    let mut y1 = 0.0;
+    let mut y2 = 0.0;
+    values
+        .iter()
+        .map(|&x| {
+            let y = b0 * x + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+            x2 = x1;
+            x1 = x;
+            y2 = y1;
+            y1 = y;
+            y
+        })
+        .collect()
 }
 
 enum Window {
@@ -185,6 +224,36 @@ mod tests {
             assert_eq!(filtered.len(), data.len(), "{filter:?}");
             assert!(filtered.iter().zip(&data).all(|(a, b)| a[0] == b[0]));
         }
+    }
+
+    #[test]
+    fn the_notch_removes_its_center_frequency() {
+        let samples = 1024;
+        let tone = 0.125;
+        let data: Vec<[f64; 2]> = (0..samples)
+            .map(|index| {
+                let t = index as f64;
+                [t, (std::f64::consts::TAU * tone * t).sin() + 0.5]
+            })
+            .collect();
+        let settings = FilterSettings {
+            notch_frequency: tone,
+            notch_q: 20.0,
+            ..FilterSettings::default()
+        };
+        let filtered = apply_filters(&data, &[FilterKind::Notch], &settings);
+        let amplitude = |values: &[[f64; 2]]| {
+            values
+                .iter()
+                .skip(100)
+                .map(|point| point[1] * (std::f64::consts::TAU * tone * point[0]).sin())
+                .sum::<f64>()
+                / (values.len() - 100) as f64
+                * 2.0
+        };
+        assert!(amplitude(&filtered) < amplitude(&data) * 0.05);
+        let mean = filtered.iter().skip(100).map(|point| point[1]).sum::<f64>() / (samples - 100) as f64;
+        assert!((mean - 0.5).abs() < 0.01, "{mean}");
     }
 
     #[test]

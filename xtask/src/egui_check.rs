@@ -36,6 +36,10 @@ const TARGETS: &[Target] = &[
         features: Features::All,
     },
     Target {
+        package: "crisol-plot-render",
+        features: Features::All,
+    },
+    Target {
         package: "crisol-host",
         features: Features::Default,
     },
