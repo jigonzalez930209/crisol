@@ -1,7 +1,8 @@
 # Core quality report
 
-Date: 2026-11-27. Scope: `crisol-core 1.0.0` (phases 1–5: data/theme/storage, commands/keys,
-application state, spec/protocol/extensions/agent, and jobs/events) in the Crisol repository.
+Date: 2026-11-28. Scope: `crisol-core 1.0.0` (phases 1–5: data/theme/storage, commands/keys,
+application state, spec/protocol/extensions/agent, and jobs/events) and the `crisol 1.1.0`
+egui boundary in the Crisol repository.
 
 ## 1. Environment
 
@@ -89,7 +90,23 @@ adapter. `crisol-core 1.0.0` is published on crates.io from tag `crisol-core-v1.
 `crisol 1.0.0` plus the bindings from tag `v1.0.0`; both have a GitHub Release and were
 installed and run from the registries in fresh projects.
 
-## 5. Sign-off
+## 5. `crisol 1.1.0`: the egui boundary
+
+Date: 2026-11-28. The UI line moved to `1.1.0`; `crisol-core` and the chemistry plugins
+remain on `1.0.0`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| `cargo test --workspace` | PASS | 93 test binaries, including the host UI and headless suites |
+| `cargo clippy --workspace --all-targets -- -D warnings` | PASS | no warnings |
+| `cargo xtask check --allow-missing` | PASS | fmt, style, clippy, docs, tests, template, egui-check, C ABI, deny, semver, MSRV |
+| `cargo xtask egui-check` | PASS | headless host, extensions, agent, remote, core, and fuzz trees contain no egui |
+| Release workflow 46136141570 (`v1.1.0`) | PASS | 5 UI-line crates, wheels, PyPI, npm, docs, GitHub Release, verify-published |
+| Fresh headless project (`/tmp/crisol-110-verify`) | PASS | published host/extensions/agent/remote compile and run; `cargo tree` has no egui |
+| Fresh UI project (`/tmp/crisol-ui-110-verify`) | PASS | `crisol 1.1.0` resolves to `crisol-core 1.0.0` and runs |
+| npm / PyPI / docs | PASS | `crisol@1.1.0`, `crisol-workbench==1.1.0`, docs HTTP 200 |
+
+## 6. Sign-off
 
 | Role | Evidence |
 |---|---|

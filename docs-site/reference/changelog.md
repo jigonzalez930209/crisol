@@ -5,7 +5,7 @@ description: What exists and what changed in egui-workbench.
 
 # Changelog
 
-The repository's [`CHANGELOG.md`](https://github.com/jigonzalez930209/egui-workbench/blob/main/CHANGELOG.md)
+The repository's [`CHANGELOG.md`](https://github.com/jigonzalez930209/crisol/blob/main/CHANGELOG.md)
 is the source of truth; this page mirrors it.
 
 All notable changes to this project are documented here. The format follows
@@ -14,6 +14,21 @@ All notable changes to this project are documented here. The format follows
 release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
+
+## [1.1.0] - 2026-11-28
+
+### Changed
+
+- **egui is an opt-in UI feature.** `crisol-host` exposes `ui` (default) for the view,
+  the eframe runner, custom widgets, headless frames, and plot/data. Spec, patches,
+  protocol, events, datasets, and messages work with `default-features = false`.
+- `crisol-extensions` no longer depends on the host; its manager view is behind `ui`.
+- `crisol-agent` can run its MCP server without egui; `Automation::replay` stays behind
+  the default `ui` feature.
+- `crisol-remote` and the fuzz targets use the headless layers only.
+- `cargo xtask egui-check` guards the boundary and runs inside `cargo xtask check`.
+- `crisol 1.1.0` uses `crisol-core 1.0.0`; the core and chemistry plugins keep their
+  `1.0.0` line.
 
 ## [1.3.0] - 2026-11-26
 
