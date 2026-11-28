@@ -1,11 +1,14 @@
 # Roadmap: features after the split
 
-> **Status:** catalog of proposals (2026-11-28). Nothing here is scheduled yet.
-> **Prerequisite:** [`ROADMAP_SPLIT.md`](ROADMAP_SPLIT.md). Most items build on the crate
-> boundaries it creates; each item names the crates it touches.
-> **Goal:** list every feature that adds value to the work already done (the headless
-> core, the host protocol, the bindings, the plot engine, the agent, and the extensions),
-> whatever its complexity, and order it so each track starts with what unlocks the rest.
+> **Status:** active sprint plan (2026-11-28). `crisol 1.7.0` is the published baseline;
+> the next track release is `1.8.0`.
+> **Prerequisite:** [`ROADMAP_SPLIT.md`](ROADMAP_SPLIT.md) is complete.
+> **Goal:** complete the non-NO-GO features **one track at a time**, in track order, and
+> publish a consecutive `1.x` version when each track closes. No major release.
+>
+> **Sprint scope:** tracks **A → B → C → F → G → H**. Tracks **D** and **E** are NO GO
+> and are not part of this sprint. The NO GO items inside the other tracks are excluded:
+> **A4, B4, B5, C8**. Every other item in the six tracks is in scope.
 
 ## 1. How to read this document
 
@@ -16,9 +19,10 @@ Each item has:
 - **Value:** what it unlocks for users or for later items.
 - **Needs:** items or split phases that must land first.
 
-Items are grouped into tracks. Inside a track, the order is the suggested order. The
-tracks are independent unless an item says otherwise. §10 proposes how to interleave them
-into releases.
+Items are grouped into tracks. Inside a track, the order is the execution order. A track
+starts only when the previous one closes; §10 lists the release and version for each one.
+The NO GO items stay in the catalog as decisions, but they are not implemented and do not
+gate a track release.
 
 ## 2. Track A — Plot engine
 
@@ -30,12 +34,12 @@ The plot code is the biggest asset in the repository (16k lines). Once
 | A1 | Headless plot rendering: `crisol-plot-core` + a `tiny-skia` backend that renders a `PlotSpec` to SVG/PNG without a window | `plot-core`, new `plot-render` | M | Server-side charts, CI reports, thumbnails, Python without a GUI | Split phase 2 |
 | A2 | Declarative `PlotSpec` (serde) shared by Rust, the host spec, Python, and wasm | `plot-core`, `core/spec` | M | One chart description for every language; diffable charts | A1 |
 | A3 | Python plotting API without a window (`crisol.plot(...)` returning PNG/SVG, Jupyter `_repr_png_`) | `python`, `plot-render` | M | A real alternative to matplotlib for Crisol users | A1, A2 |
-| A4 | Interactive Jupyter widget (anywidget + the wasm build) | `wasm`, `python` | L | Live, zoomable plots in notebooks | A2 |
+| NO GO A4 | Interactive Jupyter widget (anywidget + the wasm build) | `wasm`, `python` | L | Live, zoomable plots in notebooks | A2 |
 | A5 | Level-of-detail streaming: `pyramid` + decimation for 10⁸–10⁹ points, tiles fetched on zoom | `core/data`, `plot-core`, `plot` | L | Instrument data and long recordings stay smooth | Split phase 2 |
 | A6 | GPU path for every series kind (not only lines and markers): filled areas, heatmaps, and 3D surfaces | `plot` | L | 60 fps with millions of points | Split phase 4 |
 | A7 | Publication export: vector PDF with embedded fonts, LaTeX labels, journal presets (column widths, DPI) | `plot-render` | M | Figures go straight into papers | A1 |
 | A8 | Plot themes as data: a chart style sheet shared with Theme Studio | `plot-core`, `ui-kit` | S | Consistent look across app and exports | Split phase 3 |
-| A9 | Advanced analysis: peak detection, FFT/spectrogram, baseline correction, nonlinear fitting with confidence bands | `plot-core` | L | Scientific workflows without leaving the app | Split phase 2 |
+| A9 | Advanced analysis: peak detection, FFT/spectrogram, baseline correction, nonlinear fitting with confidence bands Add new filter as describe "https://github.com/jigonzalez930209/crisol/issues/1" and close the issue wen will be ready | `plot-core` | L | Scientific workflows without leaving the app | Split phase 2 |
 | A10 | Geographic layer: tiles, projections, and GeoJSON overlays | new `crisol-geo`, `plot` | XL | Maps for field data | A1 |
 
 ## 3. Track B — Data fabric
@@ -48,8 +52,8 @@ conformance suite (SWAP-04). These items widen what it can read and how fast.
 | B1 | Polars/DataFusion backend validated by the conformance suite | `core/data` (feature) | M | Large tables and SQL over files | — |
 | B2 | Zero-copy Arrow everywhere: Python ↔ Rust ↔ wasm through the C Data Interface | `core`, `python`, `wasm`, `c` | M | No copies when data crosses languages | — |
 | B3 | Scientific formats: HDF5, NetCDF, Zarr | `core/data` (features), `viewer` | L | The formats scientific users actually have | Split phase 5 for previews |
-| B4 | Instrument and time-series connectors: MQTT, OPC UA, Modbus, serial protocols with framing | `core/data` (`channel`) | L | Live lab and industrial dashboards | — |
-| B5 | Remote datasets: HTTP range reads, S3/GCS, Parquet over the network with caching | `core/data` | M | Open cloud data without downloading it | — |
+| NO GO B4 | Instrument and time-series connectors: MQTT, OPC UA, Modbus, serial protocols with framing | `core/data` (`channel`) | L | Live lab and industrial dashboards | — |
+| NO GO B5| Remote datasets: HTTP range reads, S3/GCS, Parquet over the network with caching | `core/data` | M | Open cloud data without downloading it | — |
 | B6 | Query language v2: joins, window functions, and a pushdown planner to the backend | `core/data/query` | L | Fewer custom transforms in applications | B1 |
 | B7 | Data lineage: every derived dataset records its sources and transforms (serializable) | `core/data`, `core/state` | M | Reproducibility; feeds C4 and D3 | — |
 | B8 | Dataset diff and validation rules (schema, ranges, units) | `core/data`, `viewer` | M | Data quality checks inside the workbench | — |
@@ -69,9 +73,9 @@ layout, recovery) make Crisol a real application framework.
 | C5 | Settings UI generated from a schema (`schemars`) | `ui-kit`, `crisol` | M | Every application gets settings for free | — |
 | C6 | Accessibility pass: full AccessKit coverage, screen reader tests, high-contrast themes | `ui-kit`, `crisol` | M | Usable by everyone; required by institutions | Split phase 3 |
 | C7 | More locales and an RTL review, contributed as `.ftl` files | `core/locale` | S | Wider audience | — |
-| C8 | Real-time collaboration on a workspace (CRDT over `core/state`) | `core/state`, `remote` | XL | Shared sessions | C2 |
+| NO GO C8 | Real-time collaboration on a workspace (CRDT over `core/state`) | `core/state`, `remote` | XL | Shared sessions | C2 |
 
-## 5. Track D — Host, protocol, and bindings
+## 5. Track D — Host, protocol, and bindings NO GO 
 
 The host spec and the protocol already let any language drive a Crisol window. These
 items make that path a first-class product.
@@ -85,7 +89,7 @@ items make that path a first-class product.
 | D5 | C++ header-only wrapper over the C ABI | `c` | S | Integration into existing C++ tools | — |
 | D6 | Mobile targets (Android, iOS) through eframe | `crisol`, `host` | XL | Field use on tablets | C1 |
 
-## 6. Track E — Agents and automation
+## 6. Track E — Agents and automation NO GO 
 
 `crisol-agent` already has permissions, the accessibility tree, MCP, and replay.
 
@@ -129,21 +133,45 @@ items make that path a first-class product.
 | H5 | Interactive docs: every component and chart editable live in the browser | docs site, `wasm` | M | Learning by trying | A2 |
 | H6 | Unused-file guard and dependency-graph check in `xtask` (no upward edges between crates) | `xtask` | S | The split stays clean | Split phase 1 |
 
-## 10. Suggested order
+## 10. Sprint order and versions
 
-The order puts first what is cheap and unlocks the most:
+Published baseline: **`crisol 1.7.0`** (2026-11-28). The next version is **`1.8.0`**; no
+release reaches a major version.
 
-| Release | Content | Why now |
-|---|---|---|
-| `1.3` | Split phase 2, H1, H4, H6 | The plot math becomes headless and tested |
-| `1.4` | A1, A2, A8, split phase 3 | Headless charts; one chart description |
-| `1.5` | A3, B2, C3, split phase 4 | Python users get plots and reproducible scripts |
-| `1.6` | E1, E2, E4, split phase 5 | The agent works on real data |
-| `1.7` | B1, B5, B7, F1 | Bigger and remote data; the extension SDK |
-| `1.8` | A5, A7, A9, G1 | Scientific depth: huge series, papers, analysis |
-| `1.9` | D1, D2, F2, C5 | Non-Rust applications and third-party contributions |
-| `2.0` | Split phase 6, C1, D4, other breaking items | Headless agent; multi-window; web host |
-| later | A10, B3, B4, B6, B8, B9, C4, C6–C8, D3, D5, D6, E3, E5, F3–F5, G2–G4, H2, H3, H5 | Larger bets, picked by demand |
+One track per release. A track is “complete” only when every in-scope item in it has
+tests and gates green; the tag for that track is pushed immediately afterwards.
+
+| Release | Track | In-scope items | New/changed crates | Status |
+|---|---|---|---|---|
+| `1.8.0` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | pending |
+| `1.9.0` | B — Data fabric | B1, B2, B3, B6, B7, B8, B9 | `core/data`, `python`, `wasm`, `c`, `viewer`, `plot-core` | pending |
+| `1.10.0` | C — Workbench and state | C1, C2, C3, C4, C5, C6, C7 | `core/state`, `crisol`, `ui-kit`, `python`, `agent` | pending |
+| `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | pending |
+| `1.12.0` | G — Chemistry and domain plugins | G1, G2, G3, G4 | `chem-core`, `chem2d`, `mol3d`, `host`, `python`, `plot`, `templates` | pending |
+| `1.13.0` | H — Quality, performance, and tooling | H1, H2, H3, H4, H5, H6 | `.github`, `xtask`, `fuzz`, `plot-core`, docs site | pending |
+
+### Excluded from this sprint
+
+| Track / item | Reason |
+|---|---|
+| Track D — Host, protocol, and bindings | Marked NO GO in this roadmap |
+| Track E — Agents and automation | Marked NO GO in this roadmap |
+| A4 — Interactive Jupyter widget | NO GO |
+| B4 — Instrument and time-series connectors | NO GO |
+| B5 — Remote datasets | NO GO |
+| C8 — Real-time collaboration | NO GO |
+
+### Version rules
+
+- Each completed track publishes `crisol` and every service crate in the UI line at the
+  same `1.(n).0` version; the next track starts from that tag.
+- The split crates (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-viewer`)
+  and any new crate align with the same track version when they change.
+- `crisol-core` and the chemistry model stay on their own `1.0.0` line until a track
+  explicitly needs a core change.
+- Patches (`1.(n).1`, …) are reserved for fixes inside a track, never for a new track.
+- A track that cannot close leaves the previous version published; it never skips a
+  minor or opens a major.
 
 ## 11. Risks
 
