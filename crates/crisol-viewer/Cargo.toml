@@ -18,7 +18,7 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-default = []
+default = ["formats", "workbook"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG.
 formats = ["dep:serde_json", "dep:serde_norway", "dep:toml", "dep:pulldown-cmark", "dep:image"]
 # Spreadsheet files through `calamine`.

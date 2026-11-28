@@ -28,6 +28,8 @@ release may change the API, and each entry says how to migrate.
   host view.
 - The plot snapshots moved to `crisol-plot` without regenerating them; the reference
   PNGs are byte-identical.
+- `crisol-viewer` defaults to `formats` + `workbook`, so its published package builds
+  without extra features; `crisol` still opts in through its own features.
 - `cargo xtask check` now rejects any `.rs` file under `src/` that the module tree does
   not reach.
 - `cargo semver-checks` runs in `--release-type major`: it never blocks on published
