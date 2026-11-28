@@ -13,25 +13,54 @@ use crate::util;
 
 pub fn run() -> Result<(), Box<dyn Error>> {
     let root = util::root();
-    let source = root.join("src");
-    let library = source.join("lib.rs");
-    if !library.is_file() {
-        return Err(format!("{} is missing", library.display()).into());
+    let mut sources = vec![root.join("src")];
+    if let Ok(entries) = fs::read_dir(root.join("crates")) {
+        for entry in entries.flatten() {
+            let source = entry.path().join("src");
+            if source.join("lib.rs").is_file() {
+                sources.push(source);
+            }
+        }
     }
+    sources.sort();
+    sources.dedup();
 
-    let mut reached = BTreeSet::new();
-    walk(&library, &mut reached)?;
-
+    let mut total = 0;
     let mut unreachable = Vec::new();
-    for file in util::files_with_extension(&source, "rs")? {
-        let path = fs::canonicalize(&file)?;
-        if !reached.contains(&path) {
-            unreachable.push(util::relative(&root, &file));
+    for source in sources {
+        if !source.is_dir() {
+            continue;
+        }
+        let mut roots = Vec::new();
+        for root_file in ["lib.rs", "main.rs"] {
+            let candidate = source.join(root_file);
+            if candidate.is_file() {
+                roots.push(candidate);
+            }
+        }
+        roots.extend(util::files_with_extension(&source.join("bin"), "rs")?);
+        if roots.is_empty() {
+            unreachable.push(format!(
+                "{} has no lib.rs, main.rs, or bin target",
+                util::relative(&root, &source)
+            ));
+            continue;
+        }
+        let mut reached = BTreeSet::new();
+        for entry in roots {
+            walk(&entry, &mut reached)?;
+        }
+        total += reached.len();
+        for file in util::files_with_extension(&source, "rs")? {
+            let path = fs::canonicalize(&file)?;
+            if !reached.contains(&path) {
+                unreachable.push(util::relative(&root, &file));
+            }
         }
     }
 
     if unreachable.is_empty() {
-        println!("module-tree: PASS ({} files reached from src/lib.rs)", reached.len());
+        println!("module-tree: PASS ({total} files reached from each crate's lib.rs)");
         Ok(())
     } else {
         for file in &unreachable {

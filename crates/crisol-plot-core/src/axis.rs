@@ -104,8 +104,11 @@ pub fn ticks<'a>(scale: Scale, min: f64, max: f64, pixels: f32, spacing: f32, ru
 
 /// The nice step for a span split into about `target` intervals.
 pub fn nice_step(span: f64, target: f64) -> f64 {
-    let raw = span / target.max(1.0);
-    let magnitude = 10f64.powf(raw.log10().floor());
+    if !span.is_finite() || span <= 0.0 || !target.is_finite() {
+        return 1.0;
+    }
+    let raw = (span / target.max(1.0)).max(f64::MIN_POSITIVE);
+    let magnitude = 10f64.powf(raw.log10().floor()).max(f64::MIN_POSITIVE);
     let residual = raw / magnitude;
     let nice = if residual <= 1.0 {
         1.0
@@ -116,7 +119,8 @@ pub fn nice_step(span: f64, target: f64) -> f64 {
     } else {
         10.0
     };
-    nice * magnitude
+    let step = nice * magnitude;
+    if step.is_finite() && step > 0.0 { step } else { raw }
 }
 
 fn symmetric_log_ticks(min: f64, max: f64, target: f64, pixels: f32, rules: TickRules<'_>) -> Vec<Tick> {
@@ -229,9 +233,13 @@ fn linear_ticks(min: f64, max: f64, target: f64, pixels: f32, rules: TickRules<'
     let auto = nice_step(max - min, target);
     // A fixed step that would draw thousands of ticks falls back to the automatic one.
     let step = rules.step.filter(|step| (max - min) / step <= 500.0).unwrap_or(auto);
+    if !step.is_finite() || step <= 0.0 {
+        return Vec::new();
+    }
     let decimals = rules
         .decimals
-        .map_or_else(|| (-step.log10().floor()).max(0.0) as usize, usize::from);
+        .map_or_else(|| (-step.log10().floor()).max(0.0) as usize, usize::from)
+        .min(15);
     let first = (min / step).ceil() as i64;
     let last = (max / step).floor() as i64;
     if last - first > 1000 {
@@ -343,6 +351,7 @@ fn format_power(exponent: i64, plain: bool) -> String {
 /// A value at the precision of `step`, switching to scientific notation for very large
 /// or very small magnitudes. `-0` prints as `0`.
 pub fn format_value(value: f64, decimals: usize, step: f64) -> String {
+    let decimals = decimals.min(15);
     if value.abs() < step * 1e-9 {
         // Same precision as its neighbors: "0.0" next to "0.2", never "-0".
         return format!("{:.decimals$}", 0.0);

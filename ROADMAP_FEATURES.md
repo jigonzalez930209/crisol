@@ -148,7 +148,7 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 | `1.10.0` | C — Workbench and state | C1, C2, C3, C4, C5, C6, C7 | `core/state`, `crisol`, `ui-kit`, `python`, `agent` | published |
 | `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | published |
 | `1.12.0` | G — Chemistry and domain plugins | G1, G2, G3, G4 | `chem-core`, `chem-model`, `chem2d`, `mol3d`, `host`, `python`, `plot`, `templates` | published |
-| `1.13.0` | H — Quality, performance, and tooling | H1, H2, H3, H4, H5, H6 | `.github`, `xtask`, `fuzz`, `plot-core`, docs site | pending |
+| `1.13.0` | H — Quality, performance, and tooling | H1, H2, H3, H4, H5, H6 | `.github`, `xtask`, `fuzz`, `plot-core`, docs site | published |
 
 ### Excluded from this sprint
 
@@ -189,8 +189,9 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
   same `1.(n).0` version; the next track starts from that tag.
 - The split crates (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-viewer`)
   and any new crate align with the same track version when they change.
-- Track A needed a core API addition, so `crisol-core` moves to `1.1.0`; the chemistry
-  model stays on `1.0.0`. Future core changes follow the same rule.
+- Track A needed a core API addition, so `crisol-core` moved to `1.1.0`; tracks B and C
+  moved it to `1.2.0` and `1.3.0`. The chemistry plugins stay on `1.0.0`. Future core
+  changes follow the same rule.
 - Patches (`1.(n).1`, …) are reserved for fixes inside a track, never for a new track.
 - A track that cannot close leaves the previous version published; it never skips a
   minor or opens a major.

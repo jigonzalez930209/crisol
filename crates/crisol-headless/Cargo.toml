@@ -1,0 +1,31 @@
+[package]
+name = "crisol-headless"
+version = "1.13.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "A second, independent headless Crisol application: render the plots in a HostSpec without a window or GPU."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+publish = false
+
+[lib]
+name = "crisol_headless"
+
+[dependencies]
+crisol-core = { path = "../crisol-core", version = "=1.3.0", default-features = false, features = ["data", "spec"] }
+crisol-plot-core = { path = "../crisol-plot-core", version = "=1.13.0", default-features = false, features = ["serde"] }
+crisol-plot-render = { path = "../crisol-plot-render", version = "=1.13.0" }
+serde_json = "1"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"

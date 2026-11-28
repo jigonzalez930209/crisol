@@ -67,7 +67,7 @@ jobs:
           [ "v$version" = "$expected" ] || { echo "::error::tag $expected != Cargo.toml $version"; exit 1; }
           # The UI line versions together. The core and the frozen chemistry plugins
           # keep their own versions; `crisol` depends on core with an exact pin.
-          for name in crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c crisol-plot-core crisol-ui-kit crisol-plot crisol-plot-render crisol-viewer crisol-geo; do
+          for name in crisol-host crisol-python crisol-remote crisol-agent crisol-extensions crisol-c crisol-plot-core crisol-ui-kit crisol-plot crisol-plot-render crisol-viewer crisol-geo crisol-chem-model; do
             found=$(cargo metadata --no-deps --format-version 1 \
               | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')
             [ "v$found" = "$expected" ] || { echo "::error::$name $found != $expected"; exit 1; }
@@ -137,13 +137,19 @@ jobs:
       - name: Docs dependencies
         working-directory: docs-site
         run: npm ci
+      - name: Build the demo wasm
+        working-directory: docs-site
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/
+        run: npm run build:demo
+      - name: Performance dashboard
+        # Record the wasm size and a quick criterion run for this tag.
+        run: cargo xtask perf --record --quick
       - name: Build docs
         working-directory: docs-site
         env:
           DOCS_BASE: /${{ github.event.repository.name }}/
-        run: |
-          npm run build:demo
-          npm run build
+        run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs-site/.vitepress/dist

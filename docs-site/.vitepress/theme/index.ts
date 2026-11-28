@@ -3,6 +3,7 @@ import type { Theme } from 'vitepress'
 
 import ApiTable from './components/ApiTable.vue'
 import LiveDemo from './components/LiveDemo.vue'
+import Playground from './components/Playground.vue'
 import Preview from './components/Preview.vue'
 import TokenSwatch from './components/TokenSwatch.vue'
 import './custom.css'
@@ -12,6 +13,7 @@ export default {
   enhanceApp({ app }) {
     app.component('ApiTable', ApiTable)
     app.component('LiveDemo', LiveDemo)
+    app.component('Playground', Playground)
     app.component('Preview', Preview)
     app.component('TokenSwatch', TokenSwatch)
   },

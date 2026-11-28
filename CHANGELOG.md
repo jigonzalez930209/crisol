@@ -7,6 +7,22 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-28
+
+Track H — quality, performance, and tooling:
+
+- Two-lane CI: the headless crates run on every push without a GPU; snapshots run only
+  when a UI path changed.
+- `cargo xtask perf` records the wasm size and plot benchmark per release and regenerates
+  the docs performance dashboard.
+- The second independent headless application: `crisol-headless` renders the plots in a
+  `HostSpec` with no egui or GPU.
+- Property tests and a new fuzz target for plot scales, ticks, decimation, and fits.
+- The interactive docs playground edits every component and chart scene in the browser.
+- `cargo xtask module-tree` checks every crate and found an unused query test module;
+  `cargo xtask dependency-graph` rejects upward edges between crates.
+- `crisol-core` stays at `1.3.0`; the UI line publishes at `1.13.0`.
+
 ## [1.12.0] - 2026-11-28
 
 Track G — chemistry and domain plugins:

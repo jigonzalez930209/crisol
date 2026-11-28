@@ -105,18 +105,61 @@ cargo xtask fmt
 
 Runs `cargo fmt --all`. The repository uses `max_width = 120`.
 
-## CI
+## headless
 
-The GitHub workflow runs:
-
-```text
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-xvfb-run -a cargo test --workspace
-cargo xtask template-check
+```bash
+cargo xtask headless
 ```
 
-on Ubuntu with the X11/Wayland/GL/Vulkan development packages and Rust 1.97.1.
+Tests the crates whose default build has no window or paint stack (`crisol-core`,
+`crisol-plot-core`, `crisol-plot-render`, `crisol-host`, `crisol-agent`,
+`crisol-remote`, `crisol-extensions`, and `crisol-headless`). It rejects an egui, eframe,
+winit, wgpu, or glow edge and runs `crisol-headless` end to end on its `HostSpec` fixture.
+The CI headless lane calls it without installing any X, GL, or Vulkan packages.
+
+## module-tree and dependency-graph
+
+```bash
+cargo xtask module-tree
+cargo xtask dependency-graph
+```
+
+`module-tree` starts from every crate's `lib.rs`, `main.rs`, and `src/bin` target and
+fails when a `.rs` file under any `src/` directory is never named by a `mod` declaration.
+`dependency-graph` reads `cargo metadata` and rejects a non-optional edge that points from
+a lower layer to a higher one; optional edges such as `crisol-host/ui` are the seam an
+upper layer opts into.
+
+## perf
+
+```bash
+cargo xtask perf --record --quick
+cargo xtask perf
+```
+
+Records the wasm bundle size and a criterion `--quick` run in
+`docs/perf-history.json`, then regenerates
+[the performance dashboard](/reference/performance). The release workflow runs the first
+form after building the demo wasm and before building the docs site.
+
+## CI
+
+Two lanes run on every push and pull request, plus a snapshot lane that only starts when a
+UI path changed:
+
+```text
+headless matrix: cargo test -p <crate>       (no GPU or X packages)
+headless guard:  cargo xtask headless
+                 cargo xtask module-tree
+                 cargo xtask dependency-graph
+ui:              cargo fmt --all --check
+                 xvfb-run -a cargo test --workspace --lib
+snapshots:       xvfb-run -a cargo test --test snapshots --test snapshots_components --test doc_scenes
+security:        cargo audit && cargo deny check
+```
+
+The GitHub-hosted runners use Rust 1.97.1; the UI lane installs the X11/Wayland/GL/Vulkan
+development packages.
 
 ## Docs
 

@@ -583,6 +583,7 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/guide/first-app.md`](references/guide/first-app.md): Build a small workbench from scratch: window, title bar, tabs, content, status bar, palette, shortcuts, and close guard.
 - [`references/guide/installation.md`](references/guide/installation.md): Add crisol to a new or existing Rust application from crates.io or git, choose features, and keep one copy of egui.
 - [`references/guide/platforms.md`](references/guide/platforms.md): Where each check runs, the repeatable IME and HiDPI pass, and the egui upgrade policy.
+- [`references/guide/playground.md`](references/guide/playground.md): Edit every component and chart live in the browser.
 - [`references/guide/python.md`](references/guide/python.md): Install crisol from PyPI, build a native window from a Python script, and feed NumPy, pandas, Polars, and Arrow data into grids and plots.
 - [`references/guide/quick-start.md`](references/guide/quick-start.md): Generate a complete application from templates/app and learn what each generated file is for.
 - [`references/guide/theme-and-global.md`](references/guide/theme-and-global.md): Import VS Code themes, edit tokens with WCAG AA feedback, switch languages with Fluent plural rules, load fonts, and read the accessibility report.
@@ -665,6 +666,7 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/reference/faq.md`](references/reference/faq.md): Common errors and their fixes: egui versions, fonts, wrapping, repaint, snapshots, and docs.
 - [`references/reference/migration.md`](references/reference/migration.md): What changed between the 0.3 shell and 1.0, and how to move an application without surprises.
 - [`references/reference/migration-0.4.md`](references/reference/migration-0.4.md): The command registry, serde, non-exhaustive enums, and the Cargo features added in 0.4.
+- [`references/reference/performance.md`](references/reference/performance.md): Wasm size and benchmark results recorded for each Crisol release.
 - [`references/reference/platform-testing.md`](references/reference/platform-testing.md): The manual native matrix for Windows, macOS, Linux X11, Wayland compositors, hit testing, and the legacy support boundary.
 - [`references/reference/testing.md`](references/reference/testing.md): egui_kittest, AccessKit queries, snapshots, the harness clock, and end-to-end runs under Xvfb.
 - [`references/reference/versioning.md`](references/reference/versioning.md): SemVer for every crate and package, the egui and MSRV policies, and the independent protocol, spec, and extension versions.

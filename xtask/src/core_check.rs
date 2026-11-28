@@ -203,6 +203,7 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
     }
 
     package_contents(&root)?;
+    crate::headless::app()?;
 
     // The exhaustive color sweep is release-only; it is part of PIX-COL-01.
     util::run(

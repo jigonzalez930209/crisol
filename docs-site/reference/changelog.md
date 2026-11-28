@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-28
+
+Track H: two-lane CI, the performance dashboard, a second headless application, plot-core
+property tests and fuzzing, the interactive playground, and the module/dependency guards.
+
 ## [1.12.0] - 2026-11-28
 
 Track G: chemistry model, reactions, spectra, Python chemistry data, and the domain

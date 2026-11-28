@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "window": { "title": "Headless report" },
+  "widgets": [
+    { "kind": "label", "text": "Quarterly signal", "size": 13.0, "tone": "default", "strong": true },
+    { "kind": "plot", "id": "report.plot", "title": "Signal", "height": 360, "renderer": "cpu",
+      "series": [
+        { "name": "A", "style": "line", "points": [[0.0, 1.0], [1.0, 2.0], [2.0, 1.5], [3.0, 3.0]] },
+        { "name": "B", "style": "scatter", "points": [[0.0, 0.5], [1.0, 1.5], [2.0, 2.5], [3.0, 2.0]] }
+      ] }
+  ]
+}

@@ -417,9 +417,9 @@ Tasks:
 
 - ✅ Close the API and the schema: frozen snapshot, green `api-lint`, `#[non_exhaustive]`,
   and one doctest per public item.
-- 🟡 Two internal applications build against the core: the UI and the host do; a second,
-  independent headless application is missing.
-- 🟡 `crisol-core 1.0.0` has not been published; `0.2.0` passes the dry run.
+- ✅ Two internal applications build against the core: the UI and the host do, and
+  `crisol-headless` is the second, independent headless application.
+- ✅ `crisol-core 1.0.0` is published; the 1.3.0 line passes the dry run.
 - ✅ `MIGRATION_CORE.md` written.
 - ✅ Headless example in `crates/crisol-core/examples/headless.rs`.
 

@@ -1,18 +1,100 @@
 name: CI
 
-# Manual only: the strict suite runs locally before a tag. This is the inexpensive
-# one-OS smoke test for the rare case where a change needs a remote check.
+# Two lanes on every push and pull request. The headless crates have no window, GPU, or
+# paint stack through their default features, so they need no system packages. The UI
+# lane installs the X/GL headers; snapshots run only when a UI path changed.
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_BUILD_JOBS: 4
 
 jobs:
-  smoke:
+  changes:
+    name: paths
     runs-on: ubuntu-latest
-    env:
-      CARGO_BUILD_JOBS: 4
+    outputs:
+      ui: ${{ steps.filter.outputs.ui }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ui:
+              - 'src/**'
+              - 'crates/crisol-plot/**'
+              - 'crates/crisol-ui-kit/**'
+              - 'crates/crisol-viewer/**'
+              - 'crates/crisol-chem2d/**'
+              - 'crates/crisol-mol3d/**'
+              - 'crates/crisol-geo/**'
+              - 'tests/**'
+              - 'examples/**'
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+
+  headless:
+    name: headless (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - crisol-core
+          - crisol-plot-core
+          - crisol-plot-render
+          - crisol-host
+          - crisol-agent
+          - crisol-remote
+          - crisol-extensions
+          - crisol-headless
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: headless
+      - name: Test ${{ matrix.package }} without a GPU
+        run: cargo test -p ${{ matrix.package }}
+
+  headless-guard:
+    name: headless guard and crate graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: headless
+      - name: Format
+        run: cargo fmt --all --check
+      - name: No GPU in the headless graph
+        run: cargo xtask headless
+      - name: Unused files and no upward crate edges
+        run: |
+          cargo xtask module-tree
+          cargo xtask dependency-graph
+
+  ui:
+    name: ui library and 3D
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: System dependencies
@@ -27,7 +109,9 @@ jobs:
           toolchain: "1.97.1"
           components: rustfmt
       - uses: Swatinem/rust-cache@v2
-      - name: Format and library tests
+        with:
+          shared-key: ui
+      - name: Library tests
         run: |
           cargo fmt --all --check
           xvfb-run -a cargo test --workspace --lib
@@ -37,6 +121,39 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo check -p crisol-mol3d --target wasm32-unknown-unknown
           cargo check -p crisol-mol3d --all-features --target wasm32-unknown-unknown
+
+  snapshots:
+    name: UI snapshots
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
+            libxcursor-dev libxrandr-dev libgl1-mesa-dev \
+            mesa-vulkan-drivers libvulkan1 xvfb
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: snapshots
+      - name: Snapshot suites
+        run: |
+          xvfb-run -a cargo test --test snapshots --test snapshots_components --test doc_scenes
+
+  security:
+    name: audit, deny, and skill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit,cargo-deny

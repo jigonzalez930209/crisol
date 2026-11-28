@@ -1,7 +1,8 @@
 //! Query language tests.
 
+use super::ast::{compare, values_equal};
 use super::*;
-use crate::data::Column;
+use crate::data::{Column, DataValue};
 
 fn data() -> Dataset {
     Dataset::from_columns([

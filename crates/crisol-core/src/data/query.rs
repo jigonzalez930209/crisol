@@ -10,6 +10,8 @@ use super::Dataset;
 
 mod ast;
 mod parser;
+#[cfg(test)]
+mod tests;
 
 use ast::{BoundExpr, Expr};
 use parser::{Lexer, Parser};

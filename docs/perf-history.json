@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "version": "0.3.1",
+      "date": "2025-08-01",
+      "wasm_bytes": 0,
+      "benchmarks": {
+        "csv/first_frame_1m_rows_900x600": 13.0,
+        "csv/open_1m_rows_20_columns": 1520.0,
+        "large_tree/10k_rows_900x600": 38.0,
+        "palette_filter/empty": 0.000085,
+        "palette_filter/prefix": 0.388,
+        "palette_filter/shortcut": 0.393,
+        "plot_decimation/line_1m_900x600": 8.49
+      }
+    },
+    {
+      "version": "1.13.0",
+      "date": "2026-11-28",
+      "wasm_bytes": 12775537,
+      "benchmarks": {
+        "plot_decimation/simplify_1m_900x600": 101.4,
+        "plot_decimation/thin_1m_900x600": 5.3678
+      }
+    }
+  ]
+}

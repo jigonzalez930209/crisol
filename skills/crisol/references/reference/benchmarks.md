@@ -2,7 +2,8 @@
 
 > The criterion suites for plot decimation, a large tree, a one-million-row CSV, and palette filtering, with the recorded 0.3.1 baseline. Live page: <https://jigonzalez930209.github.io/crisol/reference/benchmarks.html>
 
-The 0.3.x baseline is recorded in
+The per-release wasm size and benchmark trend live on the
+[performance dashboard](../reference/performance.md). The 0.3.x baseline is recorded in
 [`docs/BENCHMARKS.md`](https://github.com/jigonzalez930209/crisol/blob/main/docs/BENCHMARKS.md).
 It is the number later releases compare against.
 

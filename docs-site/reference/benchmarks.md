@@ -5,7 +5,8 @@ description: The criterion suites for plot decimation, a large tree, a one-milli
 
 # Benchmarks
 
-The 0.3.x baseline is recorded in
+The per-release wasm size and benchmark trend live on the
+[performance dashboard](/reference/performance). The 0.3.x baseline is recorded in
 [`docs/BENCHMARKS.md`](https://github.com/jigonzalez930209/crisol/blob/main/docs/BENCHMARKS.md).
 It is the number later releases compare against.
 

@@ -25,6 +25,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/introduction' },
       { text: 'Live demo', link: '/guide/live-demo' },
+            { text: 'Playground', link: '/guide/playground' },
       { text: 'Components', link: '/components/' },
       { text: 'Charts', link: '/charts/overview' },
       { text: 'Theming', link: '/theming/themes' },
@@ -47,6 +48,7 @@ export default defineConfig({
             { text: 'Theme Studio and global', link: '/guide/theme-and-global' },
             { text: 'Build your first app', link: '/guide/first-app' },
             { text: 'Live demo', link: '/guide/live-demo' },
+            { text: 'Playground', link: '/guide/playground' },
             { text: 'Desktop platforms', link: '/guide/platforms' },
             { text: 'Use with AI agents', link: '/guide/ai-agents' },
           ],
@@ -156,6 +158,7 @@ export default defineConfig({
             { text: 'UI kit design system', link: '/reference/design-system' },
             { text: 'Testing', link: '/reference/testing' },
             { text: 'Benchmarks', link: '/reference/benchmarks' },
+            { text: 'Performance dashboard', link: '/reference/performance' },
             { text: 'xtask', link: '/reference/xtask' },
             { text: 'Changelog', link: '/reference/changelog' },
             { text: 'Migrating to 0.4', link: '/reference/migration-0.4' },

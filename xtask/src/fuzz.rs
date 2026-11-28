@@ -5,7 +5,7 @@ use std::error::Error;
 
 use crate::util;
 
-const TARGETS: [&str; 6] = ["csv", "workbook", "query", "persist", "keybindings", "spec"];
+const TARGETS: [&str; 7] = ["csv", "workbook", "query", "persist", "keybindings", "spec", "plot"];
 
 pub fn run(seconds: u64) -> Result<(), Box<dyn Error>> {
     if !util::have("cargo", &["fuzz", "--version"]) {

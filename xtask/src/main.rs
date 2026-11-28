@@ -21,11 +21,14 @@ use std::process::Command;
 mod api_lint;
 mod baseline;
 mod core_check;
+mod dependency_graph;
 mod doctor;
 mod egui_check;
 mod fuzz;
 mod golden;
+mod headless;
 mod module_tree;
+mod perf;
 mod pixels;
 mod scaffold;
 mod semver;
@@ -46,7 +49,16 @@ fn main() -> Result<(), Box<dyn Error>> {
         "check" => check(&arguments.collect::<Vec<_>>()),
         "api-lint" => api_lint::run(),
         "module-tree" => module_tree::run(),
+        "dependency-graph" => dependency_graph::run(),
+        "perf" => {
+            let options: Vec<String> = arguments.collect();
+            perf::run(
+                options.iter().any(|argument| argument == "--record"),
+                options.iter().any(|argument| argument == "--quick"),
+            )
+        }
         "egui-check" => egui_check::run(),
+        "headless" => headless::run(),
         "core-check" => {
             let options: Vec<String> = arguments.collect();
             core_check::run(options.iter().any(|argument| argument == "--allow-missing"))
@@ -117,6 +129,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     run(&["fmt", "--all", "--check"], &[])?;
     style_lint(false)?;
     module_tree::run()?;
+    dependency_graph::run()?;
     run(&["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"], &[])?;
     run(
         &[
@@ -278,9 +291,12 @@ fn usage() {
          new-extension <path> [--name <crate>] [--title <title>] [--id <id>]  create a typed wasm extension\n\
          check [--allow-missing]                        fmt, style-lint, module-tree, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
+         headless                                       test the GPU-free crates and run the second headless app\n\
          egui-check                                     headless crates must not pull egui, eframe, or the paint stack\n\
          api-lint                                       public API rules over rustdoc JSON\n\
          module-tree                                    every .rs file under src/ is reached by a mod declaration\n\
+         dependency-graph                               no upward edges between crisol crates\n\
+         perf [--record] [--quick]                      benchmark and wasm-size dashboard\n\
          baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
          golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\
          spec-check                                     every active CORE_SPEC requirement has a test\n\
@@ -346,7 +362,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
             ("{{project-name}}", &crate_name),
             ("{{app_title}}", &app_title),
             (
-                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.12.0\", {% endif %}",
+                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.13.0\", {% endif %}",
                 &dependency,
             ),
             ("{{workbench_path}}", &workbench_path),

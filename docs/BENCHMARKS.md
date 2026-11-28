@@ -41,6 +41,14 @@ That runs `cargo test --release --test data_budget --test stream_budget -- --ign
 Record the numbers in this file for the release; a result over the stated budget fails
 the release even though the test is ignored by default.
 
+## 2026-11-28 (1.13.0)
+
+`cargo xtask perf --record --quick` (headless plot core, release profile) recorded
+**5.37 ms** for thinning a 1,000,000-point line in a 900×600 frame and **101.4 ms** for
+RDP simplification of the same line. The browser wasm bundle for the docs demo is
+**12,775,537 bytes** (12,476 KB). The full row is on the
+[performance dashboard](https://jigonzalez930209.github.io/crisol/reference/performance).
+
 ## 2026-11-25 (1.0.4)
 
 `cargo xtask budgets` passed on the reference machine: the 1M-row CSV open, filter, and

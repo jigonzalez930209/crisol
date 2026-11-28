@@ -228,7 +228,7 @@ impl DataValue {
     }
 }
 
-fn values_equal(left: &DataValue, right: &DataValue) -> bool {
+pub(super) fn values_equal(left: &DataValue, right: &DataValue) -> bool {
     match (left, right) {
         (DataValue::Null, DataValue::Null) => true,
         (DataValue::Null, _) | (_, DataValue::Null) => false,
@@ -241,7 +241,7 @@ fn values_equal(left: &DataValue, right: &DataValue) -> bool {
     }
 }
 
-fn compare(left: &DataValue, right: &DataValue) -> Option<std::cmp::Ordering> {
+pub(super) fn compare(left: &DataValue, right: &DataValue) -> Option<std::cmp::Ordering> {
     match (left, right) {
         (DataValue::Text(left), DataValue::Text(right)) => Some(left.cmp(right)),
         (DataValue::Bool(left), DataValue::Bool(right)) => Some(left.cmp(right)),

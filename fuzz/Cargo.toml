@@ -10,6 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+crisol-plot-core = { path = "../crates/crisol-plot-core", features = ["serde"] }
 crisol-core = { path = "../crates/crisol-core", features = ["serde", "data", "state", "storage", "spec", "csv", "workbook"] }
 
 [[bin]]
@@ -50,6 +51,13 @@ bench = false
 [[bin]]
 name = "spec"
 path = "fuzz_targets/spec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plot"
+path = "fuzz_targets/plot.rs"
 test = false
 doc = false
 bench = false

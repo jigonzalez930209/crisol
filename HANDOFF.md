@@ -15,13 +15,13 @@ cd crisol
   `crisol-agent` are headless by default.
 - The previous publication, `1.2.0`, is on crates.io from tag `v1.2.0`; `crisol-core
   1.0.0` and the chemistry plugins remain on `1.0.0` and their own tags.
-- `crisol-core 1.1.0` and the chemistry plugins remain on `1.0.0` and are published from
+- `crisol-core 1.3.0` and the chemistry plugins remain on `1.0.0` and are published from
   their own tags. The UI depends on the core with an exact pin.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
   `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
-- `crisol-core 1.1.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is
+- `crisol-core 1.3.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is
   [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the requirements and tests are
   [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md), and the boundary rules are in
   [`docs/CORE.md`](docs/CORE.md). Run `cargo xtask core-check`, `cargo xtask egui-check`,
@@ -49,10 +49,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.12.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
+Crisol 1.13.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
 and `crisol-agent` are headless by default; `Automation::replay` is behind
 `crisol-agent/replay`; remote and fuzz are headless. Future work starts from
-`crisol-core 1.1.0` and `crisol 1.8.0`. The compatibility gate is
+`crisol-core 1.3.0` and `crisol 1.13.0`. The compatibility gate is
 `cargo test --test api_reexports`, because `cargo-semver-checks` cannot follow cross-crate
 re-exports.
 
