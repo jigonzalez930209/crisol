@@ -37,7 +37,7 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 16 | `cargo test -p crisol-core --test history_properties` | PASS | 1–200 random commands keep undo/redo exact and failed jumps atomic (CORE-DET-05) |
 | 17 | `cargo test -p crisol-core --target wasm32-wasip2 --no-run` | PASS | the core and its tests compile for WASI 0.2 |
 | 20 | `cargo xtask fuzz --time 5` | PASS | six parser targets, no panics (ROB-01; 60 s per phase is the full run) |
-| 21 | `cargo llvm-cov -p crisol-core --summary-only` | 80.4 % lines | below the 85 % target (ROB-05) |
+| 21 | `cargo llvm-cov -p crisol-core --summary-only` | PASS 85.06 % lines | line coverage gate (ROB-05); branch instrumentation needs nightly |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 
@@ -66,9 +66,10 @@ Each command was run from the repository root; the log is kept under `target/`.
 
 ## 4. Known gaps
 
-Phase 5 is partially done: jobs/events and the fuzz targets are implemented and green;
-line coverage is 80.4 % (target 85 %), `miri` was not installed, and the Go conformance
-client could not run because `go` is not installed. The 1.0 freeze remains. `ThemeState` still lives in
+Phase 5 is partially done: jobs/events, the fuzz targets, and the 85 % line-coverage
+gate are green; branch coverage needs a nightly instrumented run, `miri` was not
+installed, and the Go conformance client could not run because `go` is not installed.
+The 1.0 freeze remains. `ThemeState` still lives in
 the UI as an adapter on top of the core tokens. The phase 1–3 IDs are green; phase 4+
 IDs are not activated in `xtask spec-check` yet.
 

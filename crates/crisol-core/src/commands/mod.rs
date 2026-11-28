@@ -33,7 +33,7 @@ pub use chord::{KeyChord, KeySequence};
 pub use command::{ArgKind, ArgSchema, BindingError, Command, CommandId, CommandState};
 pub use key::{Key, Modifiers, ParseKeyError};
 pub use keybindings::{KeybindingEntry, Keybindings, KeybindingsError};
-pub use registry::{BindingConflict, CommandRegistry, KeyOutcome};
+pub use registry::{BindingConflict, CommandRegistry, KeyOutcome, PaletteEntry};
 pub use when::{
     DIALOG_OPEN, DIRTY, EDITOR_FOCUS, HAS_SELECTION, PALETTE_OPEN, READ_ONLY, When, WhenContext, WhenError,
 };

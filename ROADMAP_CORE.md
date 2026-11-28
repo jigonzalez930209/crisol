@@ -394,7 +394,8 @@ Tareas:
 - ✅ Jobs, cancelación, progreso y `EventQueue` en el core.
 - ✅ Fuzz de CSV, workbook, query, persistencia, keybindings y spec.
 - ✅ Ningún `unwrap`/`expect`/`panic!` en producción; documentación y presupuestos verdes.
-- 🟡 Cobertura 80.4 % (objetivo 85 %); `miri` no instalado.
+- ✅ Cobertura de líneas 85.06 % (`--fail-under-lines 85`); cobertura de ramas y `miri`
+  quedan pendientes.
 - ✅ `cargo publish --dry-run -p crisol-core` pasa.
 
 **Aceptación:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` sin diferencias de píxeles.

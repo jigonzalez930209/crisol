@@ -185,6 +185,17 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
         &[],
     )?;
 
+    if util::have("cargo", &["llvm-cov", "--version"]) {
+        // spec: ROB-05
+        util::run(
+            "cargo",
+            &["llvm-cov", "-p", "crisol-core", "--fail-under-lines", "85"],
+            &[],
+        )?;
+    } else {
+        missing("coverage", "cargo install cargo-llvm-cov", allow_missing, &mut skipped)?;
+    }
+
     // spec: CORE-API-06
     util::run(
         "cargo",

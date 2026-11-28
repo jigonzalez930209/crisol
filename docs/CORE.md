@@ -70,6 +70,7 @@ extensions = ["serde"]
 agent      = ["serde", "spec"]
 storage    = ["serde"]
 state      = ["serde", "storage"]
+jobs       = []
 threads    = []
 ```
 

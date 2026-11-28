@@ -501,9 +501,10 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "0.1.3"
+version = "0.2.0"
 dependencies = [
  "calamine",
+ "schemars",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -514,6 +515,7 @@ name = "crisol-host"
 version = "0.1.3"
 dependencies = [
  "crisol",
+ "crisol-core",
  "eframe",
  "egui",
  "schemars",
