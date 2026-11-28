@@ -278,6 +278,74 @@ pub fn spectrum(values: &[f64], sample_rate: f64) -> Vec<[f64; 2]> {
         .collect()
 }
 
+/// A short-time Fourier transform: one magnitude spectrum per window.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Spectrogram {
+    /// Frequency of each column, in hertz.
+    pub frequencies: Vec<f64>,
+    /// Center time of each row, in seconds.
+    pub times: Vec<f64>,
+    /// Row-major magnitudes: `times.len() * frequencies.len()` values.
+    pub magnitudes: Vec<f64>,
+}
+
+impl Spectrogram {
+    /// The magnitude at `time` row and `frequency` column.
+    pub fn magnitude(&self, time: usize, frequency: usize) -> Option<f64> {
+        if frequency >= self.frequencies.len() {
+            return None;
+        }
+        self.magnitudes.get(time * self.frequencies.len() + frequency).copied()
+    }
+}
+
+/// Short-time Fourier transform with a Hann window.
+///
+/// `window` is rounded up to a power of two, `hop` defaults to half the window, and
+/// `sample_rate` is in hertz. Frames start at every `hop` samples and stop at the last
+/// complete window.
+pub fn spectrogram(values: &[f64], window: usize, hop: usize, sample_rate: f64) -> Spectrogram {
+    let window = window.max(2).next_power_of_two();
+    let hop = hop.max(1);
+    if values.len() < window {
+        return Spectrogram::default();
+    }
+    let bins = window / 2 + 1;
+    let frequencies = (0..bins)
+        .map(|index| index as f64 * sample_rate / window as f64)
+        .collect();
+    let hann: Vec<f64> = (0..window)
+        .map(|index| {
+            let angle = std::f64::consts::TAU * index as f64 / (window - 1) as f64;
+            0.5 - 0.5 * angle.cos()
+        })
+        .collect();
+    let mut times = Vec::new();
+    let mut magnitudes = Vec::new();
+    let mut start = 0;
+    while start + window <= values.len() {
+        let mut buffer: Vec<Complex> = values[start..start + window]
+            .iter()
+            .zip(&hann)
+            .map(|(value, weight)| Complex {
+                re: value * weight,
+                im: 0.0,
+            })
+            .collect();
+        fft(&mut buffer);
+        for index in 0..bins {
+            magnitudes.push(buffer[index].re.hypot(buffer[index].im) / window as f64);
+        }
+        times.push((start as f64 + window as f64 * 0.5) / sample_rate);
+        start += hop;
+    }
+    Spectrogram {
+        frequencies,
+        times,
+        magnitudes,
+    }
+}
+
 /// Linear resampling to `len` samples.
 pub fn resample(values: &[f64], len: usize) -> Vec<f64> {
     if len == 0 || values.is_empty() {

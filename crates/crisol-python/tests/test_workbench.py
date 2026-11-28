@@ -15,8 +15,10 @@ from crisol import (
     Label,
     Button,
     DataGrid,
+    Series,
     TextField,
     Workbench,
+    plot,
 )
 from crisol import _native
 
@@ -150,3 +152,23 @@ def test_save_and_unsupported_dtype() -> None:
     app.dataset("bad", {"x": [object()]})
     with pytest.raises(Exception):
         app.step(1)
+
+
+def test_headless_plot_renders_png_and_svg(tmp_path: Path) -> None:
+    chart = plot(
+        Series("signal", [(0.0, 1.0), (1.0, 2.0), (2.0, 1.5)]),
+        title="Signal",
+        x_label="t",
+        y_label="v",
+        width=320,
+        height=200,
+    )
+    png = chart.png()
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    assert chart._repr_png_() == png
+    svg = chart.svg()
+    assert svg.startswith("<svg ")
+    assert "Signal" in svg
+    target = chart.save(tmp_path / "signal.svg")
+    assert target.read_text().startswith("<svg ")
+    assert chart.save(tmp_path / "signal.png").read_bytes().startswith(b"\x89PNG")

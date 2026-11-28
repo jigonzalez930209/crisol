@@ -8,6 +8,7 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
+pub mod chart_theme;
 pub mod plot;
 
 pub use crisol_plot_core::spec;

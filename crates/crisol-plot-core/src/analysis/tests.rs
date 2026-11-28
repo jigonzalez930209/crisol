@@ -76,3 +76,25 @@ fn baseline_removal_subtracts_the_rolling_minimum() {
     assert!(values[0].abs() < 1e-9);
     assert!((values[3] - 1.5).abs() < 1e-9);
 }
+
+#[test]
+fn the_spectrogram_locates_a_tone() {
+    let samples = 4096;
+    let rate = 1024.0;
+    let tone = 64.0;
+    let values: Vec<f64> = (0..samples)
+        .map(|index| (std::f64::consts::TAU * tone * index as f64 / rate).sin())
+        .collect();
+    let gram = spectrogram(&values, 256, 128, rate);
+    assert!(!gram.times.is_empty());
+    let row = gram.times.len() / 2;
+    let offset = row * gram.frequencies.len();
+    let (index, magnitude) = gram.magnitudes[offset..offset + gram.frequencies.len()]
+        .iter()
+        .enumerate()
+        .max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal))
+        .map(|(index, magnitude)| (index, *magnitude))
+        .unwrap_or((0, 0.0));
+    assert!((gram.frequencies[index] - tone).abs() <= rate / 256.0);
+    assert!(magnitude > 0.1, "{magnitude}");
+}

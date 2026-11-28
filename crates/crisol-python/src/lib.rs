@@ -17,6 +17,9 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyCapsule, PyCapsuleMethods, PyDict, PyTuple};
 
+use crisol_plot_core::spec::PlotSpec;
+use crisol_plot_render::Format;
+
 /// The native workbench. Every method takes `&self`: Python handlers run while a method
 /// is on the stack, and they may call back into `queue_patch`, `post`, or `wake`.
 #[pyclass(name = "NativeWorkbench")]
@@ -468,9 +471,30 @@ fn arrow_dataset(value: &Bound<'_, PyAny>) -> PyResult<Dataset> {
     dataset_from_batch(&batch).map_err(|error| PyValueError::new_err(error.to_string()))
 }
 
+/// Render a declarative plot spec without a window.
+///
+/// `format` is `"png"` or `"svg"`; SVG bytes are UTF-8 text.
+#[pyfunction]
+#[pyo3(signature = (spec_json, format = "png"))]
+fn render_plot(py: Python<'_>, spec_json: &str, format: &str) -> PyResult<Py<PyBytes>> {
+    let spec: PlotSpec = serde_json::from_str(spec_json).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    let format = match format {
+        "png" => Format::Png,
+        "svg" => Format::Svg,
+        other => {
+            return Err(PyValueError::new_err(format!(
+                "unknown format `{other}`; use png or svg"
+            )));
+        }
+    };
+    let bytes = crisol_plot_render::render(&spec, format).map_err(|error| PyValueError::new_err(error.to_string()))?;
+    Ok(PyBytes::new(py, &bytes).unbind())
+}
+
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeWorkbench>()?;
+    module.add_function(wrap_pyfunction!(render_plot, module)?)?;
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }

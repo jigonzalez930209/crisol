@@ -1091,6 +1091,8 @@ dependencies = [
  "arrow",
  "crisol",
  "crisol-host",
+ "crisol-plot-core",
+ "crisol-plot-render",
  "pyo3",
  "serde_json",
 ]

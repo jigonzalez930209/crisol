@@ -165,12 +165,12 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 
 - [x] A1 — `crisol-plot-render 1.8.0`: headless SVG/PNG renderer for `PlotSpec`.
 - [x] A2 — `PlotSpec` versioned serde model in `crisol-plot-core`, re-exported by `crisol-plot` and `crisol`.
-- [ ] A3 — Python headless plotting API.
+- [x] A3 — Python headless plotting API: `crisol.plot(...)`, `Chart.png/svg/save`, Jupyter `_repr_png_`/`_repr_svg_`.
 - [ ] A5 — Level-of-detail streaming.
 - [ ] A6 — GPU path for every series kind.
 - [ ] A7 — Publication PDF: embedded fonts and journal presets.
-- [ ] A8 — Shared plot theme data with Theme Studio.
-- [ ] A9 — Spectrogram and the issue #1 notch filter/parameter controls. Notch filter and inline UI parameters are done; spectrogram remains.
+- [x] A8 — Shared plot theme data: `PlotTheme` in the spec and `crisol_plot::chart_theme::plot_theme`.
+- [x] A9 — Advanced analysis: STFT spectrogram, notch filter, and inline per-filter parameter controls (issue #1).
 - [ ] A10 — Geographic layer.
 
 ### Version rules

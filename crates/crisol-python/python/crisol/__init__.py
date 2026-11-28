@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from . import _native
 from .app import Command, Context, Toast, ToastOptions, Workbench
+from .chart import Chart, plot
 from .widgets import (
     Button,
     Card,
@@ -37,6 +38,7 @@ SPEC_VERSION = 1
 
 __all__ = [
     "Button",
+    "Chart",
     "Card",
     "Checkbox",
     "Column",
@@ -61,6 +63,7 @@ __all__ = [
     "TreeNode",
     "Widget",
     "Workbench",
+    "plot",
     "SPEC_VERSION",
     "__version__",
 ]
