@@ -31,11 +31,11 @@ and `crisol-agent`; those crates re-export the core types. Their egui side is op
 
 - `crisol-host/ui` is opt-in and holds the view, the eframe runner, and `frame`.
 - `crisol-extensions/ui` is opt-in and holds the extension manager view.
-- `crisol-agent/ui` is the exception: it stays default for API compatibility and
-  holds `Automation::replay`; its headless build is opt-out.
+- `crisol-agent/replay` is opt-in and holds `Automation::replay`, which renders headless
+  frames through the host; it implies `ui`.
 
-`crisol-host` and `crisol-extensions` are headless by default; `crisol-remote` and the
-fuzz targets are headless; the agent is headless with `default-features = false`.
+`crisol-host`, `crisol-extensions`, and `crisol-agent` are headless by default;
+`crisol-remote` and the fuzz targets are headless too.
 `cargo xtask egui-check` enforces that boundary. Jobs and events are phase 5.
 
 The UI never names `crisol_core` outside [`src/core.rs`](../src/core.rs) (SWAP-01).

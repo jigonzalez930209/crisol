@@ -4,9 +4,9 @@ use std::path::Path;
 
 use egui::{RichText, ScrollArea, TextureHandle, TextureOptions, Ui};
 
-use crate::components::DataGridState;
+use crisol_ui_kit::components::DataGridState;
 #[cfg(feature = "csv")]
-use crate::components::{DataGrid, DataGridEvent};
+use crisol_ui_kit::components::{DataGrid, DataGridEvent};
 
 /// The built-in viewer families.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ impl ViewerFile {
     /// When the file cannot be read.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, String> {
         let path = path.as_ref();
-        let bytes = crate::data::read_limited(path).map_err(|error| error.to_string())?;
+        let bytes = crisol_core::data::read_limited(path).map_err(|error| error.to_string())?;
         Ok(Self::new(
             path.file_name()
                 .and_then(|name| name.to_str())
@@ -237,11 +237,11 @@ impl ViewerRegistry {
         #[cfg(feature = "csv")]
         {
             let options = if file.name.ends_with(".tsv") || file.name.ends_with(".tab") {
-                crate::data::CsvOptions::tsv()
+                crisol_core::data::CsvOptions::tsv()
             } else {
-                crate::data::CsvOptions::csv()
+                crisol_core::data::CsvOptions::csv()
             };
-            match crate::data::CsvSource::parse(&file.name, file.text().unwrap_or_default(), options) {
+            match crisol_core::data::CsvSource::parse(&file.name, file.text().unwrap_or_default(), options) {
                 Ok(source) => {
                     let event = DataGrid::new(source.data(), &mut self.grid).height(420.0).show(ui);
                     match event {
@@ -284,7 +284,7 @@ impl ViewerRegistry {
         let key = format!("{}:{}", file.name, file.bytes.len());
         if self.texture.is_none() || self.texture_key != key {
             let image = if svg {
-                crate::foundation::icons::rasterize(&file.bytes, 512)
+                crisol_ui_kit::foundation::icons::rasterize(&file.bytes, 512)
             } else {
                 decode_image(&file.bytes).map(|image| {
                     let rgba = image.to_rgba8();
@@ -338,7 +338,7 @@ impl ViewerRegistry {
             ui.label(
                 RichText::new(text)
                     .monospace()
-                    .size(crate::style::get(ui.ctx()).font_size(11.0)),
+                    .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.0)),
             );
         });
         None
@@ -359,16 +359,18 @@ impl ViewerRegistry {
                 ui.label(
                     RichText::new(text)
                         .monospace()
-                        .size(crate::style::get(ui.ctx()).font_size(11.5)),
+                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.5)),
                 );
             } else {
                 let mut rich = RichText::new(text);
                 if let Some(level) = heading {
-                    rich = rich.strong().size(crate::style::get(ui.ctx()).font_size(match level {
-                        1 => 20.0,
-                        2 => 17.0,
-                        _ => 15.0,
-                    }));
+                    rich = rich
+                        .strong()
+                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(match level {
+                            1 => 20.0,
+                            2 => 17.0,
+                            _ => 15.0,
+                        }));
                 }
                 ui.label(rich);
             }
@@ -436,7 +438,7 @@ impl ViewerRegistry {
                 ui.label(
                     RichText::new(line)
                         .monospace()
-                        .size(crate::style::get(ui.ctx()).font_size(11.0))
+                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.0))
                         .color(color),
                 );
             }
@@ -450,7 +452,7 @@ impl ViewerRegistry {
             ui.label(
                 RichText::new(text)
                     .monospace()
-                    .size(crate::style::get(ui.ctx()).font_size(11.5)),
+                    .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.5)),
             );
         });
         None

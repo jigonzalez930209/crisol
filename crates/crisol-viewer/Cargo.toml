@@ -1,0 +1,56 @@
+[package]
+name = "crisol-viewer"
+version = "1.6.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Crisol viewer: a read-only viewer for workbooks, delimited files, JSON/YAML/TOML, Markdown, and images."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-viewer"
+keywords = ["egui", "viewer", "csv", "markdown", "spreadsheet"]
+categories = ["gui", "parser-implementations"]
+include = ["/src/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[features]
+default = []
+# JSON/YAML/TOML trees, Markdown, and PNG/JPEG.
+formats = ["dep:serde_json", "dep:serde_norway", "dep:toml", "dep:pulldown-cmark", "dep:image"]
+# Spreadsheet files through `calamine`.
+workbook = ["formats", "dep:calamine"]
+# Delimited files render in the data grid.
+csv = ["crisol-core/csv"]
+# Serializable viewer types.
+serde = ["dep:serde", "crisol-core/serde"]
+
+[dependencies]
+egui = { version = "0.37", features = ["default_fonts"] }
+crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["data", "threads"] }
+crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.4.0", default-features = false, features = ["lucide-icons"] }
+calamine = { version = "0.38", default-features = false, optional = true }
+serde_json = { version = "1", optional = true }
+serde_norway = { version = "0.9", optional = true }
+toml = { version = "0.8", optional = true }
+pulldown-cmark = { version = "0.13", optional = true, default-features = false }
+image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[dev-dependencies]
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"

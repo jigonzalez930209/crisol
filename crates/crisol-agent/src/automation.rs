@@ -71,7 +71,7 @@ impl Automation {
     ///
     /// # Errors
     /// When a patch cannot be applied.
-    #[cfg(feature = "ui")]
+    #[cfg(feature = "replay")]
     pub fn replay(&self, host: &mut Host) -> Result<Vec<HostEvent>, AutomationError> {
         let mut events = Vec::new();
         for step in &self.steps {

@@ -6,7 +6,7 @@
 //! million-row sheet never lays out a million widgets.
 //!
 //! ```no_run
-//! # use crisol::components::viewer::FileViewer;
+//! # use crisol_viewer::viewer::FileViewer;
 //! # let ctx = egui::Context::default();
 //! # let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
 //! // Native: open by path. The bytes may also come from a browser download,
@@ -36,7 +36,7 @@ pub use registry::{LogLevel, ViewerEvent, ViewerFile, ViewerKind, ViewerRegistry
 pub use table::{Cell, CellKind, Sheet, Table, Workbook};
 pub use text::TextFile;
 
-use crate::components::prelude::*;
+use crisol_ui_kit::components::prelude::*;
 
 /// The file format of a viewer.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -143,7 +143,7 @@ impl FileViewer {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open(path: impl AsRef<Path>) -> Result<Self, ViewerError> {
         let path = path.as_ref();
-        let bytes = crate::data::read_limited(path).map_err(|error| ViewerError::Io(error.to_string()))?;
+        let bytes = crisol_core::data::read_limited(path).map_err(|error| ViewerError::Io(error.to_string()))?;
         let name = path
             .file_name()
             .and_then(|name| name.to_str())

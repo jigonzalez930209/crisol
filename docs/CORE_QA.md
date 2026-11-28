@@ -121,6 +121,7 @@ headless with `default-features = false`.
 | Release rehearsal 46141804356 (`main`) | PASS | docs, npm, wasm, wheels, all build jobs |
 | Release workflow 46142453998 (`v1.2.0`) | PASS | 5 UI-line crates, wheels, PyPI, npm, docs, GitHub Release |
 | Fresh published defaults (`/tmp/crisol-120-verify`) | PASS | host/extensions/remote/agent-headless run; `cargo tree` has no egui |
+| 1.7 headless defaults | PASS | agent `default = []`; `Automation::replay` behind `replay` |
 | Published sidecar | PASS | `cargo install crisol-host@1.2.0`; `--schema` and `--version` headless |
 | crates.io / npm / PyPI / docs | PASS | `1.2.0` UI line, `1.0.0` core/chemistry, docs HTTP 200 |
 

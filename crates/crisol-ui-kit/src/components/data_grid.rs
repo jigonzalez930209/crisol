@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use egui::{Align2, RichText, ScrollArea, Sense, Ui};
 
 use crate::components::Component;
-use crate::data::{CellValue, Dataset, LinkHub, LinkMode, LinkSelection, Query};
+use crisol_core::data::{CellValue, Dataset, LinkHub, LinkMode, LinkSelection, Query};
 
 /// Sort direction of a column.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -59,7 +59,7 @@ impl DataGridState {
     ///
     /// # Errors
     /// When `query` is not a valid expression.
-    pub fn visible_rows(&self, data: &Dataset) -> Result<Vec<usize>, crate::data::QueryError> {
+    pub fn visible_rows(&self, data: &Dataset) -> Result<Vec<usize>, crisol_core::data::QueryError> {
         let mut rows: Vec<usize> = if self.query.trim().is_empty() {
             (0..data.row_count()).collect()
         } else {
@@ -442,7 +442,7 @@ fn cell_json(cell: CellValue<'_>) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::Column;
+    use crisol_core::data::Column;
 
     fn data() -> Dataset {
         Dataset::from_columns([

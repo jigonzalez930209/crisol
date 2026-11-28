@@ -909,26 +909,22 @@ version = "1.2.0"
 dependencies = [
  "arrow",
  "bytes",
- "calamine",
  "crisol-core",
  "crisol-plot",
  "crisol-plot-core",
  "crisol-ui-kit",
+ "crisol-viewer",
  "criterion",
  "eframe",
  "egui",
  "egui_kittest",
- "image",
  "jiff",
  "parquet",
- "pulldown-cmark",
  "rayon",
  "rusqlite",
  "serde",
  "serde_json",
- "serde_norway",
  "sha2 0.10.9",
- "toml 0.8.23",
 ]
 
 [[package]]
@@ -1091,6 +1087,23 @@ dependencies = [
  "serde",
  "serde_json",
  "usvg",
+]
+
+[[package]]
+name = "crisol-viewer"
+version = "1.6.0"
+dependencies = [
+ "calamine",
+ "crisol-core",
+ "crisol-ui-kit",
+ "egui",
+ "egui_kittest",
+ "image",
+ "pulldown-cmark",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "toml 0.8.23",
 ]
 
 [[package]]

@@ -24,6 +24,8 @@ require a confirmation value that the client must supply in the tool arguments.
 
 ## Features
 
-- `ui` (default): `Automation::replay`, which renders headless frames through the host.
-- Build with `default-features = false` for the MCP server, permissions, and
-  accessibility tree without egui.
+- The default build is headless: the MCP server, permissions, and accessibility tree
+  without egui.
+- `ui`: the host view.
+- `replay`: `Automation::replay`, which renders headless frames through the host; it
+  implies `ui`.

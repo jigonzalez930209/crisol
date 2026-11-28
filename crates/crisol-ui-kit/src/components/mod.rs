@@ -14,6 +14,7 @@ mod badge;
 mod button;
 mod card;
 mod checkbox;
+mod data_grid;
 mod dialog;
 mod feedback;
 mod input;
@@ -33,6 +34,7 @@ pub use badge::Badge;
 pub use button::{Button, CloseButton, IconButton};
 pub use card::Card;
 pub use checkbox::Checkbox;
+pub use data_grid::{DataGrid, DataGridEvent, DataGridState, SortDirection};
 pub use dialog::{ConfirmDialog, Dialog, NameDialog, ProgressDialog, PromptAction};
 pub use feedback::{Banner, Popover};
 pub use input::{TextArea, TextField};
@@ -73,10 +75,10 @@ pub trait IconComponent {
 /// The names the kit's base components export.
 pub mod prelude {
     pub use super::{
-        Badge, Banner, Button, ButtonVariant, Card, Checkbox, CloseButton, Component, ConfirmDialog, Dialog,
-        IconButton, IconButtonSize, IconComponent, Label, Menu, MenuButton, MenuIconButton, MenuItem, MenuToggle,
-        NameDialog, Orientation, Popover, ProgressDialog, PromptAction, SegmentedControl, Select, Separator, Size,
-        StatusBar, Stepper, Switch, TabEvent, TabIcon, TabItem, TabStrip, TextArea, TextField, Toast, ToastEvent,
-        ToastKind, ToastPosition, Toasts, Tone,
+        Badge, Banner, Button, ButtonVariant, Card, Checkbox, CloseButton, Component, ConfirmDialog, DataGrid,
+        DataGridEvent, DataGridState, Dialog, IconButton, IconButtonSize, IconComponent, Label, Menu, MenuButton,
+        MenuIconButton, MenuItem, MenuToggle, NameDialog, Orientation, Popover, ProgressDialog, PromptAction,
+        SegmentedControl, Select, Separator, Size, SortDirection, StatusBar, Stepper, Switch, TabEvent, TabIcon,
+        TabItem, TabStrip, TextArea, TextField, Toast, ToastEvent, ToastKind, ToastPosition, Toasts, Tone,
     };
 }

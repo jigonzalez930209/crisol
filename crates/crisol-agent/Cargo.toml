@@ -10,8 +10,10 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [features]
-default = ["ui"]
+default = []
 ui = ["crisol-host/ui"]
+# `Automation::replay` renders headless frames through the host.
+replay = ["ui"]
 
 [dependencies]
 crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["agent", "state"] }

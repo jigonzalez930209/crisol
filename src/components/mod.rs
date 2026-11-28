@@ -35,7 +35,6 @@
 mod activity_bar;
 mod agent;
 pub mod blocks;
-mod data_grid;
 mod icon_grid;
 mod icon_preview;
 mod nav;
@@ -57,13 +56,12 @@ pub use agent::{AgentAction, AgentPanelState, AgentRole, ChatMessage, ToolCall, 
 pub use blocks::*;
 #[doc(inline)]
 pub use crisol_ui_kit::components::{
-    Badge, Banner, Button, ButtonVariant, Card, Checkbox, CloseButton, Component, ConfirmDialog, Dialog, IconButton,
-    IconButtonSize, IconComponent, Label, Menu, MenuButton, MenuIconButton, MenuItem, MenuToggle, NameDialog,
-    Orientation, Popover, ProgressDialog, PromptAction, SegmentedControl, Select, Separator, Size, StatusBar, Stepper,
-    Switch, TabEvent, TabIcon, TabItem, TabStrip, TextArea, TextField, Toast, ToastEvent, ToastId, ToastKind,
-    ToastPosition, Toasts, Tone,
+    Badge, Banner, Button, ButtonVariant, Card, Checkbox, CloseButton, Component, ConfirmDialog, DataGrid,
+    DataGridEvent, DataGridState, Dialog, IconButton, IconButtonSize, IconComponent, Label, Menu, MenuButton,
+    MenuIconButton, MenuItem, MenuToggle, NameDialog, Orientation, Popover, ProgressDialog, PromptAction,
+    SegmentedControl, Select, Separator, Size, SortDirection, StatusBar, Stepper, Switch, TabEvent, TabIcon, TabItem,
+    TabStrip, TextArea, TextField, Toast, ToastEvent, ToastId, ToastKind, ToastPosition, Toasts, Tone,
 };
-pub use data_grid::{DataGrid, DataGridEvent, DataGridState, SortDirection};
 pub use icon_grid::{IconGrid, IconLayout, IconSize};
 pub use icon_preview::IconPreview;
 pub use nav::NavTab;

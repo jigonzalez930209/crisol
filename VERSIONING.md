@@ -5,7 +5,8 @@
 Every published crate and package follows Semantic Versioning:
 
 - `crisol`, `crisol-host`, `crisol-agent`, `crisol-remote`,
-  `crisol-extensions`, the chemistry plugins (`crisol-chem-core`, `crisol-chem2d`, and
+  `crisol-extensions`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`,
+  `crisol-viewer`, the chemistry plugins (`crisol-chem-core`, `crisol-chem2d`, and
   `crisol-mol3d`), and the Python and npm packages start the Crisol line at `0.1.3`.
 - `crisol-core` starts at `0.1.3` when it is extracted and reaches `1.0.0` on its own
   schedule. The UI (`crisol`) also reaches `1.0.0`; the milestone the old roadmap called

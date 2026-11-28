@@ -2,9 +2,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use crisol::ThemeId;
-use crisol::components::viewer::{Document, FileFormat, FileViewer, TextFile};
-use crisol::egui;
+use crisol_viewer::ThemeId;
+use crisol_viewer::egui;
+use crisol_viewer::viewer::{Document, FileFormat, FileViewer, TextFile};
 use egui_kittest::Harness;
 
 struct Board {
@@ -14,7 +14,7 @@ struct Board {
 fn harness(viewer: FileViewer) -> Harness<'static, Board> {
     Harness::builder()
         .with_size(egui::vec2(900.0, 560.0))
-        .with_context_setup(|ctx| crisol::theme::apply_id(ctx, ThemeId::GithubLight))
+        .with_context_setup(|ctx| crisol_viewer::theme::apply_id(ctx, ThemeId::GithubLight))
         .build_ui_state(
             |ui, board: &mut Board| {
                 egui::CentralPanel::default().show(ui, |ui| board.viewer.show(ui));
