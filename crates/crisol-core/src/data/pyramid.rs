@@ -167,6 +167,52 @@ impl MinMaxPyramid {
         Ok(points)
     }
 
+    /// Tiles whose x span intersects `[x_min, x_max]`, at the finest level that fits
+    /// `budget` tiles. This is the zoom-driven lookup a streaming plot uses: the row
+    /// range is not known, only the visible data range.
+    ///
+    /// # Errors
+    /// When a source page cannot be read.
+    pub fn tiles_in_x(&self, x_min: f64, x_max: f64, budget: usize) -> Result<Vec<LodTile>, DataError> {
+        if !x_min.is_finite() || !x_max.is_finite() || x_max <= x_min {
+            return Ok(Vec::new());
+        }
+        let budget = budget.max(1);
+        let mut level = 0;
+        loop {
+            self.build_level(level)?;
+            let tiles: Vec<LodTile> = self
+                .levels
+                .borrow()
+                .get(level)
+                .and_then(|level| level.as_ref())
+                .map(|tiles| {
+                    tiles
+                        .iter()
+                        .copied()
+                        .filter(|tile| tile.x_max >= x_min && tile.x_min <= x_max)
+                        .collect()
+                })
+                .unwrap_or_default();
+            if tiles.len() <= budget || tiles.len() <= 1 {
+                return Ok(tiles);
+            }
+            level += 1;
+        }
+    }
+
+    /// A decimated polyline for a visible x range.
+    ///
+    /// # Errors
+    /// When a source page cannot be read.
+    pub fn polyline_in_x(&self, x_min: f64, x_max: f64, budget: usize) -> Result<Vec<[f64; 2]>, DataError> {
+        let mut points = Vec::new();
+        for tile in self.tiles_in_x(x_min, x_max, budget)? {
+            points.extend(tile.outline());
+        }
+        Ok(points)
+    }
+
     fn build_level(&self, level: usize) -> Result<(), DataError> {
         if self.levels.borrow().get(level).is_some_and(Option::is_some) {
             return Ok(());
@@ -224,6 +270,16 @@ fn numeric(cell: CellValue<'_>) -> Option<f64> {
     }
 }
 
+impl std::fmt::Debug for MinMaxPyramid {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("MinMaxPyramid")
+            .field("rows", &self.row_count())
+            .field("block", &self.block)
+            .finish_non_exhaustive()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,6 +313,28 @@ mod tests {
         assert!(tiles.len() <= 32);
         let points = pyramid.polyline(0..10_000, 32).expect("polyline");
         assert_eq!(points.len(), tiles.len() * 4);
+    }
+
+    #[test]
+    fn an_x_range_selects_the_finest_tiles_that_fit_the_budget() {
+        let pyramid = MinMaxPyramid::new(source(), 0, 1, 64);
+        let tiles = pyramid.tiles_in_x(10.0, 20.0, 8).expect("tiles");
+        assert!(!tiles.is_empty());
+        assert!(tiles.len() <= 8);
+        assert!(tiles.iter().all(|tile| tile.x_max >= 10.0 && tile.x_min <= 20.0));
+        let points = pyramid.polyline_in_x(10.0, 20.0, 8).expect("line");
+        assert_eq!(points.len(), tiles.len() * 4);
+    }
+
+    #[test]
+    fn x_ranges_handle_empty_and_non_finite_queries() {
+        let pyramid = MinMaxPyramid::new(source(), 0, 1, 64);
+        assert!(pyramid.tiles_in_x(f64::NAN, 1.0, 4).expect("nan").is_empty());
+        assert!(pyramid.tiles_in_x(5.0, 5.0, 4).expect("empty").is_empty());
+        assert!(pyramid.tiles_in_x(1.0e9, 2.0e9, 4).expect("outside").is_empty());
+        assert!(pyramid.polyline_in_x(5.0, 5.0, 4).expect("line").is_empty());
+        let one = pyramid.tiles_in_x(10.0, 20.0, 0).expect("budget");
+        assert_eq!(one.len(), 1);
     }
 
     #[test]

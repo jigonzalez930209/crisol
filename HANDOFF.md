@@ -9,7 +9,7 @@ cd crisol
 
 ## Current state
 
-- Version: **1.7.0** on the UI line. The crate split is complete:
+- Version: **1.8.0** on the UI line. The crate split is complete:
   `crisol-plot-core 1.3.0`, `crisol-ui-kit 1.4.0`, `crisol-plot 1.5.0`, and
   `crisol-viewer 1.6.0` sit under the workbench. `crisol-host`, `crisol-extensions`, and
   `crisol-agent` are headless by default.
@@ -49,10 +49,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.7.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
+Crisol 1.8.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
 and `crisol-agent` are headless by default; `Automation::replay` is behind
 `crisol-agent/replay`; remote and fuzz are headless. Future work starts from
-`crisol-core 1.0.0` and `crisol 1.7.0`. The compatibility gate is
+`crisol-core 1.0.0` and `crisol 1.8.0`. The compatibility gate is
 `cargo test --test api_reexports`, because `cargo-semver-checks` cannot follow cross-crate
 re-exports.
 

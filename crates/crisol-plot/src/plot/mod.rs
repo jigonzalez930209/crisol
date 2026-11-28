@@ -192,6 +192,25 @@ impl<'a> Plot<'a> {
         self.series.iter().any(|series| self.axis_of(series) == YAxis::Right)
     }
 
+    /// Fetch the visible tiles for every streaming series into owned points. The
+    /// automatic view uses the full row range; a zoomed view asks the pyramid for the
+    /// finest level that fits the series budget.
+    fn materialize_lod(&mut self, state: &PlotState) {
+        let view = state.view();
+        for series in &mut self.series {
+            let Some((pyramid, budget)) = &series.lod else {
+                continue;
+            };
+            let points = match view {
+                Some(bounds) => pyramid.polyline_in_x(bounds.min_x, bounds.max_x, *budget),
+                None => pyramid.polyline(0..pyramid.row_count(), *budget),
+            };
+            if let Ok(points) = points {
+                series.data = std::borrow::Cow::Owned(points);
+            }
+        }
+    }
+
     /// The right axis for this frame: the state's range, or the automatic one.
     /// Keep `state.extents` to one current entry per series, computing only new ones.
     fn refresh_extents(&self, state: &mut PlotState) {
@@ -248,7 +267,8 @@ impl Plot<'_> {
         self.show_inner(ui, icons, state)
     }
 
-    fn show_inner(self, ui: &mut Ui, icons: &mut Icons, state: &mut PlotState) -> PlotResponse {
+    fn show_inner(mut self, ui: &mut Ui, icons: &mut Icons, state: &mut PlotState) -> PlotResponse {
+        self.materialize_lod(state);
         if !state.measurement_customized {
             state.measurement = self.config.measurement;
         }

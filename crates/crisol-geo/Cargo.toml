@@ -1,0 +1,34 @@
+[package]
+name = "crisol-geo"
+version = "1.8.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Geographic projections, GeoJSON layers, and XYZ tile math for Crisol plots."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-geo"
+keywords = ["geo", "geojson", "projection", "tiles", "plot"]
+categories = ["science", "visualization"]
+include = ["/src/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[features]
+default = ["geojson"]
+geojson = ["dep:serde", "dep:serde_json"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"

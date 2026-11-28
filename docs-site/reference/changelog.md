@@ -15,6 +15,13 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-28
+
+Track A completes on the 1.x line: versioned `PlotSpec`, headless SVG/PNG/PDF rendering
+with embedded fonts, the Python `crisol.plot(...)` API, streaming LOD tiles, GPU filled
+series, plot themes as data, the notch filter with inline parameters, STFT spectrograms,
+and `crisol-geo` projections/GeoJSON/tile math.
+
 ## [1.7.0] - 2026-11-28
 
 The crate split is complete on the 1.x line: `crisol-plot-core 1.3.0`,

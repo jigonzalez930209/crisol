@@ -1,6 +1,7 @@
 //! The data a plot draws: lines, scatter, bars, areas, steps, and reference lines.
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use egui::Color32;
 
@@ -126,6 +127,8 @@ pub struct Series<'a> {
     pub(super) ohlc: Option<Cow<'a, [[f64; 5]]>>,
     /// x, y, value rows for [`Kind::Heatmap`].
     pub(super) cells: Option<Cow<'a, [[f64; 3]]>>,
+    /// A streaming source whose visible tiles are materialized each frame.
+    pub(super) lod: Option<(Arc<crisol_core::data::MinMaxPyramid>, usize)>,
 }
 
 impl Series<'static> {
@@ -158,7 +161,23 @@ impl<'a> Series<'a> {
             axis: YAxis::Left,
             ohlc: None,
             cells: None,
+            lod: None,
         }
+    }
+
+    /// A line backed by a [`MinMaxPyramid`](crisol_core::data::MinMaxPyramid).
+    ///
+    /// The visible x range is fetched as tiles and decimated to `budget` tiles; changing
+    /// the zoom fetches a different level. This is the streaming path for recordings
+    /// with 10⁸–10⁹ points.
+    pub fn lod(
+        name: impl Into<String>,
+        pyramid: Arc<crisol_core::data::MinMaxPyramid>,
+        budget: usize,
+    ) -> Series<'static> {
+        let mut series = Series::line(name, Vec::new());
+        series.lod = Some((pyramid, budget.max(1)));
+        series
     }
 
     /// A 1.5 pt polyline through the points, in order.
@@ -380,6 +399,7 @@ impl<'a> Series<'a> {
             } else {
                 self.cells.as_ref().map(|cells| Cow::Owned(cells.to_vec()))
             },
+            lod: None,
         }
     }
 

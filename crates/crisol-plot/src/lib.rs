@@ -9,6 +9,8 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 pub mod chart_theme;
+#[cfg(feature = "geo")]
+pub mod geo;
 pub mod plot;
 
 pub use crisol_plot_core::spec;

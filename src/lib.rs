@@ -54,6 +54,8 @@
 
 pub mod app;
 pub mod commands;
+#[cfg(feature = "geo")]
+pub use crisol_geo as geo;
 pub mod components;
 pub mod core;
 pub mod data;

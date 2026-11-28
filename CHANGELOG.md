@@ -7,6 +7,32 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-11-28
+
+### Added
+
+- **Track A, headless plotting.** `PlotSpec` is a versioned serde chart description
+  shared by Rust, Python, and future bindings. `crisol-plot-render 1.8.0` renders it to
+  SVG, PNG, and a one-page PDF with the bundled TrueType font embedded, Unicode math
+  labels, and journal page presets.
+- **Python without a window.** `crisol.plot(...)` returns a `Chart` with `png()`,
+  `svg()`, `save()`, and Jupyter `_repr_png_` / `_repr_svg_`.
+- **Streaming level of detail.** `MinMaxPyramid::tiles_in_x` selects the finest tiles for
+  a visible x range, and `Series::lod` materializes them per frame for 10⁸–10⁹ points.
+- **Notch filter and inline filter parameters** (issue #1), plus a Hann-window STFT
+  `spectrogram` in `crisol-plot-core`.
+- **GPU filled series.** Areas, bars, heatmaps, pies/gauges, and 3D surfaces now use the
+  GPU triangle path, next to the existing lines and markers.
+- **Plot themes as data.** `PlotTheme` and `crisol_plot::chart_theme::plot_theme` share
+  chart colors with Theme Studio.
+- **`crisol-geo 1.8.0`.** Web Mercator and equirectangular projections, GeoJSON
+  geometries/features, and XYZ tile math; `crisol/plot` gains a `geo` feature.
+
+### Changed
+
+- The UI line and split crates publish together at `1.8.0`; `crisol-core` and the
+  chemistry plugins stay on `1.0.0`.
+
 ## [1.7.0] - 2026-11-28
 
 ### Changed
