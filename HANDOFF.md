@@ -44,10 +44,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Phases 1–5 are extracted, API-linted, and frozen at `crisol-core 1.0.0`. All gates are
-green, including branch coverage, `miri`, the Go client, and `cargo-semver-checks`
-against 0.1.3. The only remaining step is the external publication (tag
-`crisol-core-v1.0.0` + release workflow with tokens).
+The core plan is complete through `crisol-core 1.0.0`. The next work is the UI 1.0
+adoption (phase 7): remove duplicate types/deprecations and publish `crisol 1.0.0`.
+All core gates are green, including branch coverage, `miri`, the Go client,
+`cargo-semver-checks`, the crates.io publication, and the fresh-project install.
 
 The phase 1 commands are already wired:
 

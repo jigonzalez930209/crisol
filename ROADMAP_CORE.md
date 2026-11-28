@@ -3,8 +3,8 @@
 > **Estado:** plan activo. Fase 0 cerrada: Crisol 0.1.3 está publicado (2026-11-27).
 > Fases 1–3 extraídas con paridad y gates verdes: datos/tema/almacenamiento, comandos y
 > teclas, y el estado de aplicación (workspace, historial, journal, layout, recuperación).
-> `crisol-core 1.0.0` está congelado en los manifiestos y pasa el dry-run; la
-> publicación queda pendiente del tag y de la acción de release. La fase 4
+> `crisol-core 1.0.0` está publicado en crates.io y verificado desde un proyecto limpio.
+> La fase 4
 > movió el spec, el protocolo, los manifests de extensión y los permisos del agente al
 > core; host, extensions y agent los re-exportan. La fase 5 tiene jobs/eventos y fuzz;
 > cobertura y miri siguen abiertos.
@@ -405,7 +405,7 @@ Tareas:
 
 **Publicación:** `crisol-core-v0.5.0`.
 
-### Fase 6 — `crisol-core 1.0.0` ✅ (freeze; publicación pendiente)
+### Fase 6 — `crisol-core 1.0.0` ✅
 
 **Objetivo:** publicar la base estable.
 

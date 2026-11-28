@@ -42,6 +42,8 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 27 | `cargo +nightly miri test -p crisol-core --no-default-features --features serde,data` | PASS | UB check under Miri (ROB-06) |
 | 28 | `cargo semver-checks check-release -p crisol-core --baseline-rev a9660ce --release-type major` | PASS | 0.1.3 → 1.0.0 semver check |
 | 29 | `GO=/tmp/go/bin/go bash clients/go/check.sh` | PASS | Go conformance client against the host |
+| 30 | Release core workflow run 46093374090 | PASS | tag, dry-run, publish, GitHub Release, install from crates.io |
+| 31 | `cargo add crisol-core@1.0.0` in `/tmp/crisol-verify` | PASS | fresh project runs the published crate |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
@@ -77,11 +79,10 @@ Each command was run from the repository root; the log is kept under `target/`.
 
 ## 4. Known gaps
 
-All phase 1–5 gates are green, including branch coverage, `miri`, the Go client, and the
-API freeze. `ThemeState` is split into pure core state plus a UI adapter.
-`crisol-core 1.0.0` is frozen in the manifests and passes the publish dry-run. The only
-remaining step is external publication: pushing `crisol-core-v1.0.0` and running the
-release workflow with the registry tokens.
+All phase 1–6 gates are green, including branch coverage, `miri`, the Go client, the API
+freeze, and the publication. `ThemeState` is split into pure core state plus a UI
+adapter. `crisol-core 1.0.0` is published on crates.io from tag `crisol-core-v1.0.0`,
+has a GitHub Release, and was installed and run from crates.io in a fresh project.
 
 ## 5. Sign-off
 
