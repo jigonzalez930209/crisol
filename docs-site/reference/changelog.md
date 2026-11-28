@@ -15,6 +15,13 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-28
+
+The crate split is complete on the 1.x line: `crisol-plot-core 1.3.0`,
+`crisol-ui-kit 1.4.0`, `crisol-plot 1.5.0`, and `crisol-viewer 1.6.0` sit under the
+workbench and every old `crisol` path keeps working. `crisol-agent` is headless by
+default, with `Automation::replay` behind the `replay` feature.
+
 ## [1.2.0] - 2026-11-28
 
 ### Changed

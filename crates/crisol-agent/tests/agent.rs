@@ -1,7 +1,9 @@
 //! MCP, permissions, accessibility, and automation.
 
 use crisol_agent::{Automation, AutomationStep, McpServer, Permissions, accessibility_tree, find_node};
-use crisol_host::{CommandSpec, Host, HostSpec, Patch, SPEC_VERSION, WidgetSpec};
+#[cfg(feature = "replay")]
+use crisol_host::Patch;
+use crisol_host::{CommandSpec, Host, HostSpec, SPEC_VERSION, WidgetSpec};
 use serde_json::{Value, json};
 
 fn spec() -> HostSpec {

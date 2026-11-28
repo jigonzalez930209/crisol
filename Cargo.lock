@@ -905,7 +905,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "arrow",
  "bytes",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-agent"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-core",
@@ -940,7 +940,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-c"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "crisol-host",
  "serde_json",
@@ -986,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-extensions"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1000,7 +1000,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -1057,7 +1057,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-python"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "arrow",
  "crisol",
@@ -1068,7 +1068,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-remote"
-version = "1.2.0"
+version = "1.7.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-host",

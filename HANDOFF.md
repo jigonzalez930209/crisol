@@ -9,9 +9,12 @@ cd crisol
 
 ## Current state
 
-- Version: **1.2.0** on the UI line, published from tag `v1.2.0`: `crisol`, host,
-  extensions, agent, and remote on crates.io; `crisol-workbench` on PyPI; `crisol` on npm;
-  the GitHub Release; and the docs at https://jigonzalez930209.github.io/crisol/.
+- Version: **1.7.0** on the UI line. The crate split is complete:
+  `crisol-plot-core 1.3.0`, `crisol-ui-kit 1.4.0`, `crisol-plot 1.5.0`, and
+  `crisol-viewer 1.6.0` sit under the workbench. `crisol-host`, `crisol-extensions`, and
+  `crisol-agent` are headless by default.
+- The previous publication, `1.2.0`, is on crates.io from tag `v1.2.0`; `crisol-core
+  1.0.0` and the chemistry plugins remain on `1.0.0` and their own tags.
 - `crisol-core 1.0.0` and the chemistry plugins remain on `1.0.0` and are published from
   their own tags. The UI depends on the core with an exact pin.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
@@ -46,12 +49,12 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.2.0 is published on the UI line. `crisol-host` and `crisol-extensions` are
-headless by default; the agent keeps `ui` for `Automation::replay` and is headless with
-`default-features = false`; remote and fuzz are headless. Future work starts from
-`crisol-core 1.0.0` and `crisol 1.2.0`. All gates are green, including branch coverage,
-`miri`, the Go client, `cargo-semver-checks`, the crates.io publications, and the
-fresh-project installs.
+Crisol 1.7.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
+and `crisol-agent` are headless by default; `Automation::replay` is behind
+`crisol-agent/replay`; remote and fuzz are headless. Future work starts from
+`crisol-core 1.0.0` and `crisol 1.7.0`. The compatibility gate is
+`cargo test --test api_reexports`, because `cargo-semver-checks` cannot follow cross-crate
+re-exports.
 
 The phase 1 commands are already wired:
 

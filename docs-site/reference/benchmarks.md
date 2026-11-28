@@ -13,7 +13,7 @@ It is the number later releases compare against.
 
 | Bench | Fixture | Records |
 |---|---|---|
-| `plot_decimation` | 1,000,000-point line in a 900×600 frame | CPU painting, per-pixel M4, RDP simplification |
+| `plot_decimation` | 1,000,000-point line in a 900×600 frame | Headless core decimation: M4 thinning and RDP simplification |
 | `large_tree` | 10,000 expanded explorer rows | Layout and paint of a large tree |
 | `csv` | 1,000,000 rows × 20 columns | Opening the file and the first visible frame |
 | `palette_filter` | 10,000 rows | Empty, prefix, and shortcut queries |
@@ -22,7 +22,7 @@ It is the number later releases compare against.
 
 ```bash
 cargo bench --workspace --no-run
-cargo bench --bench plot_decimation
+cargo bench -p crisol-plot-core --bench plot_decimation
 cargo bench --bench large_tree
 cargo bench --bench csv -- --sample-size 10 --measurement-time 15
 cargo bench --bench palette_filter

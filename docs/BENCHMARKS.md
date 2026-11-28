@@ -21,7 +21,7 @@ on the same machine, not across machines.
 
 ```bash
 cargo bench --workspace --no-run          # compile only, as CI does
-cargo bench --bench plot_decimation       # 1M-point line
+cargo bench -p crisol-plot-core --bench plot_decimation       # 1M-point line
 cargo bench --bench large_tree            # 10k explorer rows
 cargo bench --bench csv                   # 1M rows × 20 columns
 cargo bench --bench palette_filter        # 10k palette rows
@@ -50,7 +50,7 @@ sort test finished in **4.22 s**, and the 1M-points/s streaming test in **0.02 s
 
 | Benchmark | Time | What it measures |
 |---|---|---|
-| `plot_decimation/line_1m_900x600` | **8.49 ms** | Paint a million-point line, per-pixel M4 decimation and RDP simplification |
+| `plot_decimation/line_1m_900x600` | **8.49 ms** | Thin and simplify a million-point line in the headless plot core |
 | `large_tree/10k_rows_900x600` | **38.0 ms** | Lay out and paint 10,000 expanded explorer rows (not virtualized) |
 | `csv/open_1m_rows_20_columns` | **1.52 s** | Parse a 1,000,000-row, 20-column CSV into the current `String`-cell table |
 | `csv/first_frame_1m_rows_900x600` | **13.0 ms** | Paint the first visible frame of that table |

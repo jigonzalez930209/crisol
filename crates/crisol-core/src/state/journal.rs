@@ -8,6 +8,7 @@
 //! use crisol_core::state::journal;
 //! ```
 
+#[cfg(feature = "threads")]
 use std::path::Path;
 
 use serde_json::Value;

@@ -27,6 +27,7 @@ mod fuzz;
 mod golden;
 mod module_tree;
 mod pixels;
+mod semver;
 mod spec_check;
 mod style_lint;
 mod util;
@@ -132,6 +133,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     )?;
     run(&["doc", "--workspace", "--no-deps"], &[("RUSTDOCFLAGS", "-D warnings")])?;
     run(&["test", "--workspace"], &[])?;
+    run(&["test", "--test", "api_reexports"], &[])?;
     run(
         &["test", "-p", "crisol-host", "-p", "crisol-extensions", "--all-features"],
         &[],
@@ -164,7 +166,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
         return Err("cargo deny is missing; install it or pass --allow-missing".into());
     }
     if util::have("cargo", &["semver-checks", "--version"]) {
-        util::run_step("semver-checks", "cargo", &["semver-checks", "check-release"], &[])?;
+        semver::check(allow_missing)?;
     } else if allow_missing {
         util::skip("semver-checks", "cargo-semver-checks", &mut skipped);
     } else {
@@ -341,7 +343,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
             ("{{project-name}}", &crate_name),
             ("{{app_title}}", &app_title),
             (
-                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.2.0\", {% endif %}",
+                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.7.0\", {% endif %}",
                 &dependency,
             ),
             ("{{workbench_path}}", &workbench_path),

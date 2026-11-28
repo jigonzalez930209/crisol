@@ -1,6 +1,6 @@
 [package]
 name = "crisol"
-version = "1.2.0"
+version = "1.7.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -68,6 +68,7 @@ default = [
     "plot",
     "plot3d",
     "viewer",
+    "viewer-formats",
     "serde",
     "csv",
     "workbook",
@@ -86,7 +87,7 @@ plot = ["svg", "dep:crisol-plot-core", "dep:crisol-plot"]
 # `Plot3D` and `Series3D`; implies `plot`.
 plot3d = ["plot", "crisol-plot/plot3d"]
 # The read-only workbook and delimited-file viewer.
-viewer = ["dep:crisol-viewer", "crisol-viewer/workbook"]
+viewer = ["dep:crisol-viewer", "viewer-formats", "crisol-viewer/workbook"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG in the viewer registry.
 viewer-formats = ["crisol-viewer/formats"]
 # Delimited data connector.

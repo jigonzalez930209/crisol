@@ -187,7 +187,12 @@ jobs:
           version=$(cargo metadata --no-deps --format-version 1 \
             | jq -r '.packages[] | select(.name == "crisol") | .version')
           publish() {
-            name="${2:-crisol}"
+            local package=crisol
+            if [ "$1" = "-p" ]; then package="$2"; fi
+            local name="$package"
+            local version
+            version=$(cargo metadata --no-deps --format-version 1 \
+              | jq -r --arg name "$name" '.packages[] | select(.name == $name) | .version')
             if curl -sf -A "crisol-release (github actions)" \
               "https://crates.io/api/v1/crates/$name/$version" > /dev/null; then
               echo "$name $version is already published"
@@ -202,6 +207,11 @@ jobs:
           }
           # spec: REL-01
           # The core and the frozen chemistry plugins are published from their own tags.
+          # The split crates go first so the workbench resolves their exact pins.
+          publish -p crisol-plot-core
+          publish -p crisol-ui-kit
+          publish -p crisol-plot
+          publish -p crisol-viewer
           publish
           publish -p crisol-host
           publish -p crisol-extensions

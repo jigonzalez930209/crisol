@@ -7,6 +7,43 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-28
+
+### Changed
+
+- **The crate split is complete.** `crisol` is now the workbench: `app`, `chrome`,
+  `commands`, `widgets`, the workbench components, the `core` facade, and the
+  re-exports.
+- New crates, published from the same `crisol-v1.7.0` tag:
+  - `crisol-plot-core 1.3.0`: the egui-free plot math, axes, analysis, filters,
+    transforms, pipeline settings, view history, math text, and decimation.
+  - `crisol-ui-kit 1.4.0`: themes, style, icon caches, fonts, localization, base
+    components, widgets, and the data grid. It owns the bundled SVG assets.
+  - `crisol-plot 1.5.0`: the 2D plot, `Plot3D`, SVG/PNG/PDF export, and the optional GPU
+    renderer.
+  - `crisol-viewer 1.6.0`: the viewer and its format registry (workbooks, delimited
+    files, JSON/YAML/TOML, Markdown, images, text).
+- **`crisol-agent` is headless by default.** `default = []`; `Automation::replay` moved
+  behind the new `replay` feature (which implies `ui`). `ui` remains available for the
+  host view.
+- The plot snapshots moved to `crisol-plot` without regenerating them; the reference
+  PNGs are byte-identical.
+- `cargo xtask check` now rejects any `.rs` file under `src/` that the module tree does
+  not reach.
+
+### Migration
+
+- The public paths of `crisol` are unchanged: `crisol::components::plot`,
+  `crisol::components::viewer`, `crisol::theme`, `crisol::style`, `crisol::Icons`, and
+  the widget functions resolve through the new crates.
+- Agent replay:
+
+  ```toml
+  crisol-agent = { version = "1.7.0", features = ["replay"] }
+  ```
+
+See [`docs/MIGRATION_1.7.md`](docs/MIGRATION_1.7.md).
+
 ## [1.2.0] - 2026-11-28
 
 ### Changed

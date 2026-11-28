@@ -11,7 +11,7 @@ pub use crisol_plot_core::transforms::apply_transform;
 use super::series::Series;
 
 /// Apply a core pipeline to plot series.
-pub(super) trait PipelineSeries {
+pub trait PipelineSeries {
     /// Apply the pipeline to `series`.
     ///
     /// Filters preserve every series. A transform replaces the data with its result

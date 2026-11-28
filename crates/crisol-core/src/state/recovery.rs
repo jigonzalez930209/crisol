@@ -5,6 +5,7 @@
 //! use crisol_core::state::recovery;
 //! ```
 
+#[cfg(feature = "threads")]
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};

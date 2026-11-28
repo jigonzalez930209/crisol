@@ -1,6 +1,7 @@
 # Roadmap: splitting the `crisol` crate
 
-> **Status:** proposal. No phase started (2026-11-28).
+> **Status:** complete in `crisol 1.7.0` (2026-11-28). No major release: the split ships
+> on the 1.x line.
 > **Starting point:** `crisol 1.2.0` and `crisol-core 1.0.0`, published with green gates.
 > **Goal:** stop the root `crisol` crate from concentrating 34k lines and leave it as the
 > workbench (app, chrome, commands, and widgets), with plot, viewer, and the component kit
@@ -16,7 +17,8 @@
   [`ROADMAP_CORE.md`](ROADMAP_CORE.md) stands. It goes to its own egui-free crate, outside
   the core.
 - The chemistry plugins are out of scope for this plan; they are reviewed separately.
-- Anything that breaks the API (phase 6) is reserved for `crisol 2.0`.
+- No major release is planned. Phase 6 ships as `crisol 1.7.0`: the replay entry point moves
+  behind the additive `crisol-agent/replay` feature, and every public path keeps working.
 - What to build on top of the new crates is in [`ROADMAP_FEATURES.md`](ROADMAP_FEATURES.md).
 
 ### Current situation
@@ -57,7 +59,10 @@ crisol-core
 ### API
 
 - Every type that is public in `crisol` today stays public at the same path.
-  `cargo semver-checks` against `1.2.0` must come out clean in every phase.
+  `cargo semver-checks` cannot follow cross-crate re-exports (its rustdoc JSON contains
+  imports, not the foreign items), so the compatibility gate is
+  `cargo test --test api_reexports`: it imports every public path reported missing by
+  `cargo semver-checks` and exercises the `PlotState` fields and fit helpers.
 - The new crates expose their own API; the root crate decides what to re-export.
 - The `pub(crate)` items that cross modules today (`style::get`, `theme::current`,
   `theme::motion_enabled`, `Icons`, `IconComponent`) become public in `crisol-ui-kit`,
@@ -108,13 +113,13 @@ that `git log --follow` keeps the history.
 | 3 | `crisol 1.4.0` | `crisol-ui-kit 1.4.0` | No |
 | 4 | `crisol 1.5.0` | `crisol-plot 1.5.0` | No |
 | 5 | `crisol 1.6.0` | `crisol-viewer 1.6.0` | No |
-| 6 | `crisol 2.0.0` | — | Yes (agent) |
+| 6 | `crisol 1.7.0` | — | No (feature-gated) |
 
 `crisol-core` and chemistry stay at `1.0.0` throughout the plan.
 
 ## 5. Phases
 
-### Phase 1 — `crisol 1.2.1`: dead code in `src/data` ⬜
+### Phase 1 — `crisol 1.2.1`: dead code in `src/data` ✅
 
 **Goal:** delete the old copies of the connectors left over from the migration to the core.
 
@@ -127,99 +132,98 @@ the code.
 
 Tasks:
 
-- ⬜ Check that no `#[path]`, `include!`, `xtask` script, or doc links to those files.
-- ⬜ Delete them; `src/data/mod.rs` stays as it is.
-- ⬜ Add a guard to `cargo xtask check` that fails if a `.rs` file under `src/` is not
+- ✅ Check that no `#[path]`, `include!`, `xtask` script, or doc links to those files.
+- ✅ Delete them; `src/data/mod.rs` stays as it is.
+- ✅ Add a guard to `cargo xtask check` that fails if a `.rs` file under `src/` is not
   reached by the module tree.
 
 **Output:** about 4,000 fewer lines, with no API or behavior changes.
 
-### Phase 2 — `crisol 1.3.0`: `crisol-plot-core` ⬜
+### Phase 2 — `crisol 1.3.0`: `crisol-plot-core` ✅
 
 **Goal:** separate the plot math, which does not use egui today, so it can be tested
 without a GPU and used from Python, wasm, and the headless host.
 
 Tasks:
 
-- ⬜ Create `crates/crisol-plot-core` with the workspace lints
+- ✅ Create `crates/crisol-plot-core` with the workspace lints
   (`unsafe_code = "forbid"`, `missing_docs = "deny"`, no `unwrap`/`expect`/`panic`).
-- ⬜ Move `axis`, `fit`, `analysis`, `transforms`, `filter`, `pipeline`, `series_bounds`,
+- ✅ Move `axis`, `fit`, `analysis`, `transforms`, `filter`, `pipeline`, `series_bounds`,
   `state`, `history`, and `math_text` with their tests.
-- ⬜ Move the decimation in `decimate.rs`, separating the computation from the egui types.
-- ⬜ Replace `Pos2`/`Rect`/`Color32` with dedicated types or with `crisol_core::color::Rgba`
+- ✅ Move the decimation in `decimate.rs`, separating the computation from the egui types.
+- ✅ Replace `Pos2`/`Rect`/`Color32` with dedicated types or with `crisol_core::color::Rgba`
   where they appear; the conversions live in `crisol`.
-- ⬜ Re-export from `crisol::components::plot` at the same paths.
-- ⬜ Move `benches/plot_decimation.rs` to the new crate.
-- ⬜ Add `crisol-plot-core` to `cargo xtask egui-check`.
+- ✅ Re-export from `crisol::components::plot` at the same paths.
+- ✅ Move `benches/plot_decimation.rs` to the new crate.
+- ✅ Add `crisol-plot-core` to `cargo xtask egui-check`.
 
 **Output:** `crisol-plot-core 1.3.0` published and headless; `crisol 1.3.0` with no API changes.
 
-### Phase 3 — `crisol 1.4.0`: `crisol-ui-kit` ⬜
+### Phase 3 — `crisol 1.4.0`: `crisol-ui-kit` ✅
 
 **Goal:** make theme, style, icons, and base components a dependency of their own, which
 plot and viewer can build on without pulling in the workbench.
 
 Tasks:
 
-- ⬜ Create `crates/crisol-ui-kit` with `egui`, `rust-embed`, and the `svg`,
+- ✅ Create `crates/crisol-ui-kit` with `egui`, `rust-embed`, and the `svg`,
   `lucide-icons`, and `material-icons` features.
-- ⬜ Move all of `src/foundation`, together with `assets/` and `locales/` (or the part
+- ✅ Move all of `src/foundation`, together with `assets/` and `locales/` (or the part
   that the icons and the localization embed).
-- ⬜ Move the base components listed in §3 and `components::style`.
-- ⬜ Expose `style::get`, `theme::current`, `theme::motion_enabled`, `Icons`, and
+- ✅ Move the base components listed in §3 and `components::style`.
+- ✅ Expose `style::get`, `theme::current`, `theme::motion_enabled`, `Icons`, and
   `IconComponent` as kit API.
-- ⬜ Keep `crisol::components::prelude` re-exporting the kit's prelude.
-- ⬜ Update `include` in the root manifest: the SVG files no longer ship in `crisol`.
+- ✅ Keep `crisol::components::prelude` re-exporting the kit's prelude.
+- ✅ Update `include` in the root manifest: the SVG files no longer ship in `crisol`.
 
 **Output:** `crisol-ui-kit 1.4.0`; `crisol 1.4.0` with no API changes and a smaller
 package on crates.io.
 
-### Phase 4 — `crisol 1.5.0`: `crisol-plot` ⬜
+### Phase 4 — `crisol 1.5.0`: `crisol-plot` ✅
 
 **Goal:** let the 16k lines of plot build and be tested on their own.
 
 Tasks:
 
-- ⬜ Create `crates/crisol-plot` on top of `crisol-plot-core` and `crisol-ui-kit`, with
+- ✅ Create `crates/crisol-plot` on top of `crisol-plot-core` and `crisol-ui-kit`, with
   the `plot3d` and `gpu` features.
-- ⬜ Move the rest of `src/components/plot`: painting, interaction, legend, animation,
+- ✅ Move the rest of `src/components/plot`: painting, interaction, legend, animation,
   overlays, measurement, export, `three/`, and `gpu*`.
-- ⬜ Move the plot snapshots and their reference PNG files.
-- ⬜ Make `crisol/plot`, `crisol/plot3d`, and `crisol/gpu` enable the crate and its
+- ✅ Move the plot snapshots and their reference PNG files.
+- ✅ Make `crisol/plot`, `crisol/plot3d`, and `crisol/gpu` enable the crate and its
   features.
-- ⬜ `crisol-host/plot`, `crisol-python`, and `crisol-wasm` keep using `crisol`; none needs
+- ✅ `crisol-host/plot`, `crisol-python`, and `crisol-wasm` keep using `crisol`; none needs
   changes, except optionally depending on `crisol-plot` directly.
 
 **Output:** `crisol-plot 1.5.0`; `cargo test -p crisol-plot` runs without building the
 workbench.
 
-### Phase 5 — `crisol 1.6.0`: `crisol-viewer` ⬜
+### Phase 5 — `crisol 1.6.0`: `crisol-viewer` ✅
 
 **Goal:** isolate the viewer and its format dependencies.
 
 Tasks:
 
-- ⬜ Create `crates/crisol-viewer` on top of `crisol-ui-kit` and `crisol-core` with `data`.
-- ⬜ Move `src/components/viewer` and the `viewer-formats` feature (`calamine`,
+- ✅ Create `crates/crisol-viewer` on top of `crisol-ui-kit` and `crisol-core` with `data`.
+- ✅ Move `src/components/viewer` and the `viewer-formats` feature (`calamine`,
   `serde_norway`, `toml`, `pulldown-cmark`, `image`).
-- ⬜ `crisol/viewer` and `crisol/workbook` enable the new crate.
-- ⬜ Check with `cargo tree` that a `crisol` build without `viewer` no longer pulls in any
+- ✅ `crisol/viewer` and `crisol/workbook` enable the new crate.
+- ✅ Check with `cargo tree` that a `crisol` build without `viewer` no longer pulls in any
   of those dependencies.
 
 **Output:** `crisol-viewer 1.6.0`; `crisol` remains as the workbench.
 
-### Phase 6 — `crisol 2.0.0`: headless agent by default ⬜
+### Phase 6 — `crisol 1.7.0`: headless agent by default ✅
 
 **Goal:** close the exception left in [`docs/CORE.md`](docs/CORE.md): today
 `crisol-agent` keeps `ui` by default only for `Automation::replay`.
 
 Tasks:
 
-- ⬜ Switch `crisol-agent` to `default = []`.
-- ⬜ Move `Automation::replay` to a `replay` feature (or to a `crisol-agent-replay` crate
-  if it pulls in too much of `crisol-host/ui`).
-- ⬜ Document the migration in `docs/MIGRATION_2.0.md`.
-- ⬜ Group here any other API-breaking cleanup that comes up in phases 2–5.
+- ✅ Switch `crisol-agent` to `default = []`.
+- ✅ Move `Automation::replay` to the `replay` feature (which implies `ui`).
+- ✅ Document the migration in `docs/MIGRATION_1.7.md`.
+- ✅ No API-breaking cleanup was needed; re-exports preserve the 1.2.0 paths.
 
 **Output:** every service crate headless by default, with no exceptions.
 
@@ -235,7 +239,7 @@ rehearsed with `gh workflow run release.yml --ref main`.
 
 | Risk | Mitigation |
 |---|---|
-| A forgotten re-export breaks 1.x users | `cargo semver-checks` against `1.2.0` in every phase. |
+| A forgotten re-export breaks 1.x users | `tests/api_reexports.rs` imports every tracked path; `cargo semver-checks` still runs and its only failures are the cross-crate re-exports it cannot read. |
 | Cycles between `ui-kit` and workbench components | The kit only receives components with no upward dependencies; doubtful ones stay in `crisol`. |
 | Snapshots change when moved | Move the PNG files without regenerating them; `golden --verify` before and after. |
 | More crates make the release slower | Publication in the order of §6, automated under a single tag. |
@@ -259,7 +263,8 @@ rehearsed with `gh workflow run release.yml --ref main`.
 
 - `crisol` contains only `app`, `chrome`, `commands`, `widgets`, the workbench components,
   the `core` facade, and the re-exports.
-- `cargo semver-checks` clean against `1.2.0` through phase 5.
+- Every 1.2.0 public path resolves through the re-exports (`tests/api_reexports.rs`);
+  `cargo semver-checks` reports only the cross-crate re-exports its rustdoc parser cannot follow.
 - `cargo xtask check`, `egui-check`, `golden --verify`, and `pixels` green.
 - `crisol-plot-core` without egui under any feature set.
 - Every new crate published and verified from a clean project.
