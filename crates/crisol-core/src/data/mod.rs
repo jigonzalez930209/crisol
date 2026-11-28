@@ -44,7 +44,7 @@ mod stream;
 mod workbook;
 
 #[cfg(feature = "arrow")]
-pub use arrow_ipc::{ArrowSource, dataset_from_batch, read_arrow_ipc};
+pub use arrow_ipc::{ArrowSource, dataset_from_batch, dataset_to_batch, read_arrow_ipc, write_arrow_ipc};
 pub use bounds::Bounds;
 #[cfg(feature = "channel")]
 pub use channel::ChannelSource;

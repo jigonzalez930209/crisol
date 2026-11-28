@@ -4,9 +4,10 @@ use arrow::array::{
     Array, ArrayRef, BooleanArray, Date32Array, Float32Array, Float64Array, Int8Array, Int16Array, Int32Array,
     Int64Array, StringArray, TimestampNanosecondArray, UInt8Array, UInt16Array, UInt32Array, UInt64Array,
 };
-use arrow::datatypes::DataType;
+use arrow::datatypes::{DataType, Field, Schema};
 use arrow::record_batch::RecordBatch;
 use std::path::Path;
+use std::sync::Arc;
 
 use super::column::Column;
 use super::dataset::Dataset;
@@ -52,6 +53,114 @@ pub fn dataset_from_batch(batch: &RecordBatch) -> Result<Dataset, DataError> {
         columns.push(column_from_array(field.name(), array)?);
     }
     Ok(Dataset::from_columns(columns))
+}
+
+/// Write a dataset as an Arrow IPC file.
+///
+/// # Errors
+/// When Arrow rejects the batch or the writer fails.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::{Column, Dataset, write_arrow_ipc};
+///
+/// let data = Dataset::from_columns([Column::ints("n", vec![1, 2])]);
+/// assert!(!write_arrow_ipc(&data).expect("ipc").is_empty());
+/// ```
+pub fn write_arrow_ipc(data: &Dataset) -> Result<Vec<u8>, DataError> {
+    let batch = dataset_to_batch(data)?;
+    let mut bytes = Vec::new();
+    {
+        let mut writer = arrow::ipc::writer::FileWriter::try_new(&mut bytes, &batch.schema())
+            .map_err(|error| DataError::Connector(error.to_string()))?;
+        writer
+            .write(&batch)
+            .map_err(|error| DataError::Connector(error.to_string()))?;
+        writer
+            .finish()
+            .map_err(|error| DataError::Connector(error.to_string()))?;
+    }
+    Ok(bytes)
+}
+
+/// Convert a dataset into an Arrow record batch (zero-copy for the column buffers
+/// when the dataset was built from Arrow).
+///
+/// # Errors
+/// When Arrow rejects the schema or an array length.
+/// # Example
+///
+/// ```
+/// use crisol_core::data::{Column, Dataset, dataset_to_batch};
+///
+/// let data = Dataset::from_columns([Column::ints("n", vec![1, 2])]);
+/// let batch = dataset_to_batch(&data).expect("batch");
+/// assert_eq!(batch.num_rows(), 2);
+/// ```
+pub fn dataset_to_batch(data: &Dataset) -> Result<RecordBatch, DataError> {
+    let mut fields = Vec::with_capacity(data.width());
+    let mut arrays: Vec<ArrayRef> = Vec::with_capacity(data.width());
+    for column in data.columns() {
+        let validity = column.validity.as_deref();
+        let field = Field::new(
+            &column.name,
+            match column.kind() {
+                super::column::ColumnType::Float => DataType::Float64,
+                super::column::ColumnType::Int => DataType::Int64,
+                super::column::ColumnType::Bool => DataType::Boolean,
+                super::column::ColumnType::Text | super::column::ColumnType::Category => DataType::Utf8,
+                super::column::ColumnType::Date => DataType::Date32,
+                super::column::ColumnType::Time => DataType::Timestamp(arrow::datatypes::TimeUnit::Nanosecond, None),
+            },
+            validity.is_some(),
+        );
+        fields.push(field);
+        arrays.push(match &column.values {
+            super::column::ColumnValues::Float(values) => Arc::new(Float64Array::from(
+                values
+                    .iter()
+                    .enumerate()
+                    .map(|(index, value)| validity.is_none_or(|valid| valid.get(index).copied().unwrap_or(true)).then_some(*value))
+                    .collect::<Vec<_>>(),
+            )) as ArrayRef,
+            super::column::ColumnValues::Int(values)
+            | super::column::ColumnValues::Date(values)
+            | super::column::ColumnValues::Time(values) => {
+                let optional = values
+                    .iter()
+                    .enumerate()
+                    .map(|(index, value)| validity.is_none_or(|valid| valid.get(index).copied().unwrap_or(true)).then_some(*value))
+                    .collect::<Vec<_>>();
+                match column.kind() {
+                    super::column::ColumnType::Date => Arc::new(Date32Array::from(
+                        optional
+                            .into_iter()
+                            .map(|value| value.map(|value| value as i32))
+                            .collect::<Vec<_>>(),
+                    )) as ArrayRef,
+                    super::column::ColumnType::Time => Arc::new(TimestampNanosecondArray::from(optional)) as ArrayRef,
+                    _ => Arc::new(Int64Array::from(optional)) as ArrayRef,
+                }
+            }
+            super::column::ColumnValues::Bool(values) => Arc::new(BooleanArray::from(
+                values
+                    .iter()
+                    .enumerate()
+                    .map(|(index, value)| validity.is_none_or(|valid| valid.get(index).copied().unwrap_or(true)).then_some(*value))
+                    .collect::<Vec<_>>(),
+            )) as ArrayRef,
+            super::column::ColumnValues::Text(values) | super::column::ColumnValues::Category(values) => {
+                Arc::new(StringArray::from(
+                    values
+                        .iter()
+                        .enumerate()
+                        .map(|(index, value)| validity.is_none_or(|valid| valid.get(index).copied().unwrap_or(true)).then_some(value.as_str()))
+                        .collect::<Vec<_>>(),
+                )) as ArrayRef
+            }
+        });
+    }
+    RecordBatch::try_new(Arc::new(Schema::new(fields)), arrays).map_err(|error| DataError::Connector(error.to_string()))
 }
 
 pub(crate) fn column_from_array(name: &str, array: &ArrayRef) -> Result<Column, DataError> {
@@ -408,6 +517,20 @@ mod tests {
             ],
         )
         .expect("batch")
+    }
+
+    #[test]
+    fn a_dataset_round_trips_through_a_batch() {
+        let data = Dataset::from_columns([
+            Column::floats("x", vec![1.0, f64::NAN]).with_validity([true, false]),
+            Column::ints("n", vec![1, 2]),
+            Column::text("label", ["a", "b"]),
+        ]);
+        let batch = dataset_to_batch(&data).expect("batch");
+        let restored = dataset_from_batch(&batch).expect("dataset");
+        assert_eq!(restored.row_count(), 2);
+        assert_eq!(restored.cell(1, 0), crate::data::CellValue::Null);
+        assert_eq!(restored.cell(1, 2), crate::data::CellValue::Text("b"));
     }
 
     #[test]

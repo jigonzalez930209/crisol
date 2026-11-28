@@ -164,7 +164,7 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 ### Track B progress
 
 - [x] B1 — `polars` feature with `PolarsSource`; conformance suite passes.
-- [ ] B2 — Arrow zero-copy everywhere.
+- [x] B2 — Arrow zero-copy: Python C Data Interface, C ABI import/export, and wasm Arrow IPC bridge.
 - [ ] B3 — HDF5, NetCDF, and Zarr.
 - [ ] B6 — Query language v2.
 - [ ] B7 — Data lineage.

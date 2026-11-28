@@ -1018,6 +1018,8 @@ dependencies = [
 name = "crisol-c"
 version = "1.8.1"
 dependencies = [
+ "arrow",
+ "crisol-core",
  "crisol-host",
  "serde_json",
 ]

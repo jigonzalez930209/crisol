@@ -26,6 +26,18 @@ char *crisol_host_frame(CrisolHost *host);
 /* Open the native window on the calling thread. Returns 0 on success. */
 int crisol_host_run(CrisolHost *host);
 
+/* Arrow C Data Interface (arrow/c/abi.h). The import consumes `array`. */
+struct ArrowArray;
+struct ArrowSchema;
+/* Register a dataset from Arrow. Returns 0 on success. */
+int crisol_host_set_dataset_arrow(CrisolHost *host, const char *name,
+                                  struct ArrowArray *array,
+                                  const struct ArrowSchema *schema);
+/* Export a dataset to Arrow; the caller owns and releases both structs. */
+int crisol_host_dataset_arrow(CrisolHost *host, const char *name,
+                              struct ArrowArray *array,
+                              struct ArrowSchema *schema);
+
 /* The JSON Schema for HostSpec, newly allocated. */
 char *crisol_host_schema(void);
 /* The ABI version. */

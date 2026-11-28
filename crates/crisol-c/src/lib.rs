@@ -11,6 +11,10 @@ use std::ffi::{CStr, CString, c_char, c_int};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 
+use arrow::array::{Array, StructArray};
+use arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema};
+use arrow::record_batch::RecordBatch;
+use crisol_core::data::{dataset_from_batch, dataset_to_batch};
 use crisol_host::{Host, HostSpec, Patch};
 
 /// The opaque C host handle.
@@ -150,6 +154,114 @@ pub unsafe extern "C" fn crisol_host_apply_patch(host: *mut CrisolHost, patch_js
                 -1
             }
         }
+    })
+}
+
+/// Register a dataset from the Arrow C Data Interface.
+///
+/// # Safety
+/// `host` must be a live handle, `name` a valid C string, and `array`/`schema` must
+/// follow the Arrow C Data Interface. The call consumes `array`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn crisol_host_set_dataset_arrow(
+    host: *mut CrisolHost,
+    name: *const c_char,
+    array: *mut FFI_ArrowArray,
+    schema: *const FFI_ArrowSchema,
+) -> c_int {
+    guarded(-1, || {
+        let Some(host) = (unsafe { host.as_ref() }) else {
+            set_error("host is null");
+            return -1;
+        };
+        let Some(name) = (unsafe { utf8(name, "name") }) else {
+            return -1;
+        };
+        if array.is_null() || schema.is_null() {
+            set_error("Arrow array and schema are required");
+            return -1;
+        }
+        let array = unsafe { std::ptr::read(array) };
+        let schema = unsafe { &*schema };
+        let data = match unsafe { arrow::ffi::from_ffi(array, schema) } {
+            Ok(data) => data,
+            Err(error) => {
+                set_error(error.to_string());
+                return -1;
+            }
+        };
+        let batch = RecordBatch::from(StructArray::from(data));
+        let dataset = match dataset_from_batch(&batch) {
+            Ok(dataset) => dataset,
+            Err(error) => {
+                set_error(error.to_string());
+                return -1;
+            }
+        };
+        let mut guard = host.host.lock().unwrap_or_else(|error| error.into_inner());
+        let Some(host) = guard.as_mut() else {
+            set_error("the host was consumed by crisol_host_run");
+            return -1;
+        };
+        host.set_dataset(name, dataset);
+        0
+    })
+}
+
+/// Export a registered dataset through the Arrow C Data Interface.
+///
+/// # Safety
+/// `host` must be live, `name` valid, and the output pointers writable. The caller owns
+/// the returned structs and must release them with the Arrow release callback.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn crisol_host_dataset_arrow(
+    host: *mut CrisolHost,
+    name: *const c_char,
+    array: *mut FFI_ArrowArray,
+    schema: *mut FFI_ArrowSchema,
+) -> c_int {
+    guarded(-1, || {
+        let Some(host) = (unsafe { host.as_ref() }) else {
+            set_error("host is null");
+            return -1;
+        };
+        let Some(name) = (unsafe { utf8(name, "name") }) else {
+            return -1;
+        };
+        if array.is_null() || schema.is_null() {
+            set_error("Arrow output pointers are required");
+            return -1;
+        }
+        let guard = host.host.lock().unwrap_or_else(|error| error.into_inner());
+        let Some(host) = guard.as_ref() else {
+            set_error("the host was consumed by crisol_host_run");
+            return -1;
+        };
+        let Some(dataset) = host.dataset(name) else {
+            set_error(format!("dataset `{name}` is not registered"));
+            return -1;
+        };
+        let batch = match dataset_to_batch(dataset) {
+            Ok(batch) => batch,
+            Err(error) => {
+                set_error(error.to_string());
+                return -1;
+            }
+        };
+        let struct_array = StructArray::new(batch.schema().fields().clone(), batch.columns().to_vec(), None);
+        let data = struct_array.into_data();
+        let (arrow_array, arrow_schema) = match arrow::ffi::to_ffi(&data) {
+            Ok(value) => value,
+            Err(error) => {
+                set_error(error.to_string());
+                return -1;
+            }
+        };
+        unsafe {
+            std::ptr::write(array, arrow_array);
+            std::ptr::write(schema, arrow_schema);
+        }
+        0
     })
 }
 
@@ -325,5 +437,34 @@ mod tests {
             .to_str()
             .expect("utf-8 error");
         assert!(message.contains("not valid UTF-8"), "{message}");
+    }
+}
+
+#[cfg(test)]
+mod arrow_tests {
+    use super::*;
+    use crisol_core::data::{Column, Dataset};
+
+    #[test]
+    fn an_arrow_dataset_round_trips_through_the_c_abi() {
+        let dataset = Dataset::from_columns([Column::ints("n", vec![1, 2, 3])]);
+        let batch = dataset_to_batch(&dataset).expect("batch");
+        let array = StructArray::new(batch.schema().fields().clone(), batch.columns().to_vec(), None);
+        let data = array.into_data();
+        let (arrow_array, arrow_schema) = arrow::ffi::to_ffi(&data).expect("ffi");
+        let spec = r#"{"version":1,"widgets":[]}"#;
+        let host = unsafe { crisol_host_new(std::ffi::CString::new(spec).expect("cstring").as_ptr()) };
+        assert!(!host.is_null());
+        let name = std::ffi::CString::new("numbers").expect("name");
+        let status = unsafe {
+            crisol_host_set_dataset_arrow(host, name.as_ptr(), Box::into_raw(Box::new(arrow_array)), &arrow_schema)
+        };
+        assert_eq!(status, 0, "set_dataset");
+        let mut out_array = std::mem::MaybeUninit::<FFI_ArrowArray>::uninit();
+        let mut out_schema = std::mem::MaybeUninit::<FFI_ArrowSchema>::uninit();
+        let status =
+            unsafe { crisol_host_dataset_arrow(host, name.as_ptr(), out_array.as_mut_ptr(), out_schema.as_mut_ptr()) };
+        assert_eq!(status, 0, "dataset_arrow");
+        unsafe { crisol_host_free(host) };
     }
 }
