@@ -133,7 +133,7 @@ and `crisol-viewer 1.6.0` sit under the workbench. `crisol-agent` defaults to no
 
 | Check | Result | Evidence |
 |---|---|---|
-| `cargo xtask check --allow-missing` | PASS | fmt, style-lint, module-tree, clippy, doc, tests, template, C ABI, deny, semver note, MSRV 1.95 |
+| `cargo xtask check --allow-missing` | PASS | fmt, style-lint, module-tree, clippy, doc, tests, template, C ABI, deny, semver major-mode, MSRV 1.95 |
 | `cargo test --workspace --all-features` | PASS | 97 test binaries, including the moved plot and viewer suites |
 | Plot snapshots | PASS | same PNG content in `crates/crisol-plot/tests/snapshots` |
 | `cargo xtask egui-check` | PASS | `crisol-plot-core` and every headless service crate |
