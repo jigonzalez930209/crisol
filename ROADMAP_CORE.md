@@ -402,18 +402,19 @@ Tareas:
 
 **Publicación:** `crisol-core-v0.5.0`.
 
-### Fase 6 — `crisol-core 1.0.0`
+### Fase 6 — `crisol-core 1.0.0` 🟡
 
 **Objetivo:** publicar la base estable.
 
 Tareas:
 
-- Cerrar la API y el schema.
-- Verificar que dos aplicaciones internas compilan contra el core.
-- Publicar `crisol-core 1.0.0`.
-- Actualizar la tabla de compatibilidad y la guía de migración.
-- Añadir un ejemplo headless: carga un spec, aplica patches, ejecuta comandos, guarda
-  workspace y consulta datos, sin egui.
+- 🟡 Cerrar la API y el schema: el schema está congelado y tiene snapshot; la revisión
+  de `#[non_exhaustive]` y los ejemplos de cada ítem siguen pendientes.
+- 🟡 Dos aplicaciones internas compilan contra el core: la UI y el host lo hacen; falta
+  una segunda aplicación headless independiente.
+- 🟡 `crisol-core 1.0.0` no se ha publicado; `0.2.0` pasa el dry-run.
+- ✅ `MIGRATION_CORE.md` escrito.
+- ✅ Ejemplo headless en `crates/crisol-core/examples/headless.rs`.
 
 **Salida:** `crisol-core 1.0.0` publicado; `cargo semver-checks` sin diff inexplicado.
 

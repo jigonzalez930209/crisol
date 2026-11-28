@@ -40,6 +40,7 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 21 | `cargo llvm-cov -p crisol-core --summary-only` | PASS 85.06 % lines | line coverage gate (ROB-05); branch instrumentation needs nightly |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
+| 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
 
 ## 3. Manual review
 
@@ -69,7 +70,8 @@ Each command was run from the repository root; the log is kept under `target/`.
 Phase 5 is partially done: jobs/events, the fuzz targets, and the 85 % line-coverage
 gate are green; branch coverage needs a nightly instrumented run, `miri` was not
 installed, and the Go conformance client could not run because `go` is not installed.
-The 1.0 freeze remains. `ThemeState` still lives in
+The 1.0 freeze remains. `MIGRATION_CORE.md` and the headless example are written;
+`crisol-core 1.0.0` is not published. `ThemeState` still lives in
 the UI as an adapter on top of the core tokens. The phase 1–3 IDs are green; phase 4+
 IDs are not activated in `xtask spec-check` yet.
 
