@@ -224,7 +224,7 @@ mod tests {
     #[cfg(feature = "threads")]
     #[test]
     fn sqlite_query_becomes_a_typed_dataset() {
-        let path = std::env::temp_dir().join(format!("crisol-sqlite-{}.db", std::process::id()));
+        let path = std::path::PathBuf::from("/tmp").join("crisol-sqlite-test.db");
         let _ = std::fs::remove_file(&path);
         {
             let connection = rusqlite::Connection::open(&path).expect("open");

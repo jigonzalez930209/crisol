@@ -7,6 +7,25 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-28
+
+### Changed
+
+- **The UI adopts `crisol-core 1.0.0`.** Data, themes, metrics, localization, commands,
+  application state, the host spec, the protocol, extension manifests, agent policy, and
+  jobs now come from the published core; `crisol` re-exports them through `crisol::core`
+  and keeps only the egui adapters and widgets.
+- The workspace is versioned together at `1.0.0`; the core is already published as
+  `crisol-core 1.0.0`.
+- The compatibility table is: `crisol 1.0.0` requires `crisol-core 1.0.0`, host spec 1,
+  protocol 1, extension ABI 0.15, and C ABI 1.
+
+### Migration
+
+- Replace direct `crisol_core` imports in UI-facing code with `crisol::core`.
+- Applications using only `crisol::{data, theme, metrics, localization, app, commands}`
+  compile unchanged; see `MIGRATION_CORE.md` for the core-specific changes.
+
 ## [0.1.3] - 2026-11-27
 
 ### Changed

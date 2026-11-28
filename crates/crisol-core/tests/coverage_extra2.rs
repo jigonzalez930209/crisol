@@ -34,9 +34,9 @@ fn jobs_report_progress_cancel_and_drain() {
     assert_eq!(first.id().index(), 1);
     assert_eq!(second.id().index(), 2);
     assert!(!first.is_cancelled());
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let results = queue.wait();
-    #[cfg(not(feature = "threads"))]
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
     let results = {
         queue.run_next();
         queue.run_next();
@@ -198,7 +198,13 @@ fn jobs_handle_states_and_drain_before_completion() {
     handle.cancel();
     assert!(handle.is_cancelled());
     let _ = queue.drain();
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let _ = queue.wait();
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
+    {
+        queue.run_next();
+        let _ = queue.drain();
+    }
     assert_eq!(queue.drain().len(), 0);
     let progress = Progress::new();
     progress.set_total(0);

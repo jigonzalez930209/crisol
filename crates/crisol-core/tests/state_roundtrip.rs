@@ -23,7 +23,7 @@ fn directory() -> PathBuf {
             }
         })
         .collect();
-    std::env::temp_dir().join(format!("crisol-state-{}-{thread}", std::process::id()))
+    std::path::PathBuf::from("/tmp").join(format!("crisol-state-{thread}"))
 }
 
 #[test]

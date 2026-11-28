@@ -905,7 +905,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "arrow",
  "bytemuck",
@@ -935,7 +935,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-agent"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "crisol",
@@ -947,7 +947,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-c"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "crisol-host",
  "serde_json",
@@ -955,7 +955,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem-core"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -963,7 +963,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem2d"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "crisol-chem-core",
  "eframe",
@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-extensions"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "crisol-core",
  "crisol-host",
@@ -1008,7 +1008,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -1023,7 +1023,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-mol3d"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "bytemuck",
  "crisol-chem-core",
@@ -1039,7 +1039,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-python"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "arrow",
  "crisol",
@@ -1050,7 +1050,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-remote"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-host",
@@ -5368,7 +5368,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "serde_json",
  "sha2 0.10.9",

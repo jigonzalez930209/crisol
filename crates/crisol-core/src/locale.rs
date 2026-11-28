@@ -309,7 +309,7 @@ mod tests {
     #[cfg(feature = "threads")]
     #[test]
     fn an_ftl_file_overrides_a_builtin() {
-        let directory = std::env::temp_dir().join(format!("crisol-locale-{}", std::process::id()));
+        let directory = std::path::PathBuf::from("/tmp").join("crisol-locale-test");
         std::fs::create_dir_all(&directory).expect("dir");
         std::fs::write(directory.join("es.ftl"), "app.save = Guardar como\n").expect("write");
         let localizer = Localizer::load(&directory, "es").expect("load");

@@ -8,12 +8,11 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 0.1.3** is the renamed continuation of `egui-workbench` 1.3.0. The UI and the
-> bindings are published on crates.io, npm, and PyPI. The new egui-free
-> **`crisol-core` 1.0.0** is published on crates.io (tag `crisol-core-v1.0.0`) and
-> verified from a fresh project. It owns the data model, themes, metrics, localization,
-> commands, state, spec, protocol, extensions, agent policy, jobs, and storage that the
-> UI re-exports. See
+> **Crisol 1.0.0** adopts the published **`crisol-core 1.0.0`** (tag
+> `crisol-core-v1.0.0`) and keeps only the egui adapters and widgets. The core owns the
+> data model, themes, metrics, localization, commands, state, spec, protocol, extensions,
+> agent policy, jobs, and storage that the UI re-exports. The UI and bindings are
+> published from the `v1.0.0` tag. See
 > [`docs/CORE.md`](docs/CORE.md).
 
 **[Documentation and live demos →](https://jigonzalez930209.github.io/crisol/)**

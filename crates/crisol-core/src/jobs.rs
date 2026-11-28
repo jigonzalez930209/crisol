@@ -18,7 +18,7 @@
 //!
 //! let mut queue = JobQueue::new();
 //! queue.spawn(Double(21));
-//! # #[cfg(feature = "threads")]
+//! # #[cfg(all(feature = "threads", not(target_family = "wasm")))]
 //! # {
 //! let results = queue.wait();
 //! assert_eq!(results[0].1, Ok(42));
@@ -337,7 +337,7 @@ pub struct JobQueue<O: Send + 'static> {
     pending: Vec<PendingJob<O>>,
     results: Arc<Mutex<VecDeque<ResultRow<O>>>>,
     tokens: Vec<CancellationToken>,
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     workers: Vec<std::thread::JoinHandle<()>>,
 }
 
@@ -364,7 +364,7 @@ impl<O: Send + 'static> JobQueue<O> {
             pending: Vec::new(),
             results: Arc::new(Mutex::new(VecDeque::new())),
             tokens: Vec::new(),
-            #[cfg(feature = "threads")]
+            #[cfg(all(feature = "threads", not(target_family = "wasm")))]
             workers: Vec::new(),
         }
     }
@@ -382,7 +382,7 @@ impl<O: Send + 'static> JobQueue<O> {
         };
         let job: Arc<dyn Job<Output = O>> = Arc::new(job);
         self.tokens.push(token.clone());
-        #[cfg(feature = "threads")]
+        #[cfg(all(feature = "threads", not(target_family = "wasm")))]
         {
             let results = Arc::clone(&self.results);
             let worker_status = Arc::clone(&status);
@@ -402,7 +402,7 @@ impl<O: Send + 'static> JobQueue<O> {
                 }
             }));
         }
-        #[cfg(not(feature = "threads"))]
+        #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
         {
             self.pending.push((id, job, context, Arc::clone(&status)));
         }
@@ -444,7 +444,7 @@ impl<O: Send + 'static> JobQueue<O> {
     }
 
     /// Wait for every worker and return all results. Requires the `threads` feature.
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     pub fn wait(&mut self) -> Vec<ResultRow<O>> {
         let workers = std::mem::take(&mut self.workers);
         for worker in workers {
@@ -466,7 +466,7 @@ impl<O: Send + 'static> Drop for JobQueue<O> {
         for token in &self.tokens {
             token.cancel();
         }
-        #[cfg(feature = "threads")]
+        #[cfg(all(feature = "threads", not(target_family = "wasm")))]
         {
             let workers = std::mem::take(&mut self.workers);
             for worker in workers {

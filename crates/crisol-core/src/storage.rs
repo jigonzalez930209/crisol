@@ -79,9 +79,14 @@ fn atomic_write_with(
         .ok_or(StorageError::NoFileName)?;
     // A hidden sibling named after the whole file name: `with_extension` made `a.json`
     // and `a.txt` share a temporary, and two writers in one process shared it too.
+    // `process::id` is not implemented on wasm; one wasm instance is one process.
+    let process: u32 = if cfg!(target_family = "wasm") {
+        0
+    } else {
+        std::process::id()
+    };
     let temp = path.with_file_name(format!(
-        ".{name}.tmp-{}-{}",
-        std::process::id(),
+        ".{name}.tmp-{process}-{}",
         COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
     let written = (|| {
@@ -243,7 +248,7 @@ mod tests {
                 }
             })
             .collect();
-        std::env::temp_dir().join(format!("{prefix}-{}-{thread}", std::process::id()))
+        std::path::PathBuf::from("/tmp").join(format!("{prefix}-{thread}"))
     }
 
     #[test]

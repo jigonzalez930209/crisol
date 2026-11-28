@@ -337,7 +337,7 @@ mod tests {
                 }
             })
             .collect();
-        std::env::temp_dir().join(format!("{prefix}-{}-{thread}", std::process::id()))
+        std::path::PathBuf::from("/tmp").join(format!("{prefix}-{thread}"))
     }
 
     #[test]

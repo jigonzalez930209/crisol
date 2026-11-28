@@ -8,6 +8,10 @@ use std::path::Path;
 
 use crate::util;
 
+mod support;
+
+use support::{branch_percent, core_version, package_contents, wasmtime_path};
+
 const FEATURES: [&str; 17] = [
     "serde",
     "storage",
@@ -109,16 +113,33 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
     )?;
 
     if target_installed("wasm32-wasip2") {
-        util::run(
-            "cargo",
-            &["test", "-p", "crisol-core", "--target", "wasm32-wasip2", "--no-run"],
-            &[],
-        )?;
-        if util::have("wasmtime", &["--version"]) {
+        if let Some(wasmtime) = wasmtime_path() {
+            let runner = root.join("target/wasip2-runner.sh");
+            let script = format!(
+                "#!/usr/bin/env bash\nexec {} --dir /tmp --env TMPDIR=/tmp --env HOME=/tmp --dir {} --dir . \"$@\"\n",
+                wasmtime.display(),
+                root.canonicalize().unwrap_or_else(|_| root.clone()).display()
+            );
+            std::fs::write(&runner, script)?;
+            let _ = std::process::Command::new("chmod").arg("+x").arg(&runner).status();
             util::run(
                 "cargo",
-                &["test", "-p", "crisol-core", "--target", "wasm32-wasip2"],
-                &[],
+                &[
+                    "test",
+                    "-p",
+                    "crisol-core",
+                    "--target",
+                    "wasm32-wasip2",
+                    "--no-fail-fast",
+                ],
+                &[("CARGO_TARGET_WASM32_WASIP2_RUNNER", runner.to_string_lossy().as_ref())],
+            )?;
+        } else {
+            missing(
+                "wasmtime",
+                "curl https://wasmtime.dev/install.sh | bash",
+                allow_missing,
+                &mut skipped,
             )?;
         }
     } else {
@@ -301,25 +322,6 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
     }
 }
 
-fn core_version() -> String {
-    std::fs::read_to_string(util::root().join("crates/crisol-core/Cargo.toml"))
-        .ok()
-        .and_then(|text| {
-            text.lines()
-                .find_map(|line| line.trim().strip_prefix("version = \""))
-                .and_then(|value| value.strip_suffix('"'))
-                .map(str::to_owned)
-        })
-        .unwrap_or_default()
-}
-
-fn branch_percent(text: &str) -> Option<f64> {
-    let line = text.lines().find(|line| line.trim_start().starts_with("TOTAL"))?;
-    line.split_whitespace()
-        .filter_map(|token| token.strip_suffix('%').and_then(|value| value.parse::<f64>().ok()))
-        .next_back()
-}
-
 fn missing(step: &str, install: &str, allow_missing: bool, skipped: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
     if allow_missing {
         util::skip(step, install, skipped);
@@ -487,25 +489,5 @@ fn api_guard(root: &Path) -> Result<(), Box<dyn Error>> {
             eprintln!("core-check: {failure}");
         }
         Err(format!("core-check: {} API violation(s)", failures.len()).into())
-    }
-}
-
-/// The published package must not carry `target/`, docs, or test data.
-fn package_contents(root: &Path) -> Result<(), Box<dyn Error>> {
-    let list = util::capture("cargo", &["package", "--list", "-p", "crisol-core", "--allow-dirty"])
-        .ok_or("cargo package --list failed")?;
-    let mut failures = Vec::new();
-    for line in list.lines() {
-        let path = line.trim();
-        if path.starts_with("target/") || path.starts_with("docs-site/") || path.ends_with(".png") {
-            failures.push(path.to_owned());
-        }
-    }
-    let _ = root;
-    if failures.is_empty() {
-        println!("core-check: package contents clean ({} files)", list.lines().count());
-        Ok(())
-    } else {
-        Err(format!("core-check: unexpected packaged files {failures:?}").into())
     }
 }

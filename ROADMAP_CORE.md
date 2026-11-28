@@ -425,17 +425,17 @@ Tareas:
 
 **Publicación:** `crisol-core-v1.0.0`.
 
-### Fase 7 — `crisol 1.0.0` (el antiguo 2.0)
+### Fase 7 — `crisol 1.0.0` (el antiguo 2.0) 🟡
 
 **Objetivo:** que la UI adopte el core estable.
 
 Tareas:
 
-- `crisol` 1.0 depende de `crisol-core 1.0`.
-- Eliminar duplicados y deprecaciones.
-- Actualizar template, skill, docs y ejemplos.
-- Publicar `crisol 1.0.0`.
-- Mantener `egui-workbench` 1.3.0 archivado y sin cambios.
+- ✅ `crisol` 1.0 depende de `crisol-core 1.0`.
+- ✅ Duplicados eliminados: la UI re-exporta el core y conserva solo adaptadores egui.
+- ✅ Template, skill, docs y ejemplos actualizados a 1.0.0.
+- 🟡 `crisol 1.0.0` preparado y en dry-run; publicación pendiente del tag `v1.0.0`.
+- ✅ `egui-workbench` 1.3.0 archivado y sin cambios.
 
 **Salida:** UI 1.0 publicada; migración documentada; el antiguo “2.0” queda cumplido como
 Crisol 1.0.

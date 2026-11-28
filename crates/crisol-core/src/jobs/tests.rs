@@ -59,9 +59,9 @@ fn the_queue_runs_reports_and_joins() {
     let mut queue = JobQueue::new();
     let handle = queue.spawn(Work(41));
     assert_eq!(handle.progress().total(), None);
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let results = queue.wait();
-    #[cfg(not(feature = "threads"))]
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
     let results = {
         assert_eq!(queue.run_next(), Some(handle.id()));
         queue.drain()
@@ -72,12 +72,13 @@ fn the_queue_runs_reports_and_joins() {
 }
 
 #[test]
+#[cfg(not(target_family = "wasm"))]
 fn a_panic_is_reported_as_an_error() {
     let mut queue = JobQueue::new();
     let _ = queue.spawn(Boom);
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let results = queue.wait();
-    #[cfg(not(feature = "threads"))]
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
     let results = {
         queue.run_next();
         queue.drain()
@@ -90,9 +91,9 @@ fn cancelling_stops_a_job_and_drop_joins() {
     let mut queue = JobQueue::new();
     let handle = queue.spawn(Slow);
     handle.cancel();
-    #[cfg(feature = "threads")]
+    #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let results = queue.wait();
-    #[cfg(not(feature = "threads"))]
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
     let results = {
         queue.run_next();
         queue.drain()
