@@ -1,5 +1,18 @@
 # Changelog: crisol-core
 
+## 1.0.0
+
+API freeze candidate. The public surface is documented and linted:
+
+- every growable public enum/public-field struct is `#[non_exhaustive]`;
+- configuration types implement `Default`;
+- every public item has a compiling doctest (240 items);
+- every error is a `thiserror` type, `Send + Sync + 'static`;
+- jobs/events, the spec/protocol, extension manifests, and agent permissions are
+  part of the stable core;
+- line coverage 85 % and branch coverage 75 % are enforced.
+
+
 ## 0.2.0
 
 Commands and input leave egui:

@@ -16,6 +16,7 @@ pub mod journal;
 pub mod layout;
 pub mod recovery;
 pub mod session;
+pub mod theme_state;
 
 pub use crate::storage::SessionPaths;
 pub use close_guard::CloseGuard;
@@ -27,3 +28,4 @@ pub use layout::{EditorGroup, EditorGroupId, Layout, LayoutNode, LayoutTab, Spli
 pub use recovery::recover;
 pub use recovery::{HotExit, Recovery, RecoveryError, Stash, StashDocument};
 pub use session::{SessionError, Workspace, WorkspaceDocument, WorkspacePanels, WorkspacePlotView};
+pub use theme_state::ThemeState;

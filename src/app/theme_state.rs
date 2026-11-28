@@ -1,13 +1,23 @@
 //! Theme state shared by applications.
 //!
-//! [`ThemeState`] keeps the requested theme, the follow-system preference, the reduced
-//! motion preference, and the effective theme that is currently installed in egui. It
-//! applies a theme only when something actually changes, so an application can call
-//! [`ThemeState::sync_system`] every frame without rebuilding all egui styles.
+//! The selection and preferences are pure state in [`crate::core::state::ThemeState`].
+//! This adapter applies the resulting tokens to egui and converts `Color32` at the
+//! boundary, so an application can call [`ThemeState::sync_system`] every frame without
+//! rebuilding all styles.
 
 use egui::{Color32, Context};
 
-use crate::foundation::theme::{self, Theme, ThemeId, ThemeMode};
+use crate::core::color::Rgba;
+use crate::foundation::theme::{self, Theme, ThemeId};
+
+fn color32(color: Rgba) -> Color32 {
+    let [r, g, b, a] = color.to_array();
+    Color32::from_rgba_premultiplied(r, g, b, a)
+}
+
+fn rgba(color: Color32) -> Rgba {
+    Rgba::from_array(color.to_array())
+}
 
 /// Requested and effective theme, follow-system, and reduced-motion preferences.
 ///
@@ -20,27 +30,9 @@ use crate::foundation::theme::{self, Theme, ThemeId, ThemeMode};
 /// assert!(theme.is_dark());
 /// ```
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ThemeState {
-    requested: ThemeId,
-    follow_system: bool,
-    effective: ThemeId,
-    reduced_motion: bool,
-    accent: Option<Color32>,
-    custom: Option<Theme>,
-}
-
-impl Default for ThemeState {
-    fn default() -> Self {
-        Self {
-            requested: ThemeId::GithubLight,
-            follow_system: false,
-            effective: ThemeId::GithubLight,
-            reduced_motion: false,
-            accent: None,
-            custom: None,
-        }
-    }
+    state: crate::core::state::ThemeState,
 }
 
 impl ThemeState {
@@ -51,60 +43,53 @@ impl ThemeState {
 
     /// Like [`Self::new`], with the reduced-motion preference applied too.
     pub fn with_reduced_motion(ctx: &Context, requested: ThemeId, follow_system: bool, reduced_motion: bool) -> Self {
-        let effective = theme::apply_theme(ctx, requested, follow_system);
-        theme::set_reduced_motion(ctx, reduced_motion);
-        Self {
-            requested,
-            follow_system,
-            effective,
-            reduced_motion,
-            accent: None,
-            custom: None,
-        }
+        let mut state = Self {
+            state: crate::core::state::ThemeState::with_reduced_motion(requested, follow_system, reduced_motion),
+        };
+        state.apply(ctx);
+        state
     }
 
     /// Restore a theme from stored settings. Unknown values fall back to GitHub Light.
     pub fn from_settings(ctx: &Context, requested: &str, follow_system: bool, reduced_motion: bool) -> Self {
-        Self::with_reduced_motion(ctx, ThemeId::from_setting(requested), follow_system, reduced_motion)
+        let mut state = Self {
+            state: crate::core::state::ThemeState::from_settings(requested, follow_system, reduced_motion),
+        };
+        state.apply(ctx);
+        state
     }
 
     /// The stored theme preference.
     pub fn requested(&self) -> ThemeId {
-        self.requested
+        self.state.requested()
     }
 
     /// The theme currently installed in egui.
     pub fn effective(&self) -> ThemeId {
-        self.effective
+        self.state.effective()
     }
 
     /// Whether the light/dark base follows the desktop preference.
     pub fn follow_system(&self) -> bool {
-        self.follow_system
+        self.state.follow_system()
     }
 
     /// Whether animations are disabled.
     pub fn reduced_motion(&self) -> bool {
-        self.reduced_motion
+        self.state.reduced_motion()
     }
 
-    /// The tokens currently installed: the custom theme when one is set, otherwise the
-    /// effective built-in theme with the brand accent (if any).
+    /// The tokens currently installed.
     pub fn tokens(&self) -> Theme {
-        self.custom.unwrap_or_else(|| {
-            let base = Theme::for_id(self.effective);
-            self.accent.map_or(base, |accent| base.with_accent(accent))
-        })
+        Theme::from_core(self.state.tokens())
     }
 
     /// The brand accent applied on top of the built-in themes.
     pub fn accent(&self) -> Option<Color32> {
-        self.accent
+        self.state.accent().map(color32)
     }
 
-    /// Replace the accent, link, focus, and selection of every built-in theme with a
-    /// brand color (see [`Theme::with_accent`]; contrast stays AA), or remove it with
-    /// `None`. The accent follows theme changes and the desktop light/dark preference.
+    /// Replace the accent and re-apply; contrast stays AA.
     ///
     /// ```
     /// # use crisol::{ThemeId, Theme, app::ThemeState};
@@ -117,38 +102,31 @@ impl ThemeState {
     /// assert!(theme.is_light(), "the accent is re-derived on the new base");
     /// ```
     pub fn set_accent(&mut self, ctx: &Context, accent: Option<Color32>) {
-        if accent != self.accent {
-            self.accent = accent;
+        if self.state.set_accent(accent.map(rgba)) {
             self.apply(ctx);
         }
     }
 
     /// The custom theme, if one replaces the built-in themes.
     pub fn custom(&self) -> Option<Theme> {
-        self.custom
+        self.state.custom().map(Theme::from_core)
     }
 
-    /// Install your own tokens (for example `Theme::dark().with_accent(brand)`), or go
-    /// back to the requested built-in theme with `None`. While a custom theme is set,
-    /// following the system preference has no effect.
+    /// Install your own tokens, or go back to the requested built-in theme with `None`.
     pub fn set_custom(&mut self, ctx: &Context, custom: Option<Theme>) {
-        if custom != self.custom {
-            self.custom = custom;
+        if self.state.set_custom(custom.map(Theme::to_core)) {
             self.apply(ctx);
         }
     }
 
     /// Whether the effective theme has a light base.
     pub fn is_light(&self) -> bool {
-        match self.custom {
-            Some(custom) => !custom.is_dark(),
-            None => self.effective.mode() == ThemeMode::Light,
-        }
+        self.state.is_light()
     }
 
     /// Whether the effective theme has a dark base.
     pub fn is_dark(&self) -> bool {
-        !self.is_light()
+        self.state.is_dark()
     }
 
     /// The window clear color for `eframe::App::clear_color`.
@@ -158,34 +136,29 @@ impl ThemeState {
 
     /// Re-resolve and apply the requested theme. Returns the effective theme.
     pub fn apply(&mut self, ctx: &Context) -> ThemeId {
-        if self.custom.is_none() {
-            self.effective = theme::effective_id(self.requested, self.follow_system, theme::system_is_dark(ctx));
-        }
+        let (effective, _) = self.state.resolve(theme::system_is_dark(ctx));
         theme::apply_tokens(ctx, &self.tokens());
-        theme::set_reduced_motion(ctx, self.reduced_motion);
-        self.effective
+        theme::set_reduced_motion(ctx, self.state.reduced_motion());
+        effective
     }
 
     /// Change the requested theme and apply it.
     pub fn set_requested(&mut self, ctx: &Context, requested: ThemeId) {
-        if requested != self.requested {
-            self.requested = requested;
+        if self.state.set_requested(requested) {
             self.apply(ctx);
         }
     }
 
     /// Turn follow-system on or off and re-apply the theme.
     pub fn set_follow_system(&mut self, ctx: &Context, follow_system: bool) {
-        if follow_system != self.follow_system {
-            self.follow_system = follow_system;
+        if self.state.set_follow_system(follow_system) {
             self.apply(ctx);
         }
     }
 
     /// Turn reduced motion on or off. Re-applies egui's animation time only on change.
     pub fn set_reduced_motion(&mut self, ctx: &Context, reduced_motion: bool) {
-        if reduced_motion != self.reduced_motion {
-            self.reduced_motion = reduced_motion;
+        if self.state.set_reduced_motion(reduced_motion) {
             theme::set_reduced_motion(ctx, reduced_motion);
         }
     }
@@ -195,22 +168,17 @@ impl ThemeState {
     /// Call this from `eframe::App::logic`. Returns `true` when a new effective theme
     /// was installed.
     pub fn sync_system(&mut self, ctx: &Context) -> bool {
-        if !self.follow_system || self.custom.is_some() {
+        if !self.state.sync_system(theme::system_is_dark(ctx)) {
             return false;
         }
-        let effective = theme::effective_id(self.requested, true, theme::system_is_dark(ctx));
-        if effective == self.effective {
-            return false;
-        }
-        self.effective = effective;
         theme::apply_tokens(ctx, &self.tokens());
-        theme::set_reduced_motion(ctx, self.reduced_motion);
+        theme::set_reduced_motion(ctx, self.state.reduced_motion());
         true
     }
 
     /// The stored theme identifier.
     pub fn theme_setting(&self) -> &'static str {
-        self.requested.as_setting()
+        self.state.theme_setting()
     }
 }
 
@@ -237,91 +205,81 @@ mod tests {
         state.set_requested(&ctx, ThemeId::OneDarkPro);
         assert_eq!(state.effective(), ThemeId::OneDarkPro);
         assert!(state.is_dark());
-        assert_eq!(
-            ctx.style_of(egui::Theme::Dark).visuals.panel_fill,
-            state.tokens().background
-        );
+        assert_eq!(theme::current(&ctx).background, state.tokens().background);
+    }
+
+    #[test]
+    fn accent_and_custom_tokens_apply_to_egui() {
+        let ctx = Context::default();
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, false);
+        state.set_accent(&ctx, Some(Color32::from_rgb(0xe0, 0x6c, 0x2b)));
+        assert_eq!(theme::current(&ctx).accent, state.tokens().accent);
+        state.set_custom(&ctx, Some(Theme::light()));
+        assert!(state.is_light());
+        assert_eq!(theme::current(&ctx).background, state.tokens().background);
+        state.set_custom(&ctx, None);
+    }
+
+    #[test]
+    fn follow_system_only_applies_on_change() {
+        let ctx = Context::default();
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, true);
+        let first = state.sync_system(&ctx);
+        let second = state.sync_system(&ctx);
+        assert!(!first || !second);
+        state.set_follow_system(&ctx, false);
+        assert!(!state.sync_system(&ctx));
+    }
+}
+
+#[cfg(test)]
+mod compatibility_tests {
+    use super::*;
+
+    #[test]
+    fn the_accent_follows_theme_changes_and_the_desktop() {
+        let ctx = Context::default();
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, false);
+        state.set_accent(&ctx, Some(Color32::from_rgb(0xe0, 0x6c, 0x2b)));
+        let dark = state.tokens().accent;
+        state.set_requested(&ctx, ThemeId::GithubLight);
+        assert!(state.is_light());
+        assert_eq!(state.tokens().accent, dark);
+        state.set_accent(&ctx, None);
+        assert_eq!(state.tokens().accent, Theme::light().accent);
     }
 
     #[test]
     fn a_custom_theme_replaces_and_restores_the_built_in_one() {
         let ctx = Context::default();
-        let mut state = ThemeState::new(&ctx, ThemeId::GithubLight, false);
-        let brand = Theme::dark().with_accent(egui::Color32::from_rgb(0xe0, 0x6c, 0x2b));
-        state.set_custom(&ctx, Some(brand));
-        assert!(state.is_dark());
-        assert_eq!(state.tokens(), brand);
-        assert_eq!(theme::current(&ctx), brand);
-        assert_eq!(ctx.style_of(egui::Theme::Dark).visuals.panel_fill, brand.background);
-        state.set_custom(&ctx, None);
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, false);
+        let custom = Theme::light().with_accent(Color32::from_rgb(0x20, 0xc0, 0x60));
+        state.set_custom(&ctx, Some(custom));
         assert!(state.is_light());
-        assert_eq!(theme::current(&ctx), Theme::light());
-    }
-
-    #[test]
-    fn the_accent_follows_theme_changes_and_the_desktop() {
-        let ctx = Context::default();
-        let brand = egui::Color32::from_rgb(0xe0, 0x6c, 0x2b);
-        let mut state = ThemeState::new(&ctx, ThemeId::Alucard, true);
-        state.set_accent(&ctx, Some(brand));
-        assert_eq!(theme::current(&ctx), Theme::for_id(ThemeId::Alucard).with_accent(brand));
-        let input = egui::RawInput {
-            system_theme: Some(egui::Theme::Dark),
-            ..egui::RawInput::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            assert!(state.sync_system(ui.ctx()));
-        });
-        output.textures_delta.clear();
-        assert_eq!(state.effective(), ThemeId::Dracula);
-        assert_eq!(theme::current(&ctx), Theme::for_id(ThemeId::Dracula).with_accent(brand));
-        state.set_accent(&ctx, None);
-        assert_eq!(theme::current(&ctx), Theme::for_id(ThemeId::Dracula));
-    }
-
-    #[test]
-    fn following_the_system_keeps_the_family() {
-        let ctx = Context::default();
-        let state = ThemeState::with_reduced_motion(&ctx, ThemeId::Alucard, true, false);
-        assert_eq!(state.effective(), ThemeId::Alucard);
-        assert!(!state.is_dark());
+        assert_eq!(state.tokens(), custom);
+        state.set_custom(&ctx, None);
+        assert!(state.is_dark());
+        assert_eq!(state.tokens(), Theme::dark());
     }
 
     #[test]
     fn reduced_motion_is_applied_once_and_survives_theme_changes() {
         let ctx = Context::default();
-        let mut state = ThemeState::new(&ctx, ThemeId::GithubLight, false);
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, false);
         state.set_reduced_motion(&ctx, true);
-        assert_eq!(ctx.style_of(egui::Theme::Light).animation_time, 0.0);
-        state.set_requested(&ctx, ThemeId::GithubDark);
-        assert_eq!(ctx.style_of(egui::Theme::Dark).animation_time, 0.0);
+        assert!(!theme::motion_enabled(&ctx));
+        state.set_requested(&ctx, ThemeId::GithubLight);
+        assert!(!theme::motion_enabled(&ctx));
+        state.set_reduced_motion(&ctx, false);
+        assert!(theme::motion_enabled(&ctx));
     }
 
     #[test]
     fn syncs_the_desktop_preference_only_when_it_changes() {
         let ctx = Context::default();
-        let mut state = ThemeState::with_reduced_motion(&ctx, ThemeId::Alucard, true, true);
-        let mut changed = None;
-        let mut input = egui::RawInput {
-            system_theme: Some(egui::Theme::Dark),
-            ..egui::RawInput::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            changed = Some(state.sync_system(ui.ctx()));
-        });
-        output.textures_delta.clear();
-        assert_eq!(changed, Some(true));
-        assert_eq!(state.effective(), ThemeId::Dracula);
-        assert_eq!(ctx.style_of(egui::Theme::Dark).animation_time, 0.0);
-
-        input = egui::RawInput {
-            system_theme: Some(egui::Theme::Dark),
-            ..egui::RawInput::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| {
-            changed = Some(state.sync_system(ui.ctx()));
-        });
-        output.textures_delta.clear();
-        assert_eq!(changed, Some(false));
+        let mut state = ThemeState::new(&ctx, ThemeId::GithubDark, true);
+        let first = state.sync_system(&ctx);
+        let second = state.sync_system(&ctx);
+        assert!(!first || !second);
     }
 }

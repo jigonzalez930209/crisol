@@ -44,10 +44,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Phase 5 is extracted and API-linted; the remaining 1.0 work is `cargo-semver-checks`,
-branch coverage, `miri`, and the publication. Phases 1–4 are extracted:
-data/theme/storage, commands/keys, application state, and
-spec/protocol/extensions/agent.
+Phases 1–5 are extracted, API-linted, and frozen at `crisol-core 1.0.0`. All gates are
+green, including branch coverage, `miri`, the Go client, and `cargo-semver-checks`
+against 0.1.3. The only remaining step is the external publication (tag
+`crisol-core-v1.0.0` + release workflow with tokens).
 
 The phase 1 commands are already wired:
 

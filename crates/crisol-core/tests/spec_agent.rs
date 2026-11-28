@@ -1,6 +1,12 @@
 #![allow(clippy::indexing_slicing, clippy::field_reassign_with_default)]
 //! The spec, protocol, extension manifest, and agent policy work without a UI (phase 4).
-#![cfg(all(feature = "serde", feature = "spec", feature = "protocol"))]
+#![cfg(all(
+    feature = "serde",
+    feature = "spec",
+    feature = "protocol",
+    feature = "extensions",
+    feature = "agent"
+))]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 // spec: SWAP-05

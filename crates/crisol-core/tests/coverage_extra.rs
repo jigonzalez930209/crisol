@@ -1,6 +1,14 @@
 #![allow(clippy::all)]
 //! More edge coverage for the public helpers.
-#![cfg(all(feature = "serde", feature = "spec", feature = "protocol"))]
+#![cfg(all(
+    feature = "serde",
+    feature = "spec",
+    feature = "protocol",
+    feature = "extensions",
+    feature = "agent",
+    feature = "state",
+    feature = "jobs"
+))]
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

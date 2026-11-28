@@ -2,7 +2,15 @@
 #![allow(clippy::field_reassign_with_default, clippy::needless_borrow)]
 //! Behavioral coverage for command metadata, protocol buffers, manifests, and the
 //! accessibility tree.
-#![cfg(all(feature = "serde", feature = "spec", feature = "protocol"))]
+#![cfg(all(
+    feature = "serde",
+    feature = "spec",
+    feature = "protocol",
+    feature = "extensions",
+    feature = "agent",
+    feature = "state",
+    feature = "jobs"
+))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
 use std::collections::BTreeSet;

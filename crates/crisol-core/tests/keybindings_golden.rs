@@ -1,7 +1,7 @@
 //! The core registry reproduces the 0.1.3 keybinding table exactly.
 //!
 //! spec: CORE-KEY-02 CORE-KEY-03 CORE-KEY-04 CORE-DET-02
-#![cfg(feature = "serde")]
+#![cfg(all(feature = "serde", not(miri)))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
 // spec: CORE-KEY-04, SWAP-03

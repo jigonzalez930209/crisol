@@ -1,5 +1,13 @@
 //! More edge coverage, part two.
-#![cfg(all(feature = "serde", feature = "spec", feature = "protocol"))]
+#![cfg(all(
+    feature = "serde",
+    feature = "spec",
+    feature = "protocol",
+    feature = "extensions",
+    feature = "agent",
+    feature = "state",
+    feature = "jobs"
+))]
 #![allow(clippy::all, clippy::indexing_slicing, clippy::unwrap_used, clippy::expect_used)]
 
 use crisol_core::data::Dataset;

@@ -113,7 +113,7 @@ wgpu-renderer = ["eframe/wgpu"]
 [dependencies]
 # Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
 egui = "0.37"
-crisol-core = { path = "crates/crisol-core", version = "=0.2.0", default-features = false, features = ["data", "storage", "state", "threads"] }
+crisol-core = { path = "crates/crisol-core", version = "=1.0.0", default-features = false, features = ["data", "storage", "state", "threads"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 resvg = { version = "0.48", optional = true }

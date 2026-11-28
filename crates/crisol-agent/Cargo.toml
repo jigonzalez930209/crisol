@@ -10,7 +10,7 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=0.2.0", default-features = false, features = ["agent"] }
+crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["agent"] }
 crisol = { path = "../..", version = "0.1.3", default-features = false }
 crisol-host = { path = "../crisol-host", version = "0.1.3" }
 serde = { version = "1", features = ["derive"] }

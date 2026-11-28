@@ -196,6 +196,58 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
     } else {
         missing("coverage", "cargo install cargo-llvm-cov", allow_missing, &mut skipped)?;
     }
+    // Branch coverage needs the nightly instrumented run; parse its summary because
+    // cargo-llvm-cov has no --fail-under-branches flag.
+    if util::have("cargo", &["+nightly", "llvm-cov", "--version"]) {
+        let output = util::capture(
+            "cargo",
+            &[
+                "+nightly",
+                "llvm-cov",
+                "-p",
+                "crisol-core",
+                "--branch",
+                "--summary-only",
+            ],
+        );
+        match output.and_then(|text| branch_percent(&text)) {
+            Some(percent) if percent >= 75.0 => println!("core-check: branch coverage {percent:.2}%"),
+            Some(percent) => return Err(format!("core-check: branch coverage {percent:.2}% < 75%").into()),
+            None => return Err("core-check: could not parse branch coverage".into()),
+        }
+    } else {
+        missing(
+            "branch coverage",
+            "rustup +nightly component add llvm-tools-preview",
+            allow_missing,
+            &mut skipped,
+        )?;
+    }
+
+    if util::have("cargo", &["+nightly", "miri", "--version"]) {
+        // spec: ROB-06
+        util::run(
+            "cargo",
+            &[
+                "+nightly",
+                "miri",
+                "test",
+                "-p",
+                "crisol-core",
+                "--no-default-features",
+                "--features",
+                "serde,data",
+            ],
+            &[],
+        )?;
+    } else {
+        missing(
+            "miri",
+            "rustup +nightly component add miri",
+            allow_missing,
+            &mut skipped,
+        )?;
+    }
 
     // spec: CORE-API-06
     util::run(
@@ -219,6 +271,13 @@ pub fn run(allow_missing: bool) -> Result<(), Box<dyn Error>> {
         }
         Err(format!("core-check: {} step(s) could not run", skipped.len()).into())
     }
+}
+
+fn branch_percent(text: &str) -> Option<f64> {
+    let line = text.lines().find(|line| line.trim_start().starts_with("TOTAL"))?;
+    line.split_whitespace()
+        .filter_map(|token| token.strip_suffix('%').and_then(|value| value.parse::<f64>().ok()))
+        .next_back()
 }
 
 fn missing(step: &str, install: &str, allow_missing: bool, skipped: &mut Vec<String>) -> Result<(), Box<dyn Error>> {

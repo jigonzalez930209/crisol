@@ -6,7 +6,7 @@
 //! `a9660ce` proved both implementations byte-identical, then deleted (SWAP-02).
 //! `cargo xtask golden --verify` checks their SHA-256 manifest.
 
-#![cfg(feature = "serde")]
+#![cfg(all(feature = "serde", not(miri)))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
 use std::path::PathBuf;

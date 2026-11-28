@@ -1,4 +1,13 @@
 //! Every core error is a typed `thiserror` error, `Send + Sync + 'static` (CORE-API-03).
+#![cfg(all(
+    feature = "serde",
+    feature = "spec",
+    feature = "protocol",
+    feature = "extensions",
+    feature = "agent",
+    feature = "state",
+    feature = "storage"
+))]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 // spec: CORE-API-03

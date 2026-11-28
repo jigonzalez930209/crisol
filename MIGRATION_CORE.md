@@ -1,6 +1,6 @@
 # Migrating to `crisol-core`
 
-`crisol-core 0.2.0` is the egui-free base extracted from Crisol 0.1.3. The UI keeps its
+`crisol-core 1.0.0` is the egui-free base extracted from Crisol 0.1.3. The UI keeps its
 public API through `crisol::core` and the existing modules, so most applications only
 need to change the dependency and the few types listed here.
 
@@ -8,16 +8,16 @@ need to change the dependency and the few types listed here.
 
 ```toml
 [dependencies]
-crisol-core = "0.2.0"
+crisol-core = "1.0.0"
 # or, while both crates are in the workspace:
-crisol-core = { path = "crates/crisol-core", version = "=0.2.0" }
+crisol-core = { path = "crates/crisol-core", version = "=1.0.0" }
 ```
 
 The default features are `serde`, `data`, `spec`, `protocol`, `extensions`, `agent`,
 `storage`, `state`, `jobs`, and `threads`. Add connectors explicitly:
 
 ```toml
-crisol-core = { version = "0.2.0", features = ["csv", "workbook"] }
+crisol-core = { version = "1.0.0", features = ["csv", "workbook"] }
 ```
 
 `sqlite` is native-only. `schema` adds JSON Schema generation.

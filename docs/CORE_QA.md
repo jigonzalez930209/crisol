@@ -1,7 +1,7 @@
 # Core quality report
 
-Date: 2026-11-27. Scope: `crisol-core 0.2.0` (phases 1–3: data/theme/storage, commands/keys, and
-application state) in the Crisol repository.
+Date: 2026-11-27. Scope: `crisol-core 1.0.0` (phases 1–5: data/theme/storage, commands/keys,
+application state, spec/protocol/extensions/agent, and jobs/events) in the Crisol repository.
 
 ## 1. Environment
 
@@ -37,7 +37,11 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 16 | `cargo test -p crisol-core --test history_properties` | PASS | 1–200 random commands keep undo/redo exact and failed jumps atomic (CORE-DET-05) |
 | 17 | `cargo test -p crisol-core --target wasm32-wasip2 --no-run` | PASS | the core and its tests compile for WASI 0.2 |
 | 20 | `cargo xtask fuzz --time 5` | PASS | six parser targets, no panics (ROB-01; 60 s per phase is the full run) |
-| 21 | `cargo llvm-cov -p crisol-core --summary-only` | PASS 85.06 % lines | line coverage gate (ROB-05); branch instrumentation needs nightly |
+| 21 | `cargo llvm-cov -p crisol-core --summary-only` | PASS 89.5 % lines | line coverage gate (ROB-05) |
+| 26 | `cargo +nightly llvm-cov -p crisol-core --branch --summary-only` | PASS 75.1 % branches | branch coverage gate (ROB-05) |
+| 27 | `cargo +nightly miri test -p crisol-core --no-default-features --features serde,data` | PASS | UB check under Miri (ROB-06) |
+| 28 | `cargo semver-checks check-release -p crisol-core --baseline-rev a9660ce --release-type major` | PASS | 0.1.3 → 1.0.0 semver check |
+| 29 | `GO=/tmp/go/bin/go bash clients/go/check.sh` | PASS | Go conformance client against the host |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
@@ -73,14 +77,11 @@ Each command was run from the repository root; the log is kept under `target/`.
 
 ## 4. Known gaps
 
-Phase 5 is green except branch coverage and `miri`: jobs/events, fuzz, the 85 % line
-coverage gate, the API lint, every-item doctests, and the typed-error test pass. Branch
-coverage needs a nightly instrumented run, `miri` was not installed, and the Go
-conformance client could not run because `go` is not installed. The 1.0 publication and
-`cargo-semver-checks` remain. `MIGRATION_CORE.md` and the headless example are written;
-`crisol-core 1.0.0` is not published. `ThemeState` still lives in
-the UI as an adapter on top of the core tokens. The phase 1–3 IDs are green; phase 4+
-IDs are not activated in `xtask spec-check` yet.
+All phase 1–5 gates are green, including branch coverage, `miri`, the Go client, and the
+API freeze. `ThemeState` is split into pure core state plus a UI adapter.
+`crisol-core 1.0.0` is frozen in the manifests and passes the publish dry-run. The only
+remaining step is external publication: pushing `crisol-core-v1.0.0` and running the
+release workflow with the registry tokens.
 
 ## 5. Sign-off
 
