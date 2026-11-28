@@ -36,7 +36,7 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 15 | `cargo test -p crisol-core --test migrations` | PASS | every versioned format loads, migrates, and round-trips (CORE-DET-03) |
 | 16 | `cargo test -p crisol-core --test history_properties` | PASS | 1–200 random commands keep undo/redo exact and failed jumps atomic (CORE-DET-05) |
 | 17 | `cargo test -p crisol-core --target wasm32-wasip2 --no-run` | PASS | the core and its tests compile for WASI 0.2 |
-| 20 | `cargo xtask fuzz --time 5` | PASS | six parser targets, no panics (ROB-01; 60 s per phase is the full run) |
+| 20 | `cargo xtask fuzz --time 60` | PASS | six parser targets, 910k–4.5M runs each, no panics (ROB-01) |
 | 21 | `cargo llvm-cov -p crisol-core --summary-only` | PASS 89.5 % lines | line coverage gate (ROB-05) |
 | 26 | `cargo +nightly llvm-cov -p crisol-core --branch --summary-only` | PASS 75.1 % branches | branch coverage gate (ROB-05) |
 | 27 | `cargo +nightly miri test -p crisol-core --no-default-features --features serde,data` | PASS | UB check under Miri (ROB-06) |
@@ -46,6 +46,8 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 31 | `cargo add crisol-core@1.0.0` in `/tmp/crisol-verify` | PASS | fresh project runs the published crate |
 | 32 | Release workflow run 46099064585 (`v1.0.0`) | PASS | 8 crates, wheels, PyPI, npm, docs, GitHub Release |
 | 33 | `cargo add crisol@1.0.0` in `/tmp/crisol-ui-verify` | PASS | UI 1.0.0 resolves to core 1.0.0 |
+| 34 | `cargo test -p crisol-core --target wasm32-wasip2` with wasmtime | PASS | full wasip2 suite executed, not just compiled |
+| 35 | 1 h fuzz campaign (six targets, parallel) | running | ROB-01 pre-1.0 campaign; logs in `target/fuzz-1h-*.log` |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
