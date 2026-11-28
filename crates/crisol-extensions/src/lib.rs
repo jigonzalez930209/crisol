@@ -8,6 +8,7 @@
 pub mod manifest;
 #[cfg(feature = "wasm")]
 pub mod runtime;
+#[cfg(feature = "ui")]
 pub mod ui;
 
 pub use manifest::{Capability, ExtensionManifest, ManifestError};
@@ -16,6 +17,7 @@ pub use runtime::{
     CommandContribution, DatasetView, ExtensionError, ExtensionInfo, ExtensionManager, PanelContribution, PluginLog,
     ViewerContribution,
 };
+#[cfg(feature = "ui")]
 pub use ui::{ExtensionManagerAction, ExtensionManagerState, show_extension_manager};
 
 /// The host API version implemented by this crate.

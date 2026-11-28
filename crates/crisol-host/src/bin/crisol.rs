@@ -46,7 +46,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if stdio {
         serve_stdio(host)?;
     } else {
+        #[cfg(feature = "ui")]
         host.run()?;
+        #[cfg(not(feature = "ui"))]
+        return Err("this crisol build has no UI; use --stdio".into());
     }
     Ok(())
 }

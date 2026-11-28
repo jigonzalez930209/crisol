@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crisol::data::Dataset;
+use crisol_core::data::Dataset;
 
 pub use crisol_core::protocol::{BufferColumn, DataBuffer, dataset_from_columns};
 

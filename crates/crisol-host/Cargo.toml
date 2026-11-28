@@ -10,18 +10,20 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [features]
-default = ["plot", "data"]
-plot = ["crisol/plot", "crisol/plot3d"]
-data = ["crisol/viewer", "crisol/csv", "crisol/workbook"]
+# The UI is opt-out so headless services can use the spec, patches, events, and
+# protocol without linking egui, eframe, or the widget layer.
+default = ["ui", "plot", "data"]
+ui = ["dep:crisol", "dep:egui", "dep:eframe"]
+plot = ["ui", "crisol/plot", "crisol/plot3d"]
+data = ["ui", "crisol/viewer", "crisol/csv", "crisol/workbook"]
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["spec", "protocol", "schema"] }
-crisol = { path = "../..", version = "1.0.0", default-features = false, features = ["lucide-icons", "serde", "ring", "channel"] }
+crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["spec", "protocol", "schema", "data"] }
+crisol = { path = "../..", version = "1.0.0", default-features = false, features = ["lucide-icons", "serde", "ring", "channel"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-schemars = "0.8"
-egui = "0.37"
-eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
+egui = { version = "0.37", optional = true }
+eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"], optional = true }
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

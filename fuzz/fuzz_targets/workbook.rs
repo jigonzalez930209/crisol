@@ -4,7 +4,7 @@
 //! written to a per-process scratch file under every supported extension.
 #![no_main]
 
-use crisol::data::WorkbookSource;
+use crisol_core::data::WorkbookSource;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|bytes: &[u8]| {

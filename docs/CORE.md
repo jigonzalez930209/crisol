@@ -27,7 +27,15 @@ explains how the repository satisfies it.
 | `error` | The `CoreError` envelope. |
 
 The runtime, the widgets, and the egui adapters stay in `crisol-host`, `crisol-extensions`,
-and `crisol-agent`; those crates re-export the core types. Jobs and events are phase 5.
+and `crisol-agent`; those crates re-export the core types. Their egui side is opt-in:
+
+- `crisol-host/ui` (default) holds the view, the eframe runner, and `frame`.
+- `crisol-extensions/ui` (default) holds the extension manager view.
+- `crisol-agent/ui` (default) holds `Automation::replay`.
+
+`crisol-remote`, the fuzz targets, and the host/extension/agent builds with
+`default-features = false` do not link egui. `cargo xtask egui-check` enforces that
+boundary. Jobs and events are phase 5.
 
 The UI never names `crisol_core` outside [`src/core.rs`](../src/core.rs) (SWAP-01).
 Widgets import the facade (`crate::core`), and `crisol` re-exports the stable paths the

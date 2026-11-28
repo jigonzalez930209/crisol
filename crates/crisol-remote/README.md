@@ -22,3 +22,6 @@ RemoteServer::new(host, "127.0.0.1:31337")?
 ```
 
 The npm package's `connectRemote` is the reference browser client.
+
+`crisol-remote` builds `crisol-host` with `default-features = false`; the server never
+links egui or eframe.

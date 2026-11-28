@@ -1,3 +1,5 @@
+#![cfg(feature = "wasm")]
+
 //! Manifest validation, sandbox capabilities, and a compiled C extension.
 
 use std::collections::BTreeMap;

@@ -22,6 +22,7 @@ mod api_lint;
 mod baseline;
 mod core_check;
 mod doctor;
+mod egui_check;
 mod fuzz;
 mod golden;
 mod pixels;
@@ -40,6 +41,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "new" => new(arguments),
         "check" => check(&arguments.collect::<Vec<_>>()),
         "api-lint" => api_lint::run(),
+        "egui-check" => egui_check::run(),
         "core-check" => {
             let options: Vec<String> = arguments.collect();
             core_check::run(options.iter().any(|argument| argument == "--allow-missing"))
@@ -113,6 +115,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     run(&["doc", "--workspace", "--no-deps"], &[("RUSTDOCFLAGS", "-D warnings")])?;
     run(&["test", "--workspace"], &[])?;
     check_template()?;
+    egui_check::run()?;
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let examples = root.join("docs-site/scripts/check-examples.sh");
@@ -248,6 +251,7 @@ fn usage() {
          new <path> [--name <crate>] [--title <title>]  create an application from templates/app\n\
          check [--allow-missing]                        fmt, style-lint, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
+         egui-check                                     headless crates must not pull egui, eframe, or the paint stack\n\
          api-lint                                       public API rules over rustdoc JSON\n\
          baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
          golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\

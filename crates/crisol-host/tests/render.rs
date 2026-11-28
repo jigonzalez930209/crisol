@@ -1,3 +1,5 @@
+#![cfg(feature = "ui")]
+
 //! The default conformance spec renders through a headless wgpu harness.
 
 use crisol_host::{Host, HostSpec};

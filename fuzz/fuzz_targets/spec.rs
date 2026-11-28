@@ -1,7 +1,7 @@
 //! The host spec reader must return `Ok` or `Err` for any text, never panic.
 #![no_main]
 
-use crisol_host::HostSpec;
+use crisol_core::spec::HostSpec;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|bytes: &[u8]| {

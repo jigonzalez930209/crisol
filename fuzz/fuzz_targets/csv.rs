@@ -1,7 +1,7 @@
 //! The CSV reader must return `Ok` or `Err` for any bytes, never panic.
 #![no_main]
 
-use crisol::data::{CsvOptions, parse_csv};
+use crisol_core::data::{CsvOptions, parse_csv};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|bytes: &[u8]| {

@@ -10,13 +10,13 @@ repository = "https://github.com/jigonzalez930209/crisol"
 publish = true
 
 [features]
-default = ["wasm"]
+default = ["wasm", "ui"]
+ui = ["wasm", "dep:egui"]
 wasm = ["dep:wasmi"]
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["extensions"] }
-crisol-host = { path = "../crisol-host", version = "1.0.0" }
-egui = "0.37"
+crisol-core = { path = "../crisol-core", version = "=1.0.0", default-features = false, features = ["extensions", "threads"] }
+egui = { version = "0.37", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

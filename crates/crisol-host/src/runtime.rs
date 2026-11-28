@@ -5,19 +5,24 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
+#[cfg(feature = "ui")]
 use crisol::Icons;
+#[cfg(feature = "ui")]
 use crisol::components::{DataGridState, Toasts};
-use crisol::data::Dataset;
+use crisol_core::data::Dataset;
 use serde_json::Value;
 
+#[cfg(feature = "ui")]
 use crate::custom::CustomWidgetRegistry;
-use crate::data::{Datasets, dataset_from_columns};
+use crate::data::Datasets;
 use crate::patch::Patch;
-use crate::protocol::{Message, Request, Response};
 use crate::spec::{HostSpec, SPEC_VERSION, ToastSpec};
 
 mod events;
+mod messages;
+#[cfg(feature = "ui")]
 mod native;
+mod seed;
 
 pub use events::{ActionQueue, HostAction, HostEvent};
 
@@ -80,13 +85,19 @@ pub struct Host {
     pub(crate) values: BTreeMap<String, Value>,
     pub(crate) tabs: BTreeMap<String, usize>,
     pub(crate) datasets: Datasets,
+    #[cfg(feature = "ui")]
     pub(crate) custom: CustomWidgetRegistry,
+    #[cfg(feature = "ui")]
     pub(crate) grid_states: BTreeMap<String, DataGridState>,
-    #[cfg(feature = "plot")]
+    #[cfg(all(feature = "ui", feature = "plot"))]
     pub(crate) plot_states: BTreeMap<String, crisol::components::plot::PlotState>,
+    #[cfg(feature = "ui")]
     pub(crate) icons: Icons,
+    #[cfg(feature = "ui")]
     pub(crate) toasts: Toasts,
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(feature = "ui"))]
+    pub(crate) toasts: Vec<ToastSpec>,
+    #[cfg(all(feature = "ui", not(target_arch = "wasm32")))]
     headless_context: Option<egui::Context>,
     actions: ActionQueue,
     revision: u64,
@@ -119,13 +130,19 @@ impl Host {
             values: BTreeMap::new(),
             tabs: BTreeMap::new(),
             datasets: BTreeMap::new(),
+            #[cfg(feature = "ui")]
             custom: CustomWidgetRegistry::new(),
+            #[cfg(feature = "ui")]
             grid_states: BTreeMap::new(),
-            #[cfg(feature = "plot")]
+            #[cfg(all(feature = "ui", feature = "plot"))]
             plot_states: BTreeMap::new(),
+            #[cfg(feature = "ui")]
             icons: Icons::new(),
+            #[cfg(feature = "ui")]
             toasts: Toasts::new(),
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(not(feature = "ui"))]
+            toasts: Vec::new(),
+            #[cfg(all(feature = "ui", not(target_arch = "wasm32")))]
             headless_context: None,
             actions,
             revision: 0,
@@ -146,7 +163,7 @@ impl Host {
         let spec = HostSpec::from_json(&text).map_err(HostError::Spec)?;
         let mut host = Self::new(spec)?;
         host.source = Some(path.to_path_buf());
-        host.modified = native::modified(path);
+        host.modified = seed::modified(path);
         Ok(host)
     }
 
@@ -230,7 +247,7 @@ impl Host {
         // Widgets the patch did not touch keep what the user typed or picked; a widget
         // whose seeded value changed takes the new one.
         let (mut old_values, mut old_tabs) = (BTreeMap::new(), BTreeMap::new());
-        native::seed_widgets(&self.spec.widgets, &mut old_values, &mut old_tabs);
+        seed::seed_widgets(&self.spec.widgets, &mut old_values, &mut old_tabs);
         let (user_values, user_tabs) = (std::mem::take(&mut self.values), std::mem::take(&mut self.tabs));
         self.json = candidate;
         self.spec = spec;
@@ -275,7 +292,7 @@ impl Host {
         let Some(path) = self.source.clone() else {
             return false;
         };
-        let current = native::modified(&path);
+        let current = seed::modified(&path);
         if current == self.modified {
             return false;
         }
@@ -289,7 +306,10 @@ impl Host {
                 // registered by the embedding application, and events are not yet polled:
                 // a reload replaces the spec, not those.
                 fresh.actions = self.actions.clone();
-                fresh.custom = std::mem::take(&mut self.custom);
+                #[cfg(feature = "ui")]
+                {
+                    fresh.custom = std::mem::take(&mut self.custom);
+                }
                 fresh.events = std::mem::take(&mut self.events);
                 fresh.revision = self.revision.wrapping_add(1);
                 *self = fresh;
@@ -334,82 +354,9 @@ impl Host {
     }
 
     /// Register a native custom widget.
+    #[cfg(feature = "ui")]
     pub fn register_custom(&mut self, kind: impl Into<String>, widget: impl crate::custom::CustomWidget + 'static) {
         self.custom.register(kind, widget);
-    }
-
-    /// Handle one protocol message and return the response message.
-    pub fn handle(&mut self, message: Message) -> Message {
-        match message {
-            Message::Hello { version, .. } => {
-                if version > crate::protocol::PROTOCOL_VERSION {
-                    Message::Error {
-                        message: format!("unsupported protocol version {version}"),
-                    }
-                } else {
-                    Message::Response {
-                        id: 0,
-                        response: Response::Ok,
-                    }
-                }
-            }
-            Message::Request { id, request } => {
-                let response = match request {
-                    Request::ApplyPatch { patch } => match self.apply(&patch) {
-                        Ok(()) => Response::Ok,
-                        Err(error) => Response::Error {
-                            message: error.to_string(),
-                        },
-                    },
-                    Request::GetSpec => Response::Spec {
-                        spec: self.json.clone(),
-                    },
-                    Request::RunCommand { id } => {
-                        self.push_event(HostEvent::Command { id });
-                        Response::Ok
-                    }
-                    Request::SetData { name, columns } => {
-                        self.set_dataset(name, dataset_from_columns(columns));
-                        Response::Ok
-                    }
-                    Request::Reload => {
-                        if self.source.is_some() && self.reload_if_changed() {
-                            Response::Ok
-                        } else {
-                            Response::Error {
-                                message: "no changed source to reload".to_owned(),
-                            }
-                        }
-                    }
-                    _ => Response::Error {
-                        message: "unsupported request".to_owned(),
-                    },
-                };
-                Message::Response { id, response }
-            }
-            Message::Patch { patch } => match self.apply(&patch) {
-                Ok(()) => Message::Response {
-                    id: 0,
-                    response: Response::Ok,
-                },
-                Err(error) => Message::Error {
-                    message: error.to_string(),
-                },
-            },
-            Message::Data { name, columns } => {
-                self.set_dataset(name, dataset_from_columns(columns));
-                Message::Response {
-                    id: 0,
-                    response: Response::Ok,
-                }
-            }
-            Message::Response { .. } | Message::Event { .. } | Message::Error { .. } => Message::Error {
-                message: "the host cannot consume this message".to_owned(),
-            },
-            _ => Message::Error {
-                message: "unsupported message".to_owned(),
-            },
-        }
     }
 
     fn seed_toasts(&mut self) {
@@ -419,6 +366,7 @@ impl Host {
         }
     }
 
+    #[cfg(feature = "ui")]
     fn push_toast(&mut self, spec: &ToastSpec) {
         use crisol::components::{Toast, ToastKind};
         let kind = match spec.kind.as_str() {
@@ -435,10 +383,16 @@ impl Host {
         self.toasts.add(toast);
     }
 
+    #[cfg(not(feature = "ui"))]
+    fn push_toast(&mut self, spec: &ToastSpec) {
+        self.toasts.push(spec.clone());
+    }
+
     /// Draw the host in a root `Ui` and collect its events.
     ///
     /// The native runner and the WebAssembly host both call this; the event queue is
     /// drained with [`Self::poll_events`].
+    #[cfg(feature = "ui")]
     pub fn show(&mut self, ui: &mut egui::Ui) {
         self.ui(ui);
     }
@@ -447,7 +401,7 @@ impl Host {
     ///
     /// This renders with a default `egui::Context` and applies the action queue first,
     /// so a test or a Python `step` sees the same tree and events as a window.
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(feature = "ui", not(target_arch = "wasm32")))]
     pub fn frame(&mut self) -> Vec<HostEvent> {
         let _ = self.apply_actions();
         let ctx = self.headless_context.get_or_insert_with(egui::Context::default).clone();
@@ -462,7 +416,7 @@ impl Host {
     }
 
     fn seed_values(&mut self) {
-        native::seed_widgets(&self.spec.widgets, &mut self.values, &mut self.tabs);
+        seed::seed_widgets(&self.spec.widgets, &mut self.values, &mut self.tabs);
     }
 }
 

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crisol::data::{Column, Dataset};
+use crisol_core::data::{Column, Dataset};
 use crisol_host::data::dataset_from_columns;
 use crisol_host::{Host, HostSpec, Message, Patch, Request, Response, SPEC_VERSION, WidgetSpec};
 use serde_json::json;
@@ -148,6 +148,7 @@ fn queued_actions_apply_on_the_next_frame() {
     actions.push(HostAction::Toast(toast));
     assert!(!host.apply_actions());
     assert_eq!(host.json()["widgets"][0]["text"], "after");
+    #[cfg(feature = "ui")]
     let _ = host.frame();
 }
 

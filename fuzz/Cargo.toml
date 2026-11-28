@@ -10,9 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-crisol = { path = "..", default-features = false, features = ["csv", "workbook"] }
-crisol-host = { path = "../crates/crisol-host" }
-crisol-core = { path = "../crates/crisol-core", features = ["serde", "data", "state", "storage"] }
+crisol-core = { path = "../crates/crisol-core", features = ["serde", "data", "state", "storage", "spec", "csv", "workbook"] }
 
 [[bin]]
 name = "csv"

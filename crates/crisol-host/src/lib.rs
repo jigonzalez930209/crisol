@@ -7,23 +7,25 @@
 //! through the `crisol` sidecar.
 //!
 //! ```no_run
-//! use crisol_host::{Host, HostSpec};
+//! use crisol_host::{Host, HostSpec, SPEC_VERSION};
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let spec = HostSpec::default();
-//! let mut host = Host::new(spec)?;
-//! host.run()?;
+//! let host = Host::new(HostSpec::default())?;
+//! assert_eq!(host.spec().version, SPEC_VERSION);
 //! # Ok(())
 //! # }
 //! ```
 
+#[cfg(feature = "ui")]
 pub mod custom;
 pub mod data;
 pub mod patch;
 pub mod protocol;
 pub mod runtime;
 pub mod spec;
+#[cfg(feature = "ui")]
 mod view;
 
+#[cfg(feature = "ui")]
 pub use custom::{CustomWidget, CustomWidgetRegistry};
 pub use data::DataBuffer;
 pub use patch::{Patch, PatchError};

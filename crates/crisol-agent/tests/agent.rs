@@ -169,7 +169,7 @@ fn accessibility_tree_has_roles_and_names() {
 
 #[test]
 fn automation_records_commands_from_the_journal() {
-    use crisol::app::CommandJournal;
+    use crisol_core::state::CommandJournal;
 
     let mut journal = CommandJournal::default();
     journal.append("save");
@@ -179,6 +179,7 @@ fn automation_records_commands_from_the_journal() {
     assert_eq!(flow.steps[0], AutomationStep::Command { id: "save".to_owned() });
 }
 
+#[cfg(feature = "ui")]
 #[test]
 fn automation_replays_commands_and_patches() {
     let automation = Automation {

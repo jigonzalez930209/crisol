@@ -21,3 +21,9 @@ nothing; local stdio is the only transport.
 The permission model is deliberately separate from the host: an MCP client cannot apply
 a patch unless the embedding application enables writes, and destructive commands can
 require a confirmation value that the client must supply in the tool arguments.
+
+## Features
+
+- `ui` (default): `Automation::replay`, which renders headless frames through the host.
+- Build with `default-features = false` for the MCP server, permissions, and
+  accessibility tree without egui.

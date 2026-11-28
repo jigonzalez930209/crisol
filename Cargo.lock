@@ -938,7 +938,6 @@ name = "crisol-agent"
 version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
- "crisol",
  "crisol-core",
  "crisol-host",
  "serde",
@@ -996,7 +995,6 @@ name = "crisol-extensions"
 version = "1.0.0"
 dependencies = [
  "crisol-core",
- "crisol-host",
  "egui",
  "serde",
  "serde_json",
@@ -1016,7 +1014,6 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui_kittest",
- "schemars",
  "serde",
  "serde_json",
 ]

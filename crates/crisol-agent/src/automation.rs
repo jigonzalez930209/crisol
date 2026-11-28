@@ -4,8 +4,10 @@
 //! replayed against a `Host` with no window, which is the layer above `egui_kittest` for
 //! CI: find a node by accessible name, run the command, compare the resulting spec.
 
-use crisol::app::CommandJournal;
-use crisol_host::{Host, HostEvent, Message, Patch, Request};
+use crisol_core::state::CommandJournal;
+use crisol_host::Patch;
+#[cfg(feature = "ui")]
+use crisol_host::{Host, HostEvent, Message, Request};
 
 use crate::access::{AccessNode, find_node};
 
@@ -69,6 +71,7 @@ impl Automation {
     ///
     /// # Errors
     /// When a patch cannot be applied.
+    #[cfg(feature = "ui")]
     pub fn replay(&self, host: &mut Host) -> Result<Vec<HostEvent>, AutomationError> {
         let mut events = Vec::new();
         for step in &self.steps {
