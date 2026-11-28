@@ -8,7 +8,7 @@ use std::error::Error;
 
 use crate::util;
 
-const TESTS: [&str; 4] = ["snapshots", "snapshots_components", "snapshots_plot", "doc_scenes"];
+const TESTS: [&str; 3] = ["snapshots", "snapshots_components", "doc_scenes"];
 
 // spec: PIX-ENV-01, PIX-ENV-04, PIX-02
 pub fn run(local: bool) -> Result<(), Box<dyn Error>> {
@@ -60,9 +60,31 @@ pub fn run(local: bool) -> Result<(), Box<dyn Error>> {
                 "--test",
                 "snapshots_components",
                 "--test",
-                "snapshots_plot",
-                "--test",
                 "doc_scenes",
+            ],
+            &[],
+        )?;
+        util::run_in(
+            &root,
+            "docker",
+            &[
+                "run",
+                "--rm",
+                "-v",
+                &format!("{}:/work", root.display()),
+                "-w",
+                "/work",
+                "-e",
+                "VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json",
+                "-e",
+                &format!("CRISOL_SNAPSHOT_SCALE={scale}"),
+                &tag,
+                "cargo",
+                "test",
+                "-p",
+                "crisol-plot",
+                "--test",
+                "snapshots_plot",
             ],
             &[],
         )?;
@@ -76,5 +98,11 @@ fn run_suite(root: &std::path::Path, environment: &[(&str, &str)]) -> Result<(),
         arguments.push("--test");
         arguments.push(test);
     }
-    util::run_in(root, "cargo", &arguments, environment)
+    util::run_in(root, "cargo", &arguments, environment)?;
+    util::run_in(
+        root,
+        "cargo",
+        &["test", "-p", "crisol-plot", "--test", "snapshots_plot"],
+        environment,
+    )
 }

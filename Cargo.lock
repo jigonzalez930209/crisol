@@ -908,30 +908,27 @@ name = "crisol"
 version = "1.2.0"
 dependencies = [
  "arrow",
- "bytemuck",
  "bytes",
  "calamine",
  "crisol-core",
+ "crisol-plot",
  "crisol-plot-core",
  "crisol-ui-kit",
  "criterion",
  "eframe",
  "egui",
- "egui-wgpu",
  "egui_kittest",
  "image",
  "jiff",
  "parquet",
  "pulldown-cmark",
  "rayon",
- "resvg",
  "rusqlite",
  "serde",
  "serde_json",
  "serde_norway",
  "sha2 0.10.9",
  "toml 0.8.23",
- "usvg",
 ]
 
 [[package]]
@@ -1033,6 +1030,23 @@ dependencies = [
  "pollster",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "crisol-plot"
+version = "1.5.0"
+dependencies = [
+ "bytemuck",
+ "crisol-core",
+ "crisol-plot-core",
+ "crisol-ui-kit",
+ "egui",
+ "egui-wgpu",
+ "egui_kittest",
+ "resvg",
+ "serde",
+ "serde_json",
+ "usvg",
 ]
 
 [[package]]

@@ -58,7 +58,7 @@ strip = "symbols"
 inherits = "dev"
 
 [workspace]
-members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-chem-core", "crates/crisol-chem2d", "crates/crisol-mol3d"]
+members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-plot", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-chem-core", "crates/crisol-chem2d", "crates/crisol-mol3d"]
 resolver = "3"
 
 [features]
@@ -76,15 +76,15 @@ default = [
 ]
 # Rasterize SVG glyphs. Icon packs and the plot exporter need it; a build with no icon
 # packs and no plot pays neither `resvg` nor `usvg`.
-svg = ["dep:resvg", "dep:usvg", "crisol-ui-kit/svg"]
+svg = ["crisol-ui-kit/svg"]
 # The VS Code Material Icon Theme (MIT, ~5 MB of SVG) for file and folder icons.
 material-icons = ["svg", "dep:serde", "dep:serde_json", "crisol-ui-kit/material-icons"]
 # The Lucide icon set (ISC, ~1 MB of SVG) available by name to every component.
-lucide-icons = ["svg", "crisol-ui-kit/lucide-icons"]
+lucide-icons = ["svg", "crisol-ui-kit/lucide-icons", "crisol-plot?/lucide-icons"]
 # `Plot`, chart families, legend animations, and SVG/PNG export.
-plot = ["svg", "dep:crisol-plot-core"]
+plot = ["svg", "dep:crisol-plot-core", "dep:crisol-plot"]
 # `Plot3D` and `Series3D`; implies `plot`.
-plot3d = ["plot"]
+plot3d = ["plot", "crisol-plot/plot3d"]
 # The read-only workbook and delimited-file viewer.
 viewer = ["dep:calamine", "viewer-formats"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG in the viewer registry.
@@ -104,9 +104,9 @@ parquet = ["dep:parquet", "arrow", "dep:bytes", "crisol-core/parquet"]
 # SQLite connector.
 sqlite = ["dep:rusqlite", "crisol-core/sqlite"]
 # Serializable component state and the stable event model.
-serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde", "crisol-plot-core?/serde", "crisol-ui-kit/serde"]
+serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde", "crisol-plot-core?/serde", "crisol-ui-kit/serde", "crisol-plot?/serde"]
 # GPU line/marker renderer through egui_wgpu paint callbacks.
-gpu = ["plot", "dep:egui-wgpu", "dep:bytemuck"]
+gpu = ["plot", "crisol-plot/gpu"]
 # Native eframe wgpu renderer (D3D12/Metal/Vulkan) for machines without desktop OpenGL.
 wgpu-renderer = ["eframe/wgpu"]
 
@@ -116,10 +116,9 @@ egui = "0.37"
 crisol-core = { path = "crates/crisol-core", version = "=1.0.0", default-features = false, features = ["data", "storage", "state", "threads"] }
 crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.3.0", default-features = false, optional = true }
 crisol-ui-kit = { path = "crates/crisol-ui-kit", version = "=1.4.0", default-features = false }
+crisol-plot = { path = "crates/crisol-plot", version = "=1.5.0", default-features = false, optional = true }
 jiff = { version = "1", default-features = false, features = ["std"] }
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
-resvg = { version = "0.48", optional = true }
-usvg = { version = "0.48", optional = true }
 calamine = { version = "0.38", default-features = false, optional = true }
 serde = { version = "1", features = ["derive", "rc"], optional = true }
 serde_json = { version = "1", optional = true }
@@ -131,8 +130,6 @@ serde_norway = { version = "0.9", optional = true }
 toml = { version = "0.8", optional = true }
 pulldown-cmark = { version = "0.13", optional = true, default-features = false }
 image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
-egui-wgpu = { version = "0.37", optional = true, default-features = false }
-bytemuck = { version = "1", features = ["derive"], optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

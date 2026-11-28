@@ -40,10 +40,12 @@ fn record_snapshot_hashes() -> Result<(), Box<dyn Error>> {
     let directory = root.join(DIRECTORY);
     let mut baseline = read_json(&directory)?;
     baseline.snapshots.clear();
-    for file in util::files_with_extension(&root.join("tests/snapshots"), "png")? {
-        baseline
-            .snapshots
-            .insert(util::relative(&root, &file), util::sha256_file(&file)?);
+    for directory in ["tests/snapshots", "crates/crisol-plot/tests/snapshots"] {
+        for file in util::files_with_extension(&root.join(directory), "png")? {
+            baseline
+                .snapshots
+                .insert(util::relative(&root, &file), util::sha256_file(&file)?);
+        }
     }
     write_json(&directory, &baseline)?;
     println!("baseline: recorded {} snapshot hashes", baseline.snapshots.len());
@@ -83,8 +85,10 @@ fn capture(skip_benches: bool) -> Result<(), Box<dyn Error>> {
     println!("baseline: {} test results", tests.len());
 
     let mut snapshots = BTreeMap::new();
-    for file in util::files_with_extension(&root.join("tests/snapshots"), "png")? {
-        snapshots.insert(util::relative(&root, &file), util::sha256_file(&file)?);
+    for directory in ["tests/snapshots", "crates/crisol-plot/tests/snapshots"] {
+        for file in util::files_with_extension(&root.join(directory), "png")? {
+            snapshots.insert(util::relative(&root, &file), util::sha256_file(&file)?);
+        }
     }
     println!("baseline: {} snapshot hashes", snapshots.len());
 
