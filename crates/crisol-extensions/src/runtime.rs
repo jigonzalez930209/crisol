@@ -37,7 +37,8 @@ mod types;
 pub use error::ExtensionError;
 use types::hex;
 pub use types::{
-    CommandContribution, DatasetView, ExtensionInfo, PanelContribution, PluginLog, ViewerContribution, dataset_views,
+    CommandContribution, DatasetView, ExtensionInfo, PanelContribution, PlotContribution, PluginLog,
+    ViewerContribution, dataset_views,
 };
 
 #[derive(Default)]
@@ -47,6 +48,7 @@ struct HostState {
     commands: Vec<CommandContribution>,
     panels: Vec<PanelContribution>,
     viewers: Vec<ViewerContribution>,
+    plots: Vec<PlotContribution>,
     logs: Vec<PluginLog>,
     denied: Vec<String>,
     datasets: BTreeMap<String, usize>,
@@ -148,6 +150,7 @@ impl ExtensionManager {
             commands: Vec::new(),
             panels: Vec::new(),
             viewers: Vec::new(),
+            plots: Vec::new(),
         };
         self.extensions.insert(
             manifest.id.clone(),
@@ -263,7 +266,7 @@ impl ExtensionManager {
     /// One extension snapshot.
     pub fn info(&self, id: &str) -> Option<ExtensionInfo> {
         let extension = self.extensions.get(id)?;
-        let (commands, panels, viewers) = extension
+        let (commands, panels, viewers, plots) = extension
             .runtime
             .as_ref()
             .map(|runtime| {
@@ -271,6 +274,7 @@ impl ExtensionManager {
                     runtime.store.data().commands.clone(),
                     runtime.store.data().panels.clone(),
                     runtime.store.data().viewers.clone(),
+                    runtime.store.data().plots.clone(),
                 )
             })
             .unwrap_or_default();
@@ -288,6 +292,7 @@ impl ExtensionManager {
             commands,
             panels,
             viewers,
+            plots,
         })
     }
 

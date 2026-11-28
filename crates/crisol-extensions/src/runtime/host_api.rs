@@ -5,8 +5,8 @@
 use wasmi::{Caller, Extern, Linker, Memory};
 
 use super::{
-    CommandContribution, ExtensionError, HostState, MAX_CONTRIBUTIONS, MAX_LOGS, PanelContribution, PluginLog,
-    ViewerContribution,
+    CommandContribution, ExtensionError, HostState, MAX_CONTRIBUTIONS, MAX_LOGS, PanelContribution, PlotContribution,
+    PluginLog, ViewerContribution,
 };
 use crate::manifest::Capability;
 
@@ -27,13 +27,16 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                     return -3;
                 };
                 let state = caller.data_mut();
-                if state.commands.len() + state.panels.len() + state.viewers.len() >= MAX_CONTRIBUTIONS {
+                if state.commands.len() + state.panels.len() + state.viewers.len() + state.plots.len()
+                    >= MAX_CONTRIBUTIONS
+                {
                     return -6;
                 }
                 let capability = match kind {
                     0 => Capability::Commands,
                     1 => Capability::Panels,
                     2 => Capability::Viewers,
+                    3 => Capability::ChartLayers,
                     _ => return -4,
                 };
                 if !state.granted.contains(&capability) {
@@ -69,6 +72,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                             .unwrap_or_default();
                         state.viewers.push(ViewerContribution { id, extensions });
                     }
+                    3 => state.plots.push(PlotContribution { id, title }),
                     _ => {}
                 }
                 0

@@ -27,6 +27,7 @@ mod fuzz;
 mod golden;
 mod module_tree;
 mod pixels;
+mod scaffold;
 mod semver;
 mod spec_check;
 mod style_lint;
@@ -41,6 +42,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
     match task.as_str() {
         "new" => new(arguments),
+        "new-extension" => scaffold::extension(arguments),
         "check" => check(&arguments.collect::<Vec<_>>()),
         "api-lint" => api_lint::run(),
         "module-tree" => module_tree::run(),
@@ -273,6 +275,7 @@ fn usage() {
         "cargo xtask <task>\n\
          \n\
          new <path> [--name <crate>] [--title <title>]  create an application from templates/app\n\
+         new-extension <path> [--name <crate>] [--title <title>] [--id <id>]  create a typed wasm extension\n\
          check [--allow-missing]                        fmt, style-lint, module-tree, clippy, doc, tests, template, docs examples, C ABI, clients, deny, MSRV\n\
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
          egui-check                                     headless crates must not pull egui, eframe, or the paint stack\n\
@@ -343,7 +346,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
             ("{{project-name}}", &crate_name),
             ("{{app_title}}", &app_title),
             (
-                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.10.0\", {% endif %}",
+                "{% if workbench_path != \"\" %}path = \"{{workbench_path}}\", {% else %}version = \"1.11.0\", {% endif %}",
                 &dependency,
             ),
             ("{{workbench_path}}", &workbench_path),

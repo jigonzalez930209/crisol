@@ -5,17 +5,23 @@
 //! The runtime is enabled by the default `wasm` feature; an application that never loads
 //! an extension can build with `default-features = false` and pay for none of it.
 
+#[cfg(feature = "component")]
+pub mod component;
 pub mod manifest;
+pub mod registry;
 #[cfg(feature = "wasm")]
 pub mod runtime;
 #[cfg(feature = "ui")]
 pub mod ui;
 
+#[cfg(feature = "component")]
+pub use component::ComponentRuntime;
 pub use manifest::{Capability, ExtensionManifest, ManifestError};
+pub use registry::{ExtensionRegistry, RegistryEntry};
 #[cfg(feature = "wasm")]
 pub use runtime::{
-    CommandContribution, DatasetView, ExtensionError, ExtensionInfo, ExtensionManager, PanelContribution, PluginLog,
-    ViewerContribution,
+    CommandContribution, DatasetView, ExtensionError, ExtensionInfo, ExtensionManager, PanelContribution,
+    PlotContribution, PluginLog, ViewerContribution,
 };
 #[cfg(feature = "ui")]
 pub use ui::{ExtensionManagerAction, ExtensionManagerState, show_extension_manager};

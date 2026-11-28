@@ -153,6 +153,7 @@ export default defineConfig({
             { text: 'Agent threat model', link: '/reference/agent-threat-model' },
             { text: 'Accessibility report', link: '/reference/accessibility-report' },
             { text: 'Design rules', link: '/reference/design-rules' },
+            { text: 'UI kit design system', link: '/reference/design-system' },
             { text: 'Testing', link: '/reference/testing' },
             { text: 'Benchmarks', link: '/reference/benchmarks' },
             { text: 'xtask', link: '/reference/xtask' },

@@ -130,6 +130,7 @@ mod tests {
             }],
             panels: Vec::new(),
             viewers: Vec::new(),
+            plots: Vec::new(),
         }];
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             let _ = show_extension_manager(ui, &mut state, &infos);

@@ -217,6 +217,7 @@ jobs:
           publish -p crisol-viewer
           publish
           publish -p crisol-host
+          publish -p crisol-extension-sdk
           publish -p crisol-extensions
           publish -p crisol-agent
           publish -p crisol-remote

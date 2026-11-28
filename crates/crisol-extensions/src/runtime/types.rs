@@ -31,6 +31,15 @@ pub struct ViewerContribution {
     pub extensions: Vec<String>,
 }
 
+/// A plot layer contributed by an extension.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlotContribution {
+    /// Plot kind id.
+    pub id: String,
+    /// Visible title.
+    pub title: String,
+}
+
 /// A dataset name and row count exposed to an extension.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DatasetView {
@@ -70,6 +79,8 @@ pub struct ExtensionInfo {
     pub panels: Vec<PanelContribution>,
     /// Contributed viewers.
     pub viewers: Vec<ViewerContribution>,
+    /// Contributed plot layers.
+    pub plots: Vec<PlotContribution>,
 }
 
 /// Dataset rows as a vector, for the extension manager view.

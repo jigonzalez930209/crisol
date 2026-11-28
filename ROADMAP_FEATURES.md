@@ -146,7 +146,7 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 | `1.8.1` | A — Plot engine | A1, A2, A3, A5, A6, A7, A8, A9, A10 | `plot-core`, new `crisol-plot-render`, `plot`, `python`, `wasm`, `ui-kit`, new `crisol-geo` | published |
 | `1.9.0` | B — Data fabric | B1, B2, B3, B6, B7, B8, B9 | `core/data`, `python`, `wasm`, `c`, `viewer`, `plot-core` | published |
 | `1.10.0` | C — Workbench and state | C1, C2, C3, C4, C5, C6, C7 | `core/state`, `crisol`, `ui-kit`, `python`, `agent` | published |
-| `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | pending |
+| `1.11.0` | F — Extensions and ecosystem | F1, F2, F3, F4, F5 | `extensions`, `templates`, `plot`, `viewer`, `ui-kit` | published |
 | `1.12.0` | G — Chemistry and domain plugins | G1, G2, G3, G4 | `chem-core`, `chem2d`, `mol3d`, `host`, `python`, `plot`, `templates` | pending |
 | `1.13.0` | H — Quality, performance, and tooling | H1, H2, H3, H4, H5, H6 | `.github`, `xtask`, `fuzz`, `plot-core`, docs site | pending |
 

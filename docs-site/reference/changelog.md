@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-28
+
+Track F: extension SDK and template, plot contributions, Component Model runtime,
+registry, and standalone UI-kit docs.
+
 ## [1.10.0] - 2026-11-28
 
 Track C: projects, notebooks, journal export, schema-driven settings, accessibility,

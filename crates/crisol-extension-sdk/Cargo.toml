@@ -1,0 +1,24 @@
+[package]
+name = "crisol-extension-sdk"
+version = "1.11.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Typed guest SDK for Crisol WebAssembly extensions."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+documentation = "https://docs.rs/crisol-extension-sdk"
+keywords = ["wasm", "plugin", "extension", "sdk"]
+categories = ["wasm"]
+include = ["/src/**", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[lints.rust]
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"

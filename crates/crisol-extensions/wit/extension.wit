@@ -1,0 +1,6 @@
+package crisol:extension@0.1.0;
+
+world extension {
+  export init: func() -> s32;
+  export on-command: func(id: string) -> s32;
+}

@@ -7,6 +7,18 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-11-28
+
+Track F — extensions and ecosystem:
+
+- `crisol-extension-sdk` typed guest API, `cargo xtask new-extension`, and the
+  extension template.
+- Plot-layer contributions alongside commands, panels, and viewer/file formats.
+- Optional WASI preview 2 Component Model runtime through `wasmtime` next to wasmi.
+- `ExtensionRegistry` with checksums, signatures, and update checks.
+- `crisol-ui-kit` documented as a standalone design system.
+- `crisol-core` stays at `1.3.0`; the UI line publishes at `1.11.0`.
+
 ## [1.10.0] - 2026-11-28
 
 Track C — workbench and state:
