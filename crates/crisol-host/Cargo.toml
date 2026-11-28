@@ -34,5 +34,5 @@ egui-wgpu = { version = "0.37", default-features = false }
 name = "crisol"
 path = "src/bin/crisol.rs"
 # The library `crisol` owns the rustdoc output; the sidecar is a binary only.
+# The schema and stdio modes are headless; only `--spec` without `--stdio` needs `ui`.
 doc = false
-required-features = ["ui"]

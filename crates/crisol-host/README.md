@@ -13,6 +13,7 @@ host.apply(&crisol_host::Patch::Set {
     path: "/widgets/0/text".to_owned(),
     value: serde_json::json!("Hello"),
 })?;
+// `run` needs the `ui` feature; the defaults are headless.
 host.run()?;
 ```
 
@@ -42,6 +43,11 @@ crisol-host = { version = "1.2.0", features = ["full"] }
 ```
 
 ```bash
+# Headless: --schema and --stdio work with the default features.
+cargo install crisol-host
+crisol --schema
+
+# Desktop window and spec renderer:
 cargo install crisol-host --features full
 crisol --spec app.json
 ```

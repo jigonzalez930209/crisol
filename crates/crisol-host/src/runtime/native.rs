@@ -1,8 +1,10 @@
 //! The native window runner.
 
+use super::Host;
 #[cfg(target_arch = "wasm32")]
 use super::HostError;
-use super::{Host, HostEvent};
+#[cfg(not(target_arch = "wasm32"))]
+use super::HostEvent;
 
 impl Host {
     /// Run a native window. This owns the event loop and must run on the main thread.
