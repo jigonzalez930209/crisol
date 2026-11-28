@@ -44,6 +44,8 @@ Each command was run from the repository root; the log is kept under `target/`.
 | 29 | `GO=/tmp/go/bin/go bash clients/go/check.sh` | PASS | Go conformance client against the host |
 | 30 | Release core workflow run 46093374090 | PASS | tag, dry-run, publish, GitHub Release, install from crates.io |
 | 31 | `cargo add crisol-core@1.0.0` in `/tmp/crisol-verify` | PASS | fresh project runs the published crate |
+| 32 | Release workflow run 46099064585 (`v1.0.0`) | PASS | 8 crates, wheels, PyPI, npm, docs, GitHub Release |
+| 33 | `cargo add crisol@1.0.0` in `/tmp/crisol-ui-verify` | PASS | UI 1.0.0 resolves to core 1.0.0 |
 | 18 | `cargo test -p crisol-host --test host` | PASS | spec, patches, protocol, data, and the frozen JSON Schema |
 | 19 | `bash crates/crisol-c/check.sh` | PASS | the C ABI header and the library build (PLAT-08) |
 | 22 | `cargo run -p crisol-core --example headless` | PASS | spec + patch + command + workspace + query without egui |
@@ -79,10 +81,11 @@ Each command was run from the repository root; the log is kept under `target/`.
 
 ## 4. Known gaps
 
-All phase 1–6 gates are green, including branch coverage, `miri`, the Go client, the API
-freeze, and the publication. `ThemeState` is split into pure core state plus a UI
-adapter. `crisol-core 1.0.0` is published on crates.io from tag `crisol-core-v1.0.0`,
-has a GitHub Release, and was installed and run from crates.io in a fresh project.
+All phase 1–7 gates are green, including branch coverage, `miri`, the Go client, the API
+freeze, and the core/UI publications. `ThemeState` is split into pure core state plus a UI
+adapter. `crisol-core 1.0.0` is published on crates.io from tag `crisol-core-v1.0.0`, and
+`crisol 1.0.0` plus the bindings from tag `v1.0.0`; both have a GitHub Release and were
+installed and run from the registries in fresh projects.
 
 ## 5. Sign-off
 

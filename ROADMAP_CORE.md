@@ -425,7 +425,7 @@ Tareas:
 
 **Publicación:** `crisol-core-v1.0.0`.
 
-### Fase 7 — `crisol 1.0.0` (el antiguo 2.0) 🟡
+### Fase 7 — `crisol 1.0.0` (el antiguo 2.0) ✅
 
 **Objetivo:** que la UI adopte el core estable.
 
@@ -434,7 +434,8 @@ Tareas:
 - ✅ `crisol` 1.0 depende de `crisol-core 1.0`.
 - ✅ Duplicados eliminados: la UI re-exporta el core y conserva solo adaptadores egui.
 - ✅ Template, skill, docs y ejemplos actualizados a 1.0.0.
-- 🟡 `crisol 1.0.0` preparado y en dry-run; publicación pendiente del tag `v1.0.0`.
+- ✅ `crisol 1.0.0` publicado el 2026-11-28 con el tag `v1.0.0`: crates.io, wheels,
+  PyPI, npm, GitHub Release y docs.
 - ✅ `egui-workbench` 1.3.0 archivado y sin cambios.
 
 **Salida:** UI 1.0 publicada; migración documentada; el antiguo “2.0” queda cumplido como
