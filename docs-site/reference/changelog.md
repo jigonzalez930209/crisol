@@ -15,6 +15,11 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-11-28
+
+Track G: chemistry model, reactions, spectra, Python chemistry data, and the domain
+plugin template.
+
 ## [1.11.0] - 2026-11-28
 
 Track F: extension SDK and template, plot contributions, Component Model runtime,

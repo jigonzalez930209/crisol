@@ -10,6 +10,7 @@ from __future__ import annotations
 from . import _native
 from .app import Command, Context, Toast, ToastOptions, Workbench
 from .chart import Chart, plot
+from .chem import Atom, Bond, Molecule, Reaction, Spectrum, molecule, reaction, spectrum
 from .widgets import (
     Button,
     Card,
@@ -37,6 +38,8 @@ __version__ = _native.__version__
 SPEC_VERSION = 1
 
 __all__ = [
+    "Atom",
+    "Bond",
     "Button",
     "Chart",
     "Card",
@@ -47,12 +50,15 @@ __all__ = [
     "Custom",
     "DataGrid",
     "Label",
+    "Molecule",
     "Plot",
+    "Reaction",
     "Row",
     "Select",
     "Separator",
     "Series",
     "Slider",
+    "Spectrum",
     "Spacer",
     "Switch",
     "Tabs",
@@ -63,6 +69,9 @@ __all__ = [
     "TreeNode",
     "Widget",
     "Workbench",
+    "molecule",
+    "reaction",
+    "spectrum",
     "plot",
     "SPEC_VERSION",
     "__version__",

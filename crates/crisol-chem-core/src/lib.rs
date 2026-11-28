@@ -23,7 +23,9 @@ pub mod events;
 pub mod id;
 pub mod jobs;
 pub mod model;
+pub mod reaction;
 pub mod selection;
+pub mod spectrum;
 
 pub use bridge::{BridgeError, SciFormBridge, XtalBridge};
 pub use element::Element;
@@ -31,7 +33,9 @@ pub use events::{ChemEvent, EventQueue};
 pub use id::{AtomId, BondId, DocumentId, IdPool};
 pub use jobs::{CancellationToken, Job, JobContext, JobError, JobHandle, JobQueue, Progress};
 pub use model::{Atom, Bond, BondOrder, BondStereo, ChemDocument, Molecule, UnitCell};
+pub use reaction::{Reaction, ReactionScheme};
 pub use selection::{ChemSelection, SelectionMode};
+pub use spectrum::{Spectrum, SpectrumKind, SpectrumPeak};
 
 /// Why a chemistry operation failed.
 #[derive(Clone, Debug, PartialEq, Eq)]

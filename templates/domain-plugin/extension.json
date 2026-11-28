@@ -1,0 +1,8 @@
+{
+  "id": "com.example.domain",
+  "version": "0.1.0",
+  "name": "Domain plugin",
+  "api": { "min": "0.15", "max": "0.16" },
+  "entry": "domain_plugin.wasm",
+  "capabilities": ["commands", "panels", "chart-layers"]
+}

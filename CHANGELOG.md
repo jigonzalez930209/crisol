@@ -7,6 +7,16 @@ release may change the API, and each entry says how to migrate.
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-11-28
+
+Track G — chemistry and domain plugins:
+
+- `crisol-chem-model 1.12.0`: egui-free model consumed by the 2D/3D views.
+- Reaction schemes and spectra (NMR/IR/MS/UV) linked to atoms.
+- Python chemistry dataclasses for molecules, reactions, and spectra.
+- `templates/domain-plugin`: the extension layout reused for any field.
+- `crisol-core` stays at `1.3.0`; the UI line publishes at `1.12.0`.
+
 ## [1.11.0] - 2026-11-28
 
 Track F — extensions and ecosystem:

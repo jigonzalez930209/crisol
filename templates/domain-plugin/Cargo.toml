@@ -1,0 +1,13 @@
+[package]
+name = "domain-plugin"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+crisol-extension-sdk = { path = "../../crates/crisol-extension-sdk" }
+
+[workspace]

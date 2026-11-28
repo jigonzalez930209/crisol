@@ -1,0 +1,22 @@
+[package]
+name = "crisol-chem-model"
+version = "1.12.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Egui-free chemistry model for Crisol: molecules, reactions, spectra, selection, events, and jobs."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-chem-model"
+keywords = ["chemistry", "molecule", "reaction", "spectrum"]
+categories = ["science", "data-structures"]
+include = ["/src/**", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[dependencies]
+crisol-chem-core = { path = "../crisol-chem-core", version = "1.0.0" }
+serde = { version = "1", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
