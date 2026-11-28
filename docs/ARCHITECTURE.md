@@ -23,6 +23,53 @@ split              settings, tree
 foundation/          metrics · theme · icons · material
 ```
 
+## Crates after the split
+
+[`ROADMAP_SPLIT.md`](../ROADMAP_SPLIT.md) moves the layers above into crates. The rule is
+the same: dependencies point down only, and a lower crate never names an upper one.
+
+```text
+crisol-core ─────────────┬───────────────────────────────┐
+  headless model         │                               │
+        │                ▼                               ▼
+        │          crisol-plot-core               crisol-host (headless)
+        │            plot math, no egui           spec, patches, protocol
+        ▼                │                               │
+crisol-ui-kit            │                       ┌───────┼────────┐
+  foundation + base      │                       ▼       ▼        ▼
+  components             │                 crisol-remote │  crisol-extensions
+        │                │                         crisol-agent
+        ├────────────────┤
+        ▼                ▼
+crisol-viewer      crisol-plot
+        │                │
+        └───────┬────────┘
+                ▼
+             crisol            workbench: app, chrome, commands, widgets, re-exports
+                │
+                ▼
+  crisol-host/ui · crisol-c · crisol-python · crisol-wasm
+```
+
+### Where new code goes
+
+| The code… | Crate |
+|---|---|
+| works without a window: state, data, connectors, commands, protocol | `crisol-core` |
+| computes something for a chart: scales, fits, filters, decimation, statistics | `crisol-plot-core` |
+| is a generic visual component, a token, a theme, an icon | `crisol-ui-kit` |
+| paints a chart or handles its interaction | `crisol-plot` |
+| opens or previews a file format | `crisol-viewer` |
+| belongs to the application shell: panels, tabs, palette, workspace UI | `crisol` |
+| runs the sidecar, bridges a language, or serves remote clients | `crisol-host`, `crisol-c`, `crisol-python`, `crisol-wasm`, `crisol-remote` |
+| drives the application from an agent | `crisol-agent` |
+| loads third-party code | `crisol-extensions` |
+
+A feature that spans layers is split along the same line: the model and the math go to
+the lowest crate that can hold them and get headless tests; the egui part goes on top
+and gets a snapshot. If a lower crate seems to need an upper one, the code is in the
+wrong crate.
+
 ## Rules per layer
 
 | Layer | Owns | Must not |

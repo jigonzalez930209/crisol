@@ -68,7 +68,7 @@ is a bug in the test.
 
 ## Adding or changing a component
 
-1. Choose the layer (see `docs/ARCHITECTURE.md`).
+1. Choose the crate and the layer (see `docs/ARCHITECTURE.md`).
 2. Reuse `metrics`, `components::Size`/`Tone`, and `theme`; add a token or size instead of
    a literal. Take radii, borders, and fonts from `style::get(ui.ctx())` (`control()`,
    `inner()`, `container()`, `border(color)`, `font(points)`), never from numbers:
@@ -84,6 +84,28 @@ is a bug in the test.
    `npm run build:demo`.
 7. Re-export it from `src/components/mod.rs` and the prelude; update `WORKBENCH.md` §13.1.
 8. Update `README.md` if the new component changes the starter application.
+
+## Developing a feature across crates
+
+After the split in [`ROADMAP_SPLIT.md`](ROADMAP_SPLIT.md), every feature follows the
+same path, bottom-up. Use the table in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+("Where new code goes") to pick the crates.
+
+1. **Model first.** Types and logic in the lowest crate that can hold them
+   (`crisol-core` or `crisol-plot-core`), with headless tests and a doc example.
+   No egui, no clock that is not a `Clock`, no `HashMap` in serialized output.
+2. **View on top.** The egui part in `crisol-ui-kit`, `crisol-plot`, `crisol-viewer`,
+   or `crisol`, following "Adding or changing a component", with a snapshot at 1× and 2×.
+3. **Expose it.** Re-export from `crisol` when users expect it at a familiar path;
+   add it to the host spec and the bindings if remote clients should reach it.
+4. **Document it.** An example in `docs-site`, a scene if it is visual, and the skill
+   regenerated with `python3 docs-site/scripts/build-skill.py`.
+5. **Gate it.** `cargo xtask check` (it runs `egui-check`, `semver-checks`, and
+   `golden --verify`). A breaking change goes to the 2.0 list in `ROADMAP_SPLIT.md`
+   instead of a 1.x release.
+
+Every pull request answers one question in its description: *which crate does this go
+in, and why?*
 
 ## Standalone crates
 

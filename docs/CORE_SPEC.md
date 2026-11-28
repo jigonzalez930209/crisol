@@ -1,211 +1,211 @@
-# Especificación de `crisol-core` y criterios de aceptación
+# `crisol-core` specification and acceptance criteria
 
-> **Estado:** normativa. Acompaña a [`ROADMAP_CORE.md`](../ROADMAP_CORE.md): el roadmap dice
-> *qué se hace y en qué orden*; este documento dice *qué debe cumplirse* y *con qué test se
-> demuestra*. Una fase no está terminada mientras un requisito suyo no tenga test verde.
+> **Status:** normative. It accompanies [`ROADMAP_CORE.md`](../ROADMAP_CORE.md): the roadmap
+> says *what is done and in which order*; this document says *what must hold* and *which
+> test proves it*. A phase is not finished while one of its requirements lacks a green test.
 >
-> **Estado de ejecución (2026-11-27):** fase 1 completa y fase 2 de comandos/teclas
-> extraída. Los IDs activos de ambas fases están citados por un test y pasan en
-> `cargo xtask spec-check`; el informe está en [`CORE_QA.md`](CORE_QA.md).
+> **Execution status (2026-11-27):** phase 1 complete and phase 2 (commands/keys)
+> extracted. The active IDs of both phases are cited by a test and pass in
+> `cargo xtask spec-check`; the report is in [`CORE_QA.md`](CORE_QA.md).
 >
-> Las palabras **DEBE**, **NO DEBE** y **PUEDE** son obligatorias en el sentido de RFC 2119.
-> Cada requisito tiene un identificador estable (`CORE-DEP-01`). Los tests citan ese
-> identificador en su nombre o en un comentario `// spec: CORE-DEP-01`, y
-> `cargo xtask spec-check` falla si un requisito activo no tiene ningún test que lo cite.
+> The words **MUST**, **MUST NOT**, and **MAY** are to be read as in RFC 2119.
+> Every requirement has a stable identifier (`CORE-DEP-01`). Tests cite that identifier
+> in their name or in a `// spec: CORE-DEP-01` comment, and `cargo xtask spec-check`
+> fails if an active requirement has no test citing it.
 
-## 0. Línea base (2026-11-27, Crisol 0.1.3 publicado)
+## 0. Baseline (2026-11-27, Crisol 0.1.3 published)
 
-Lo que existe hoy y **no puede empeorar** durante la extracción:
+What exists today and **must not get worse** during the extraction:
 
-| Superficie | Medida actual | Dónde |
+| Surface | Current measure | Where |
 |---|---|---|
-| Snapshots de UI | 34 PNG + 63 escenas de docs, cada uno a 1× y 2× (194 PNG) | `tests/snapshots/`, `tests/snapshots/doc-scenes/` |
-| Tests | 791 escenarios en el workspace | `tests/*.rs`, `crates/*/tests/`, unitarios |
+| UI snapshots | 34 PNG + 63 doc scenes, each at 1× and 2× (194 PNG) | `tests/snapshots/`, `tests/snapshots/doc-scenes/` |
+| Tests | 791 scenarios in the workspace | `tests/*.rs`, `crates/*/tests/`, unit tests |
 | Fuzz | `csv`, `spec`, `workbook` | `fuzz/fuzz_targets/` |
-| Benchmarks / presupuestos | `csv`, `large_tree`, `palette_filter`, `plot_decimation`; `data_budget`, `stream_budget` | `benches/`, `tests/` |
-| Snippets de docs | compilados y ejecutados | `docs-site/scripts/check-examples.sh`, `crates/*/tests/docs.rs` |
-| Bindings | C ABI, Python (abi3 3.9+), npm/wasm, cliente Go | `crates/crisol-c`, `crates/crisol-python`, `crates/crisol-wasm`, `clients/go` |
+| Benchmarks / budgets | `csv`, `large_tree`, `palette_filter`, `plot_decimation`; `data_budget`, `stream_budget` | `benches/`, `tests/` |
+| Doc snippets | compiled and run | `docs-site/scripts/check-examples.sh`, `crates/*/tests/docs.rs` |
+| Bindings | C ABI, Python (abi3 3.9+), npm/wasm, Go client | `crates/crisol-c`, `crates/crisol-python`, `crates/crisol-wasm`, `clients/go` |
 | Release | 8 crates, 5 wheels, npm, docs | `.github/workflows/release.yml`, tag `v0.1.3` |
 
-Antes de mover el primer archivo se congela esta línea base:
+Before the first file moves, this baseline is frozen:
 
-- **BASE-01** `cargo xtask baseline` guarda en `target/baseline/` la lista de tests con su
-  resultado, el hash SHA-256 de cada snapshot PNG, la salida de `cargo tree -e normal` por
-  crate, el tamaño de `crisol_wasm_bg.wasm` y los tiempos de los benchmarks.
-- **BASE-02** Al final de cada fase, `cargo xtask baseline --compare` DEBE mostrar: los
-  mismos tests o más, ninguno pasado a `ignore`, **los mismos hashes de snapshot**, y el
-  wasm sin crecer más de un 2 %.
+- **BASE-01** `cargo xtask baseline` stores in `target/baseline/` the list of tests with
+  their result, the SHA-256 hash of every PNG snapshot, the `cargo tree -e normal` output
+  per crate, the size of `crisol_wasm_bg.wasm`, and the benchmark timings.
+- **BASE-02** At the end of each phase, `cargo xtask baseline --compare` MUST show: the
+  same tests or more, none moved to `ignore`, **the same snapshot hashes**, and the wasm
+  grown by no more than 2 %.
 
-## 1. Dependencias y aislamiento
+## 1. Dependencies and isolation
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| CORE-DEP-01 | `crisol-core` NO DEBE depender, directa ni transitivamente y con cualquier combinación de features, de `egui`, `eframe`, `egui-wgpu`, `egui_kittest`, `epaint`, `emath`, `ecolor`, `winit`, `wgpu` ni `glow`. | `xtask core-check`: `cargo tree -p crisol-core --all-features -e normal,build,dev` + `grep`; y otra vez por cada feature sola. |
-| CORE-DEP-02 | Con las features por defecto, el core DEBE tener como mucho `serde`, `serde_json` y `thiserror` como dependencias normales. | `xtask core-check` compara `cargo tree --depth 1` con `xtask/core-deps.allow`. |
-| CORE-DEP-03 | Las features pesadas (`workbook`, `arrow`, `parquet`, `sqlite`, `schema`) DEBEN ser opcionales y no se activan entre sí salvo `parquet → arrow`. | Matriz de features en `core-check` (cada feature sola + todas + ninguna). |
-| CORE-DEP-04 | `cargo deny check` DEBE pasar: licencias MIT/Apache/BSD/ISC/Zlib/Unicode, sin advisories y sin duplicados nuevos frente a la línea base. | `cargo deny check` en `xtask check`, ya no como paso opcional. |
-| CORE-DEP-05 | `crisol` (UI) DEBE depender de `crisol-core` con `version = "=X.Y.Z"` dentro del workspace y re-exportar sus módulos con los mismos paths públicos que hoy. | `tests/reexports.rs`: un `use` por cada path público de 0.1.3 compila. |
-| CORE-DEP-06 | El core DEBE llevar `#![forbid(unsafe_code)]` y `#![deny(missing_docs)]`. | `clippy` + `rustdoc -D warnings`. |
+| CORE-DEP-01 | `crisol-core` MUST NOT depend, directly or transitively and with any feature combination, on `egui`, `eframe`, `egui-wgpu`, `egui_kittest`, `epaint`, `emath`, `ecolor`, `winit`, `wgpu`, or `glow`. | `xtask core-check`: `cargo tree -p crisol-core --all-features -e normal,build,dev` + `grep`; and again for each feature alone. |
+| CORE-DEP-02 | With default features, the core MUST have at most `serde`, `serde_json`, and `thiserror` as normal dependencies. | `xtask core-check` compares `cargo tree --depth 1` with `xtask/core-deps.allow`. |
+| CORE-DEP-03 | Heavy features (`workbook`, `arrow`, `parquet`, `sqlite`, `schema`) MUST be optional and do not enable each other, except `parquet → arrow`. | Feature matrix in `core-check` (each feature alone + all + none). |
+| CORE-DEP-04 | `cargo deny check` MUST pass: MIT/Apache/BSD/ISC/Zlib/Unicode licenses, no advisories, and no new duplicates against the baseline. | `cargo deny check` in `xtask check`, no longer an optional step. |
+| CORE-DEP-05 | `crisol` (UI) MUST depend on `crisol-core` with `version = "=X.Y.Z"` inside the workspace and re-export its modules at the same public paths as today. | `tests/reexports.rs`: one `use` per 0.1.3 public path compiles. |
+| CORE-DEP-06 | The core MUST carry `#![forbid(unsafe_code)]` and `#![deny(missing_docs)]`. | `clippy` + `rustdoc -D warnings`. |
 
-## 2. API pública
+## 2. Public API
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| CORE-API-01 | Ninguna firma pública del core DEBE nombrar un tipo de egui ni de su ecosistema. | `xtask core-check` busca `egui`, `epaint`, `emath` y `ecolor` en `cargo doc --output-format json` (rustdoc JSON). |
-| CORE-API-02 | Todo `enum` y todo `struct` con campos públicos que pueda crecer DEBE llevar `#[non_exhaustive]`; un `struct` de configuración DEBE implementar `Default`. | `xtask api-lint` sobre rustdoc JSON. |
-| CORE-API-03 | Los errores DEBEN ser tipos propios (`thiserror`), `Send + Sync + 'static`, sin `String` como único contenido cuando la causa sea estructurable. | Test de compilación `assert_impl_all!(Error: Send, Sync)` por cada error. |
-| CORE-API-04 | En código de producción NO DEBE haber `unwrap`, `expect`, `panic!`, `unreachable!`, `todo!` ni indexación sin comprobar sobre datos de entrada. | `clippy::{unwrap_used, expect_used, panic, indexing_slicing}` = `deny` en el core (no en tests). |
-| CORE-API-05 | Los tipos de datos públicos DEBEN implementar `Debug`, `Clone` y, con la feature `serde`, `Serialize` y `Deserialize`, con un nombre de campo estable (`rename_all = "snake_case"`). | `tests/serde_roundtrip.rs` movido al core; un round-trip por tipo. |
-| CORE-API-06 | A partir de 1.0, ningún cambio DEBE romper SemVer sin subir la versión mayor. | `cargo semver-checks check-release -p crisol-core` contra la última versión publicada. Desde 0.2 se ejecuta como aviso y desde 1.0 bloquea. |
-| CORE-API-07 | Cada ítem público DEBE tener un ejemplo de doc que compile; los de I/O usan `no_run`. | `cargo test --doc -p crisol-core` y `xtask api-lint` cuenta ejemplos. |
+| CORE-API-01 | No public signature of the core MUST name a type from egui or its ecosystem. | `xtask core-check` searches for `egui`, `epaint`, `emath`, and `ecolor` in `cargo doc --output-format json` (rustdoc JSON). |
+| CORE-API-02 | Every `enum` and every `struct` with public fields that may grow MUST carry `#[non_exhaustive]`; a configuration `struct` MUST implement `Default`. | `xtask api-lint` over rustdoc JSON. |
+| CORE-API-03 | Errors MUST be dedicated types (`thiserror`), `Send + Sync + 'static`, without a `String` as their only content when the cause can be structured. | Compile test `assert_impl_all!(Error: Send, Sync)` for each error. |
+| CORE-API-04 | Production code MUST NOT contain `unwrap`, `expect`, `panic!`, `unreachable!`, `todo!`, or unchecked indexing over input data. | `clippy::{unwrap_used, expect_used, panic, indexing_slicing}` = `deny` in the core (not in tests). |
+| CORE-API-05 | Public data types MUST implement `Debug`, `Clone` and, with the `serde` feature, `Serialize` and `Deserialize`, with stable field names (`rename_all = "snake_case"`). | `tests/serde_roundtrip.rs` moved to the core; one round-trip per type. |
+| CORE-API-06 | From 1.0 on, no change MUST break SemVer without a major version bump. | `cargo semver-checks check-release -p crisol-core` against the last published version. From 0.2 it runs as a warning and from 1.0 it blocks. |
+| CORE-API-07 | Every public item MUST have a doc example that compiles; I/O examples use `no_run`. | `cargo test --doc -p crisol-core` and `xtask api-lint` counts examples. |
 
-## 3. Determinismo y estado
+## 3. Determinism and state
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| CORE-DET-01 | Con las mismas entradas, toda operación del core DEBE devolver el mismo resultado byte a byte: nada de `HashMap` en salidas serializadas (se usa `BTreeMap` o `IndexMap`), y ni reloj ni aleatoriedad sin inyectar. | `tests/determinism.rs`: serializar el mismo workspace 100 veces en hilos distintos da el mismo SHA-256. |
-| CORE-DET-02 | El tiempo DEBE entrar por un trait `Clock`, con `SystemClock` en nativo, `PerformanceClock` en wasm y `ManualClock` para tests. | Los tests de history, jobs y debounce usan `ManualClock` y no llaman a `sleep`. |
-| CORE-DET-03 | El formato persistido (workspace, session, recovery y keybindings) DEBE llevar `version` y una migración probada desde **cada** versión anterior publicada. | `tests/fixtures/persist/v*/` + `tests/migrations.rs`: cada fixture carga, migra y hace round-trip. |
-| CORE-DET-04 | Las escrituras a disco DEBEN ser atómicas (archivo temporal + `fsync` + `rename`) y, si fallan, dejar intacto el archivo previo. | `tests/storage.rs` con un escritor que falla a mitad: el archivo original no cambia. |
-| CORE-DET-05 | `History` DEBE garantizar que `undo` seguido de `redo` vuelve al estado exacto y que un comando fallido no deja estado parcial. | Tests de propiedades con `proptest`: secuencias aleatorias de 1–200 comandos. |
+| CORE-DET-01 | Given the same inputs, every core operation MUST return the same result byte for byte: no `HashMap` in serialized output (use `BTreeMap` or `IndexMap`), and no clock or randomness that is not injected. | `tests/determinism.rs`: serializing the same workspace 100 times on different threads gives the same SHA-256. |
+| CORE-DET-02 | Time MUST enter through a `Clock` trait, with `SystemClock` on native, `PerformanceClock` on wasm, and `ManualClock` for tests. | The history, jobs, and debounce tests use `ManualClock` and do not call `sleep`. |
+| CORE-DET-03 | The persisted format (workspace, session, recovery, and keybindings) MUST carry a `version` and a tested migration from **every** previously published version. | `tests/fixtures/persist/v*/` + `tests/migrations.rs`: each fixture loads, migrates, and round-trips. |
+| CORE-DET-04 | Disk writes MUST be atomic (temporary file + `fsync` + `rename`) and, if they fail, leave the previous file intact. | `tests/storage.rs` with a writer that fails halfway: the original file does not change. |
+| CORE-DET-05 | `History` MUST guarantee that `undo` followed by `redo` returns to the exact state and that a failed command leaves no partial state. | Property tests with `proptest`: random sequences of 1–200 commands. |
 
-## 4. Entrada y comandos (fase 2)
+## 4. Input and commands (phase 2)
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| CORE-KEY-01 | `Key` y `Modifiers` DEBEN cubrir todas las variantes de `egui::Key` 0.37. | `crisol/tests/key_adapter.rs`: un `match` exhaustivo de egui → core → egui da la identidad para cada variante. |
-| CORE-KEY-02 | `Display`/`FromStr` DEBEN ser estables y simétricos (`"Ctrl+Shift+K"`), y `Cmd` se normaliza en macOS. | Round-trip de todas las teclas × 16 combinaciones de modificadores. |
-| CORE-KEY-03 | Las secuencias (`Ctrl+K Ctrl+S`) DEBEN resolverse en el core, con un timeout inyectado por `Clock`. | `tests/chords.rs` con `ManualClock`. |
-| CORE-KEY-04 | La resolución de conflictos y `when` DEBE dar exactamente los mismos resultados que en 0.1.3. | **Paridad**: tabla de 0.1.3 grabada en `tests/fixtures/keybindings/golden.json`; el core la reproduce entera (§7). |
+| CORE-KEY-01 | `Key` and `Modifiers` MUST cover every variant of `egui::Key` 0.37. | `crisol/tests/key_adapter.rs`: an exhaustive `match` egui → core → egui gives the identity for each variant. |
+| CORE-KEY-02 | `Display`/`FromStr` MUST be stable and symmetric (`"Ctrl+Shift+K"`), and `Cmd` is normalized on macOS. | Round-trip of every key × 16 modifier combinations. |
+| CORE-KEY-03 | Sequences (`Ctrl+K Ctrl+S`) MUST be resolved in the core, with a timeout injected through `Clock`. | `tests/chords.rs` with `ManualClock`. |
+| CORE-KEY-04 | Conflict resolution and `when` MUST give exactly the same results as in 0.1.3. | **Parity**: the 0.1.3 table recorded in `tests/fixtures/keybindings/golden.json`; the core reproduces all of it (§7). |
 
 ## 5. Pixel perfect
 
-La UI es la que pinta, pero el core aporta colores, métricas y temas. La regla es que
-**mover algo al core no puede cambiar ningún píxel**.
+The UI does the painting, but the core supplies colors, metrics, and themes. The rule is
+that **moving something to the core cannot change a single pixel**.
 
-### 5.1 Entorno de referencia
+### 5.1 Reference environment
 
-- **PIX-ENV-01** El renderer de referencia es `egui_kittest` con wgpu sobre **lavapipe**
-  (Mesa Vulkan por software), en Ubuntu 24.04 x86_64 con `mesa-vulkan-drivers`. Es el
-  único entorno donde los snapshots se comparan bit a bit.
-- **PIX-ENV-02** Las fuentes DEBEN venir embebidas (`default_fonts` + las de
-  `src/foundation/fonts.rs`). Un snapshot no puede depender de fuentes del sistema; si se
-  carga una, el test falla.
-- **PIX-ENV-03** Cada snapshot fija `pixels_per_point`, tamaño, tema, `step_dt` y número de
-  pasos, y desactiva las animaciones. Ninguno depende del reloj real.
-- **PIX-ENV-04** `cargo xtask pixels` ejecuta la suite de snapshots dentro del contenedor
-  `ghcr.io/<repo>/pixels:<hash de Cargo.lock>` (Ubuntu 24.04 + Mesa fijado). En local y en
-  CI se usa el mismo contenedor, así que "en mi máquina pasa" no cuenta.
+- **PIX-ENV-01** The reference renderer is `egui_kittest` with wgpu on **lavapipe**
+  (software Mesa Vulkan), on Ubuntu 24.04 x86_64 with `mesa-vulkan-drivers`. It is the
+  only environment where snapshots are compared bit for bit.
+- **PIX-ENV-02** Fonts MUST be embedded (`default_fonts` + those in
+  `src/foundation/fonts.rs`). A snapshot cannot depend on system fonts; if one is loaded,
+  the test fails.
+- **PIX-ENV-03** Each snapshot fixes `pixels_per_point`, size, theme, `step_dt`, and step
+  count, and disables animations. None depends on the real clock.
+- **PIX-ENV-04** `cargo xtask pixels` runs the snapshot suite inside the
+  `ghcr.io/<repo>/pixels:<Cargo.lock hash>` container (Ubuntu 24.04 + pinned Mesa). Local
+  runs and CI use the same container, so "it passes on my machine" does not count.
 
-### 5.2 Umbrales
+### 5.2 Thresholds
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| PIX-01 | En el entorno de referencia, cada snapshot DEBE ser **idéntico**: `threshold = 0.0` y `failed_pixel_count_threshold = 0`. | `SnapshotOptions` común en `tests/common/mod.rs`; ningún test lo sobrescribe (`xtask style-lint` lo comprueba). |
-| PIX-02 | Fuera de la referencia (macOS Metal, Windows D3D12, GPU reales) se tolera hasta `threshold = 0.6` y un 0,1 % de píxeles, y se suben los diffs como artefacto. | `platform-pixels.yml` con `--compare tests/snapshots`. |
-| PIX-03 | Cada snapshot DEBE existir a 1× y a 2× `pixels_per_point`. | `xtask pixels` comprueba que cada `<name>.png` tenga su `<name>@2x.png`. |
-| PIX-04 | Cada tema publicado (`ThemeId::ALL`) DEBE tener al menos el snapshot `workbench-<id>` y el `components-<id>`. | Test generado que recorre `ThemeId::ALL`. |
-| PIX-05 | Actualizar un snapshot (`UPDATE_SNAPSHOTS=1`) DEBE ir en un commit propio que solo toque PNG y explique el cambio visual. | `xtask style-lint` en el hook de commit: un PNG junto a código Rust en el mismo commit falla. |
+| PIX-01 | In the reference environment, every snapshot MUST be **identical**: `threshold = 0.0` and `failed_pixel_count_threshold = 0`. | Shared `SnapshotOptions` in `tests/common/mod.rs`; no test overrides it (`xtask style-lint` checks it). |
+| PIX-02 | Outside the reference (macOS Metal, Windows D3D12, real GPUs), up to `threshold = 0.6` and 0.1 % of pixels are tolerated, and the diffs are uploaded as an artifact. | `platform-pixels.yml` with `--compare tests/snapshots`. |
+| PIX-03 | Every snapshot MUST exist at 1× and 2× `pixels_per_point`. | `xtask pixels` checks that each `<name>.png` has its `<name>@2x.png`. |
+| PIX-04 | Every published theme (`ThemeId::ALL`) MUST have at least the `workbench-<id>` and `components-<id>` snapshots. | Generated test that walks `ThemeId::ALL`. |
+| PIX-05 | Updating a snapshot (`UPDATE_SNAPSHOTS=1`) MUST go in its own commit that touches only PNG files and explains the visual change. | `xtask style-lint` in the commit hook: a PNG next to Rust code in the same commit fails. |
 
-### 5.3 Paridad de color y métricas
+### 5.3 Color and metric parity
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| PIX-COL-01 | `crisol_core::Rgba` ↔ `egui::Color32` DEBE ser una biyección sin pérdida en sRGB 8 bits con alfa premultiplicado igual que `Color32`. | Test exhaustivo de las 2³² combinaciones, en release y en paralelo con `rayon`; menos de 30 s. |
-| PIX-COL-02 | Cada token de color de cada tema DEBE coincidir byte a byte con el valor de 0.1.3. | `tests/fixtures/theme/golden-0.1.3.json` (generado antes de mover) frente a `Theme::tokens()`. |
-| PIX-MET-01 | Las métricas (espaciado, radios, alturas de fila, tamaños de fuente) DEBEN coincidir en `f32` exacto con 0.1.3. | `tests/fixtures/metrics/golden-0.1.3.json`. |
-| PIX-MET-02 | Las conversiones de unidades del core (puntos ↔ píxeles) DEBEN redondear como `emath` (`round_to_pixels`). | Tabla de 10 000 valores aleatorios fijados con semilla, contrastada con `emath`. El test vive en la UI. |
+| PIX-COL-01 | `crisol_core::Rgba` ↔ `egui::Color32` MUST be a lossless bijection in 8-bit sRGB with premultiplied alpha, same as `Color32`. | Exhaustive test of all 2³² combinations, in release and in parallel with `rayon`; under 30 s. |
+| PIX-COL-02 | Every color token of every theme MUST match the 0.1.3 value byte for byte. | `tests/fixtures/theme/golden-0.1.3.json` (generated before the move) against `Theme::tokens()`. |
+| PIX-MET-01 | Metrics (spacing, radii, row heights, font sizes) MUST match 0.1.3 exactly as `f32`. | `tests/fixtures/metrics/golden-0.1.3.json`. |
+| PIX-MET-02 | The core's unit conversions (points ↔ pixels) MUST round like `emath` (`round_to_pixels`). | Table of 10 000 seeded random values, checked against `emath`. The test lives in the UI. |
 
-## 6. Plataformas y compilación
+## 6. Platforms and builds
 
-### 6.1 Matriz de targets
+### 6.1 Target matrix
 
-| Target | Core | UI | Cómo se verifica | Bloquea release |
+| Target | Core | UI | How it is verified | Blocks release |
 |---|:-:|:-:|---|:-:|
-| `x86_64-unknown-linux-gnu` | ✓ | ✓ | tests completos + pixels referencia | sí |
-| `aarch64-unknown-linux-gnu` | ✓ | ✓ | tests en runner arm64 nativo | sí |
-| `x86_64-apple-darwin` | ✓ | ✓ | tests + `platform-pixels` | sí |
-| `aarch64-apple-darwin` | ✓ | ✓ | tests + `platform-pixels` | sí |
-| `x86_64-pc-windows-msvc` | ✓ | ✓ | tests + `platform-pixels` | sí |
-| `aarch64-pc-windows-msvc` | ✓ | ✓ | `check` + `platform-pixels` (`windows-11-arm`) | no (aviso) |
-| `wasm32-unknown-unknown` | ✓ | ✓ | `wasm-pack test --headless --chrome` + build de la demo | sí |
-| `wasm32-wasip2` | ✓ | — | `cargo test -p crisol-core --target wasm32-wasip2` con `wasmtime` | sí desde 0.3 |
+| `x86_64-unknown-linux-gnu` | ✓ | ✓ | full tests + reference pixels | yes |
+| `aarch64-unknown-linux-gnu` | ✓ | ✓ | tests on a native arm64 runner | yes |
+| `x86_64-apple-darwin` | ✓ | ✓ | tests + `platform-pixels` | yes |
+| `aarch64-apple-darwin` | ✓ | ✓ | tests + `platform-pixels` | yes |
+| `x86_64-pc-windows-msvc` | ✓ | ✓ | tests + `platform-pixels` | yes |
+| `aarch64-pc-windows-msvc` | ✓ | ✓ | `check` + `platform-pixels` (`windows-11-arm`) | no (warning) |
+| `wasm32-unknown-unknown` | ✓ | ✓ | `wasm-pack test --headless --chrome` + demo build | yes |
+| `wasm32-wasip2` | ✓ | — | `cargo test -p crisol-core --target wasm32-wasip2` with `wasmtime` | yes from 0.3 |
 | `x86_64-unknown-linux-musl` | ✓ | — | `cargo check` | no |
-| MSRV 1.95 | ✓ | ✓ | `cargo +1.95 check --workspace --locked` | sí |
+| MSRV 1.95 | ✓ | ✓ | `cargo +1.95 check --workspace --locked` | yes |
 
-### 6.2 Requisitos
+### 6.2 Requirements
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| PLAT-01 | El core DEBE compilar en `wasm32-unknown-unknown` con **todas** las features que lo admitan (todo salvo `sqlite`) sin flags extra ni `getrandom/js` en las features por defecto. | `xtask core-check --target wasm32-unknown-unknown`. |
-| PLAT-02 | Con la feature `threads` desactivada, el core NO DEBE usar `std::thread`, `std::time::Instant` ni `std::fs`; en wasm se usa la cola cooperativa y `Clock`. | `clippy::disallowed_methods` en `clippy.toml` para `cfg(target_arch = "wasm32")`. |
-| PLAT-03 | `cargo xtask wasm` DEBE ser el único comando para tener el paquete web: instala el target si falta, comprueba `wasm-pack` y `wasm-bindgen-cli` en la versión de `Cargo.lock`, compila, genera los tipos y deja `crates/crisol-wasm/pkg` y el `.tgz`. | Test de humo en CI: un runner limpio ejecuta solo `cargo xtask wasm` y el resultado carga en Chrome headless. |
-| PLAT-04 | `cargo xtask doctor` DEBE informar qué falta en la máquina (targets, `wasm-pack`, `chromedriver`, `cargo-deny`, `cargo-semver-checks`, toolchain 1.95, paquetes de Linux) y cómo instalarlo, sin cambiar nada. | Revisión manual + test de que sale con código 0 o 1 según falten piezas. |
-| PLAT-05 | `cargo xtask check` NO DEBE saltarse pasos en silencio: lo que falte es un error, salvo con `--allow-missing`, y entonces lo indica al final. | Hoy salta `semver-checks` y lo indica; con este cambio pasa a fallar. |
-| PLAT-06 | El tamaño de `crisol_wasm_bg.wasm` (release, `wasm-opt -Oz`) NO DEBE crecer más de un 2 % por fase; el core solo, con las features por defecto, DEBE quedar por debajo de 400 KB. | `xtask baseline --compare` + `xtask wasm --size-report`. |
-| PLAT-07 | Los wheels DEBEN cubrir linux x86_64/aarch64 (manylinux_2_28), macOS x86_64/arm64 y Windows amd64, e importarse en CPython 3.9 y 3.13. | Job `wheels-*` + `pytest` sobre el wheel instalado. |
-| PLAT-08 | La C ABI DEBE generarse con `cbindgen`, sin diff frente a `crisol.h`, y compilarse con `gcc`, `clang` y MSVC. | `crates/crisol-c/check.sh` + job de Windows. |
+| PLAT-01 | The core MUST build on `wasm32-unknown-unknown` with **every** feature that supports it (all but `sqlite`), without extra flags and without `getrandom/js` in the default features. | `xtask core-check --target wasm32-unknown-unknown`. |
+| PLAT-02 | With the `threads` feature disabled, the core MUST NOT use `std::thread`, `std::time::Instant`, or `std::fs`; on wasm it uses the cooperative queue and `Clock`. | `clippy::disallowed_methods` in `clippy.toml` for `cfg(target_arch = "wasm32")`. |
+| PLAT-03 | `cargo xtask wasm` MUST be the only command needed for the web package: it installs the target if missing, checks `wasm-pack` and `wasm-bindgen-cli` at the `Cargo.lock` version, builds, generates the types, and leaves `crates/crisol-wasm/pkg` and the `.tgz`. | CI smoke test: a clean runner runs only `cargo xtask wasm` and the result loads in headless Chrome. |
+| PLAT-04 | `cargo xtask doctor` MUST report what is missing on the machine (targets, `wasm-pack`, `chromedriver`, `cargo-deny`, `cargo-semver-checks`, the 1.95 toolchain, Linux packages) and how to install it, without changing anything. | Manual review + a test that it exits with code 0 or 1 depending on missing pieces. |
+| PLAT-05 | `cargo xtask check` MUST NOT skip steps silently: anything missing is an error, unless `--allow-missing` is given, and then it says so at the end. | Today it skips `semver-checks` and says so; with this change it fails. |
+| PLAT-06 | The size of `crisol_wasm_bg.wasm` (release, `wasm-opt -Oz`) MUST NOT grow more than 2 % per phase; the core alone, with default features, MUST stay below 400 KB. | `xtask baseline --compare` + `xtask wasm --size-report`. |
+| PLAT-07 | The wheels MUST cover linux x86_64/aarch64 (manylinux_2_28), macOS x86_64/arm64, and Windows amd64, and import on CPython 3.9 and 3.13. | `wheels-*` jobs + `pytest` on the installed wheel. |
+| PLAT-08 | The C ABI MUST be generated with `cbindgen`, with no diff against `crisol.h`, and compile with `gcc`, `clang`, and MSVC. | `crates/crisol-c/check.sh` + the Windows job. |
 
-## 7. Preparado para sustituir el core
+## 7. Ready to replace the core
 
-El objetivo es poder cambiar la implementación de cada módulo **sin que la UI lo note**, y
-demostrarlo con tests en vez de con confianza.
+The goal is to be able to change the implementation of each module **without the UI
+noticing**, and to prove it with tests rather than with confidence.
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| SWAP-01 | Cada subsistema (datos, comandos, estado, spec, protocolo, jobs) DEBE exponerse a la UI a través de una fachada estable en `crisol::core::*` (re-export). La UI NO DEBE importar `crisol_core::<módulo>::<interno>`. | `xtask style-lint`: grep de `crisol_core::` fuera de `src/core.rs`. |
-| SWAP-02 | **Paridad antes de borrar**: al mover un módulo, la versión vieja se conserva tras `#[cfg(feature = "legacy-<módulo>")]` hasta que un test de paridad ejecute ambas sobre los mismos fixtures y compare salidas iguales. Después se borra en un commit propio. | `tests/parity/<módulo>.rs`; `xtask check` falla si existe una feature `legacy-*` sin su test de paridad. |
-| SWAP-03 | Los fixtures de paridad DEBEN generarse con la versión publicada 0.1.3 (`cargo xtask golden --from crisol@0.1.3`) y guardarse en `tests/fixtures/golden/`. NO DEBEN regenerarse con el código nuevo. | `xtask golden --verify` comprueba que el hash coincide con el manifiesto firmado en el commit. |
-| SWAP-04 | Los datos (`Dataset`, `Column`, `Query`) DEBEN tener una suite de conformidad independiente de la implementación (`crisol_core::data::conformance::run::<Impl>()`), para que una implementación nueva (Arrow nativo, columnas `f32`, backend remoto) se valide con el mismo test. | La implementación actual pasa la suite; la suite se publica como módulo bajo la feature `conformance`. |
-| SWAP-05 | El protocolo y el spec DEBEN validarse contra los clientes de conformidad (`clients/`), el JSON Schema generado y fixtures de mensajes. Un cambio de bytes en un frame DEBE fallar. | `tests/protocol_conformance.rs` + `clients/go/check.sh` + snapshots de schema. |
-| SWAP-06 | Cada fase DEBE poder revertirse cambiando una línea: la UI compila con la versión anterior del core fijando `crisol-core = "=0.N.0"`. | En el release de cada fase, un job compila `crisol` contra la versión anterior del core. |
+| SWAP-01 | Every subsystem (data, commands, state, spec, protocol, jobs) MUST be exposed to the UI through a stable facade in `crisol::core::*` (re-export). The UI MUST NOT import `crisol_core::<module>::<internal>`. | `xtask style-lint`: grep for `crisol_core::` outside `src/core.rs`. |
+| SWAP-02 | **Parity before deletion**: when a module moves, the old version is kept behind `#[cfg(feature = "legacy-<module>")]` until a parity test runs both over the same fixtures and compares equal outputs. Then it is deleted in its own commit. | `tests/parity/<module>.rs`; `xtask check` fails if a `legacy-*` feature exists without its parity test. |
+| SWAP-03 | Parity fixtures MUST be generated with the published 0.1.3 version (`cargo xtask golden --from crisol@0.1.3`) and stored in `tests/fixtures/golden/`. They MUST NOT be regenerated with the new code. | `xtask golden --verify` checks that the hash matches the manifest signed in the commit. |
+| SWAP-04 | Data (`Dataset`, `Column`, `Query`) MUST have an implementation-independent conformance suite (`crisol_core::data::conformance::run::<Impl>()`), so that a new implementation (native Arrow, `f32` columns, remote backend) is validated with the same test. | The current implementation passes the suite; the suite is published as a module under the `conformance` feature. |
+| SWAP-05 | The protocol and the spec MUST be validated against the conformance clients (`clients/`), the generated JSON Schema, and message fixtures. A byte change in a frame MUST fail. | `tests/protocol_conformance.rs` + `clients/go/check.sh` + schema snapshots. |
+| SWAP-06 | Every phase MUST be revertible by changing one line: the UI builds against the previous core version by pinning `crisol-core = "=0.N.0"`. | In each phase's release, a job builds `crisol` against the previous core version. |
 
-## 8. Robustez
+## 8. Robustness
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| ROB-01 | Cada parser del core (CSV, workbook, query, spec, protocolo, persistencia, keybindings) DEBE tener un target de fuzz y correr 60 s sin fallos en cada fase y 1 h antes de 1.0. | `cargo xtask fuzz --time 60`; corpus en `fuzz/corpus/` versionado. |
-| ROB-02 | Ningún parser DEBE aceptar una entrada que haga reservar más de 64 MB o recursar más de 128 niveles sin un límite configurable. | Tests con entradas adversarias (`tests/limits.rs`) + `dhat` en los presupuestos. |
-| ROB-03 | Los presupuestos de datos (`data_budget`, `stream_budget`) y los benchmarks NO DEBEN empeorar más de un 5 % frente a la línea base. | `xtask budgets` + `xtask baseline --compare`. |
-| ROB-04 | `JobQueue` DEBE terminar con todos los jobs cancelados o completados al hacer `drop`, sin hilos huérfanos; un job que entra en pánico se reporta como error. | `tests/jobs.rs` con `loom` para la cancelación. |
-| ROB-05 | Cobertura de líneas del core ≥ 85 % y de ramas ≥ 75 %. | `cargo llvm-cov -p crisol-core --fail-under-lines 85`. |
-| ROB-06 | Tests con `miri` sobre el core sin features pesadas. | `cargo +nightly miri test -p crisol-core --no-default-features --features serde,data`. |
+| ROB-01 | Every core parser (CSV, workbook, query, spec, protocol, persistence, keybindings) MUST have a fuzz target and run 60 s without failures in each phase and 1 h before 1.0. | `cargo xtask fuzz --time 60`; corpus in a versioned `fuzz/corpus/`. |
+| ROB-02 | No parser MUST accept an input that makes it allocate more than 64 MB or recurse more than 128 levels without a configurable limit. | Adversarial input tests (`tests/limits.rs`) + `dhat` in the budgets. |
+| ROB-03 | The data budgets (`data_budget`, `stream_budget`) and the benchmarks MUST NOT get more than 5 % worse than the baseline. | `xtask budgets` + `xtask baseline --compare`. |
+| ROB-04 | `JobQueue` MUST end with every job cancelled or completed on `drop`, with no orphan threads; a job that panics is reported as an error. | `tests/jobs.rs` with `loom` for cancellation. |
+| ROB-05 | Core line coverage ≥ 85 % and branch coverage ≥ 75 %. | `cargo llvm-cov -p crisol-core --fail-under-lines 85`. |
+| ROB-06 | `miri` tests over the core without heavy features. | `cargo +nightly miri test -p crisol-core --no-default-features --features serde,data`. |
 
 ## 9. Release
 
-| ID | Requisito | Test |
+| ID | Requirement | Test |
 |---|---|---|
-| REL-01 | El tag DEBE coincidir con la versión de todos los manifiestos, de `CHANGELOG.md`, de `package.json`, de `pyproject.toml` y del plugin. | Job `versions` (ya existe). |
-| REL-02 | La publicación DEBE ser idempotente: relanzar un release a medias salta lo ya publicado en crates.io, PyPI y npm. | Crates (salta versiones existentes y espera los 429) y npm ya lo cumplen; falta `skip-existing: true` en el paso de PyPI. |
-| REL-03 | Antes de un tag DEBE pasar un ensayo `workflow_dispatch` del mismo commit. | Disciplina; `HANDOFF.md` lo lista. |
-| REL-04 | Las docs desplegadas DEBEN construirse desde el mismo tag, con los snippets verificados y el skill sin diferencias (`build-skill.py --check`). | Jobs `versions` y `docs-npm`. |
-| REL-05 | Al terminar el release, un job DEBE instalar desde los registros (`cargo add crisol@X`, `pip install crisol-workbench==X`, `npm i crisol@X`) y ejecutar un hola mundo. | Job `verify-published` (nuevo). |
+| REL-01 | The tag MUST match the version of every manifest, `CHANGELOG.md`, `package.json`, `pyproject.toml`, and the plugin. | `versions` job (already exists). |
+| REL-02 | Publishing MUST be idempotent: rerunning a half-finished release skips what is already on crates.io, PyPI, and npm. | Crates (skips existing versions and waits out the 429s) and npm already comply; PyPI still needs `skip-existing: true`. |
+| REL-03 | Before a tag, a `workflow_dispatch` rehearsal of the same commit MUST pass. | Discipline; `HANDOFF.md` lists it. |
+| REL-04 | The deployed docs MUST be built from the same tag, with verified snippets and the skill without differences (`build-skill.py --check`). | `versions` and `docs-npm` jobs. |
+| REL-05 | When the release finishes, a job MUST install from the registries (`cargo add crisol@X`, `pip install crisol-workbench==X`, `npm i crisol@X`) and run a hello world. | `verify-published` job (new). |
 
-## 10. Comandos
+## 10. Commands
 
-| Comando | Qué cubre | Estado |
+| Command | What it covers | Status |
 |---|---|---|
-| `cargo xtask check` | Suite completa de la UI y los bindings | existe |
-| `cargo xtask core-check` | §1, §2, matriz de features y targets del core | existe |
-| `cargo xtask pixels` | §5 dentro del contenedor de referencia | existe |
-| `cargo xtask baseline [--compare]` | §0 | existe |
-| `cargo xtask golden [--from\|--verify]` | §7 SWAP-03 | existe |
-| `cargo xtask spec-check` | Todo ID activo tiene test | existe |
-| `cargo xtask wasm` | PLAT-03 | existe |
-| `cargo xtask doctor` | PLAT-04 | existe |
-| `cargo xtask fuzz --time N` | ROB-01 | **nuevo, fase 5** |
-| `cargo xtask snapshots` | Regenera PNG (PIX-05) | existe |
-| `cargo xtask budgets` | ROB-03 | existe |
+| `cargo xtask check` | Full suite for the UI and the bindings | exists |
+| `cargo xtask core-check` | §1, §2, the core feature and target matrix | exists |
+| `cargo xtask pixels` | §5 inside the reference container | exists |
+| `cargo xtask baseline [--compare]` | §0 | exists |
+| `cargo xtask golden [--from\|--verify]` | §7 SWAP-03 | exists |
+| `cargo xtask spec-check` | Every active ID has a test | exists |
+| `cargo xtask wasm` | PLAT-03 | exists |
+| `cargo xtask doctor` | PLAT-04 | exists |
+| `cargo xtask fuzz --time N` | ROB-01 | **new, phase 5** |
+| `cargo xtask snapshots` | Regenerates PNG (PIX-05) | exists |
+| `cargo xtask budgets` | ROB-03 | exists |
 
-## 11. Requisitos por fase
+## 11. Requirements by phase
 
-Un requisito está **activo** desde la fase indicada; `spec-check` solo exige tests de los activos.
+A requirement is **active** from the phase shown; `spec-check` only demands tests for active ones.
 
-| Fase | Requisitos que se activan |
+| Phase | Requirements activated |
 |---|---|
-| 1 | BASE-*, CORE-DEP-*, CORE-API-01/04/05/06(aviso), CORE-DET-01/04, PIX-*, PLAT-01/03/04/05/06/07, SWAP-01/02/03/04, ROB-03, REL-* |
+| 1 | BASE-*, CORE-DEP-*, CORE-API-01/04/05/06(warning), CORE-DET-01/04, PIX-*, PLAT-01/03/04/05/06/07, SWAP-01/02/03/04, ROB-03, REL-* |
 | 2 | CORE-KEY-*, CORE-DET-02, PLAT-02, SWAP-06 |
-| 3 | CORE-DET-03/05; `wasm32-wasip2` pasa a bloquear (§6.1) |
+| 3 | CORE-DET-03/05; `wasm32-wasip2` starts blocking (§6.1) |
 | 4 | SWAP-05, PLAT-08 |
 | 5 | CORE-API-02/03/07, ROB-01/02/04/05/06 |
-| 6 | CORE-API-06 bloqueante; todo lo anterior al 100 % |
+| 6 | CORE-API-06 blocking; everything above at 100 % |

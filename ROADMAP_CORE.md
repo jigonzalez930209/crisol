@@ -1,47 +1,48 @@
-# Roadmap: publicación de `crisol-core`
+# Roadmap: publishing `crisol-core`
 
-> **Estado:** plan activo. Fase 0 cerrada: Crisol 0.1.3 está publicado (2026-11-27).
-> Fases 1–3 extraídas con paridad y gates verdes: datos/tema/almacenamiento, comandos y
-> teclas, y el estado de aplicación (workspace, historial, journal, layout, recuperación).
-> `crisol-core 1.0.0` está publicado en crates.io y verificado desde un proyecto limpio.
-> La fase 4
-> movió el spec, el protocolo, los manifests de extensión y los permisos del agente al
-> core; host, extensions y agent los re-exportan. La fase 5 tiene jobs/eventos y fuzz;
-> cobertura y miri siguen abiertos.
-> **Requisitos y tests:** [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md) es la parte normativa.
-> Cada fase de abajo nombra los IDs que debe dejar en verde; sin eso no se cierra.
-> **Objetivo:** publicar un core estable, egui-free, sobre el que construir la UI y las
-> aplicaciones, empezando por `crisol-core 0.1.3` y terminando en `1.0.0`.
+> **Status:** active plan. Phase 0 closed: Crisol 0.1.3 is published (2026-11-27).
+> Phases 1–3 extracted with parity and green gates: data/theme/storage, commands and
+> keys, and application state (workspace, history, journal, layout, recovery).
+> `crisol-core 1.0.0` is published on crates.io and verified from a clean project.
+> Phase 4
+> moved the spec, the protocol, the extension manifests, and the agent permissions into
+> the core; host, extensions, and agent re-export them. Phase 5 has jobs/events and fuzz;
+> coverage and miri remain open.
+> **Requirements and tests:** [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md) is the normative part.
+> Each phase below names the IDs it must leave green; without that it does not close.
+> **Goal:** publish a stable, egui-free core on which to build the UI and the
+> applications, starting with `crisol-core 0.1.3` and ending with `1.0.0`.
 
-## 1. Decisión
+## 1. Decision
 
-- La marca es **Crisol**; el crate raíz es `crisol` y el core es `crisol-core`.
-- `egui-workbench` queda archivado en `1.3.0`.
-- Crisol arranca en **`0.1.3`**. No hereda la numeración 1.x.
-- El hito que el roadmap viejo llamaba **2.0** pasa a ser **Crisol 1.0**.
-- El core no conoce egui. La UI sí, y depende del core.
-- La química queda congelada como plugin; no entra en el core.
-- La publicación empieza por el core y es incremental: `0.1.3`, `0.2.0`, `0.3.0`,
+- The brand is **Crisol**; the root crate is `crisol` and the core is `crisol-core`.
+- `egui-workbench` stays archived at `1.3.0`.
+- Crisol starts at **`0.1.3`**. It does not inherit the 1.x numbering.
+- The milestone the old roadmap called **2.0** becomes **Crisol 1.0**.
+- The core does not know egui. The UI does, and depends on the core.
+- Chemistry is frozen as a plugin; it does not enter the core.
+- Publishing starts with the core and is incremental: `0.1.3`, `0.2.0`, `0.3.0`,
   `0.4.0`, `0.5.0`, `1.0.0`.
 
-### Relación con el roadmap viejo
+### Relation to the old roadmap
 
-`ROADMAP.md` sigue siendo útil como historia y como especificación de la UI. Su decisión
-de partir en 2.0 queda reemplazada por este documento: el split ocurre ahora, en Crisol
-0.1.3, y el antiguo 2.0 se publica como Crisol 1.0. `docs/FIX_PLAN.md` es una auditoría
-cerrada y no un plan activo.
+`ROADMAP.md` remains useful as history and as the UI specification. Its decision to split
+at 2.0 is replaced by this document: the split happens now, in Crisol 0.1.3, and the old
+2.0 is published as Crisol 1.0. `docs/FIX_PLAN.md` is a closed audit, not an active plan.
+The next split, of the root `crisol` crate itself, is in [`ROADMAP_SPLIT.md`](ROADMAP_SPLIT.md),
+and the features that build on it are in [`ROADMAP_FEATURES.md`](ROADMAP_FEATURES.md).
 
-## 2. Reglas del core
+## 2. Core rules
 
-### Dependencias
+### Dependencies
 
-`crisol-core` no puede depender de:
+`crisol-core` cannot depend on:
 
 - `egui`, `eframe`, `egui-wgpu`, `egui_kittest`;
 - `epaint`, `emath`, `ecolor`;
-- ningún crate que reexporte tipos de egui.
+- any crate that re-exports egui types.
 
-La guardia es explícita:
+The guard is explicit:
 
 ```bash
 cargo tree -p crisol-core --all-features --edges normal,build,dev \
@@ -50,29 +51,29 @@ cargo tree -p crisol-core --all-features --edges normal,build,dev \
 
 ### API
 
-El core puede devolver:
+The core may return:
 
-- datos, eventos, errores, estados, comandos, patches, frames;
-- tipos propios: `Rgba`, `Key`, `Modifiers`, `Rect` solo si hace falta y es propio.
+- data, events, errors, states, commands, patches, frames;
+- its own types: `Rgba`, `Key`, `Modifiers`, and a `Rect` only if needed and its own.
 
-El core no puede devolver:
+The core cannot return:
 
-- `Ui`, `Response`, `Context`, `Color32`, `Stroke`, `TextureHandle`, `Vec2`, `Rect` de
-  egui, ni ningún tipo de `epaint`/`emath`/`ecolor`.
+- `Ui`, `Response`, `Context`, `Color32`, `Stroke`, `TextureHandle`, `Vec2`, egui's
+  `Rect`, or any type from `epaint`/`emath`/`ecolor`.
 
 ### Tests
 
-- El core se prueba headless: sin ventana, sin GPU, sin `egui_kittest`.
-- Los tests de adaptación viven en `crisol`.
-- Los snapshots visuales viven en la UI, no en el core.
+- The core is tested headless: no window, no GPU, no `egui_kittest`.
+- Adapter tests live in `crisol`.
+- Visual snapshots live in the UI, not in the core.
 
 ### Commits
 
-La extracción mantiene la misma regla del rename: **un archivo por commit**.
+The extraction keeps the same rule as the rename: **one file per commit**.
 
-- Nunca `git add -A`, `git add .` ni `git commit -a`.
-- Antes de cada commit, `git diff --cached --name-only` debe mostrar exactamente una ruta.
-- Formato:
+- Never `git add -A`, `git add .`, or `git commit -a`.
+- Before each commit, `git diff --cached --name-only` must show exactly one path.
+- Format:
 
 ```text
 extract(core): move <new-path> from egui-workbench@<sha>
@@ -81,33 +82,33 @@ Old path: <old-path>
 Source: https://github.com/jigonzalez930209/egui-workbench/blob/<sha>/<old-path>
 ```
 
-- `Cargo.lock` se commitea solo, después de los manifiestos.
-- La historia intermedia no tiene que compilar; se verifica por crate y al final de cada
-  fase.
-- No se reescribe la historia del repo viejo; el SHA de origen queda en cada mensaje.
+- `Cargo.lock` is committed on its own, after the manifests.
+- The intermediate history does not have to build; it is verified per crate and at the
+  end of each phase.
+- The old repository's history is not rewritten; the source SHA stays in each message.
 
 ### Features
 
-- Default liviano: sin Arrow, Parquet, SQLite, calamine ni wasmi.
-- Cada conector pesado detrás de su feature.
-- `crisol-core` debe compilar en `wasm32-unknown-unknown` con las features por defecto.
+- Light default: no Arrow, Parquet, SQLite, calamine, or wasmi.
+- Each heavy connector behind its own feature.
+- `crisol-core` must build on `wasm32-unknown-unknown` with the default features.
 
-## 3. Arquitectura objetivo
+## 3. Target architecture
 
 ```text
-crisol-core                     (sin egui, estable)
+crisol-core                     (no egui, stable)
 ├── crisol                      (UI: widgets, chrome, plot, viewer)
-│   ├── crisol-host             (runtime + vista del spec)
+│   ├── crisol-host             (runtime + spec view)
 │   ├── crisol-c
 │   ├── crisol-python
 │   └── crisol-wasm
-├── crisol-remote               (protocolo del core; servidor sobre host)
-├── crisol-agent                (tipos del core; MCP sobre host)
-├── crisol-extensions           (manifest/ABI del core; runtime wasmi + UI)
-└── crisol-chem-*               (plugins aparte)
+├── crisol-remote               (core protocol; server over host)
+├── crisol-agent                (core types; MCP over host)
+├── crisol-extensions           (core manifest/ABI; wasmi runtime + UI)
+└── crisol-chem-*               (separate plugins)
 ```
 
-### Módulos del core
+### Core modules
 
 ```text
 crisol-core/src/
@@ -196,320 +197,319 @@ jobs       = []
 storage    = []
 ```
 
-## 4. Versiones
+## 4. Versions
 
-| Línea | Arranque | Estable | Notas |
+| Line | Start | Stable | Notes |
 |---|---:|---:|---|
-| `egui-workbench` | `1.3.0` | — | Archivada; no recibe cambios. |
-| `crisol` (UI) | `0.1.3` | `1.0.0` | El antiguo 2.0 es este 1.0. |
-| `crisol-core` | `0.1.3` | `1.0.0` | 1.0.0 congelado en el repo; publicación pendiente. |
-| `crisol-host` | `0.1.3` | `1.0.0` | Se publica después del core. |
-| `crisol-remote` | `0.1.3` | `1.0.0` | Depende del protocolo del core. |
-| `crisol-agent` | `0.1.3` | `1.0.0` | Tipos del core; MCP en el crate. |
-| `crisol-extensions` | `0.1.3` | `1.0.0` | Manifest/ABI en el core. |
-| `crisol-chem-*` | `0.1.3` | congelado | Plugins; no bloquean el core. |
+| `egui-workbench` | `1.3.0` | — | Archived; receives no changes. |
+| `crisol` (UI) | `0.1.3` | `1.0.0` | The old 2.0 is this 1.0. |
+| `crisol-core` | `0.1.3` | `1.0.0` | 1.0.0 frozen in the repository; publication pending. |
+| `crisol-host` | `0.1.3` | `1.0.0` | Published after the core. |
+| `crisol-remote` | `0.1.3` | `1.0.0` | Depends on the core protocol. |
+| `crisol-agent` | `0.1.3` | `1.0.0` | Core types; MCP in the crate. |
+| `crisol-extensions` | `0.1.3` | `1.0.0` | Manifest/ABI in the core. |
+| `crisol-chem-*` | `0.1.3` | frozen | Plugins; they do not block the core. |
 
-Después de la primera publicación, cada crate puede avanzar por separado. El core no
-espera a la UI ni la UI al core. La tabla de compatibilidad se publica en el README de
-cada release. La UI puede quedarse en `0.1.3` hasta el 1.0 o publicar `0.x` cuando adopte
-una fase del core; no está obligada a seguir cada versión.
+After the first publication, each crate may move on its own. The core does not wait for
+the UI nor the UI for the core. The compatibility table is published in each release's
+README. The UI may stay at `0.1.3` until 1.0 or publish `0.x` when it adopts a core
+phase; it is not obliged to follow every version.
 
-Superficies versionadas aparte:
+Surfaces versioned separately:
 
-| Superficie | Versión | Regla |
+| Surface | Version | Rule |
 |---|---:|---|
-| Host spec | `1` | Un host rechaza un spec más nuevo. |
-| Protocolo | `1` | Un host rechaza un protocolo más nuevo. |
-| ABI de extensiones | `0.15` | El manifest declara el rango. |
-| C ABI | nueva | Se renombra a `crisol_*`; se sube la versión. |
-| Python | abi3 CPython 3.9+ | Sin cambios. |
-| npm | ESM | Sin cambios. |
+| Host spec | `1` | A host rejects a newer spec. |
+| Protocol | `1` | A host rejects a newer protocol. |
+| Extension ABI | `0.15` | The manifest declares the range. |
+| C ABI | new | Renamed to `crisol_*`; the version is bumped. |
+| Python | abi3 CPython 3.9+ | No changes. |
+| npm | ESM | No changes. |
 
-## 5. Fases
+## 5. Phases
 
-### Fase 0 — Repo Crisol y congelación ✅
+### Phase 0 — Crisol repository and freeze ✅
 
-**Versión:** `0.1.3`, publicada el 2026-11-27 con el tag `v0.1.3`: 8 crates, wheels
-`crisol-workbench`, npm `crisol`, GitHub Release y docs en
+**Version:** `0.1.3`, published on 2026-11-27 with the `v0.1.3` tag: 8 crates,
+`crisol-workbench` wheels, npm `crisol`, GitHub Release, and docs at
 https://jigonzalez930209.github.io/crisol/.
 
-Tareas:
+Tasks:
 
-- Ejecutar `docs/RENAME_CRISOL.md`.
-- Crear `$HOME/github/crisol` y el repo público.
-- Archivar `egui-workbench` con aviso y enlace.
-- Congelar química.
-- Actualizar `ROADMAP.md`, `VERSIONING.md` y `README.md`.
-- Desactivar los jobs de publicación hasta tener tokens.
+- Run `docs/RENAME_CRISOL.md`.
+- Create `$HOME/github/crisol` and the public repository.
+- Archive `egui-workbench` with a notice and a link.
+- Freeze chemistry.
+- Update `ROADMAP.md`, `VERSIONING.md`, and `README.md`.
+- Disable the publishing jobs until the tokens exist.
 
-**Salida:** `crisol` 0.1.3 compila, pasa `cargo xtask check`, el repo viejo está archivado
-y todo está publicado. `crisol-core` todavía no existe: el nombre sigue libre.
+**Output:** `crisol` 0.1.3 builds, passes `cargo xtask check`, the old repository is
+archived, and everything is published. `crisol-core` does not exist yet: the name is
+still free.
 
-### Fase 1 — `crisol-core 0.1.3`: fundamentos y datos ✅
+### Phase 1 — `crisol-core 0.1.3`: foundations and data ✅
 
-**Objetivo:** crear el core real y publicar la primera versión.
+**Goal:** create the real core and publish the first version.
 
-Tareas previas (antes de mover un solo archivo):
+Preliminary tasks (before moving a single file):
 
-- `cargo xtask baseline`: congelar tests, hashes de snapshots, árbol de dependencias,
-  tamaño del wasm y benchmarks (BASE-01).
-- `cargo xtask golden --from crisol@0.1.3`: grabar tokens de tema, métricas, tabla de
-  keybindings, salidas de query y frames de protocolo de la versión publicada (SWAP-03,
+- `cargo xtask baseline`: freeze tests, snapshot hashes, the dependency tree, the wasm
+  size, and benchmarks (BASE-01).
+- `cargo xtask golden --from crisol@0.1.3`: record theme tokens, metrics, the keybinding
+  table, query outputs, and protocol frames from the published version (SWAP-03,
   PIX-COL-02, PIX-MET-01, CORE-KEY-04).
-- `cargo xtask pixels` con el contenedor de referencia lavapipe y `threshold = 0`
-  (PIX-ENV-*, PIX-01). Si algún snapshot actual no es estable bit a bit, se arregla aquí,
-  antes de la extracción.
-- Añadir los snapshots @2x que falten (PIX-03) y los de cada tema (PIX-04).
-- `cargo xtask doctor`, `cargo xtask wasm` y `cargo xtask spec-check` (PLAT-03/04).
+- `cargo xtask pixels` with the lavapipe reference container and `threshold = 0`
+  (PIX-ENV-*, PIX-01). If a current snapshot is not bit-for-bit stable, it is fixed here,
+  before the extraction.
+- Add the missing @2x snapshots (PIX-03) and those for each theme (PIX-04).
+- `cargo xtask doctor`, `cargo xtask wasm`, and `cargo xtask spec-check` (PLAT-03/04).
 
-Tareas:
+Tasks:
 
-- Crear `crates/crisol-core` con `#![forbid(unsafe_code)]`, `#![deny(missing_docs)]`,
-  edition 2024 y MSRV 1.95.
-- Añadir `cargo xtask core-check` con la guardia de dependencias y la matriz de features.
-- Mover `src/data/**` completo y sus tests.
-- Separar el conector `workbook` del visor: el conector solo depende de `calamine`; el
-  visor se queda en la UI.
-- Mover `metrics`, `localization`, `Theme`, `ThemeId`, `ThemeMode`, paleta y la lógica de
-  Theme Studio, con un `Rgba` propio.
-- Mover `storage` atómico: extraer `atomic_write` de `app/session.rs` a
-  `crisol-core/src/storage.rs`, con las migraciones de workspace.
-- Re-exportar todo desde `crisol` para que la UI no cambie de API.
-- Mover cada módulo tras `legacy-<módulo>` con su test de paridad, y borrar la copia vieja
-  solo con la paridad en verde (SWAP-02).
-- Fachada `crisol::core` como único punto de entrada desde la UI (SWAP-01).
-- Añadir `docs/CORE.md` con las reglas de la sección 2.
+- Create `crates/crisol-core` with `#![forbid(unsafe_code)]`, `#![deny(missing_docs)]`,
+  edition 2024, and MSRV 1.95.
+- Add `cargo xtask core-check` with the dependency guard and the feature matrix.
+- Move all of `src/data/**` and its tests.
+- Separate the `workbook` connector from the viewer: the connector depends only on
+  `calamine`; the viewer stays in the UI.
+- Move `metrics`, `localization`, `Theme`, `ThemeId`, `ThemeMode`, the palette, and the
+  Theme Studio logic, with a dedicated `Rgba`.
+- Move atomic `storage`: extract `atomic_write` from `app/session.rs` to
+  `crisol-core/src/storage.rs`, with the workspace migrations.
+- Re-export everything from `crisol` so the UI does not change its API.
+- Move each module behind `legacy-<module>` with its parity test, and delete the old copy
+  only once parity is green (SWAP-02).
+- `crisol::core` facade as the only entry point from the UI (SWAP-01).
+- Add `docs/CORE.md` with the rules of section 2.
 
-**Aceptación:** los IDs de la fase 1 en `docs/CORE_SPEC.md` §11 y
-`cargo xtask baseline --compare` sin diferencias de snapshot.
+**Acceptance:** the phase 1 IDs in `docs/CORE_SPEC.md` §11 and
+`cargo xtask baseline --compare` with no snapshot differences.
 
-**Salida:**
+**Output:**
 
-- `crisol-core` compila con `--no-default-features`, `--all-features` y wasm.
-- `cargo tree` no contiene egui.
-- Los tests de datos, tema y localización viven en el core.
-- La suite de la UI sigue verde.
-- `cargo publish --dry-run -p crisol-core` pasa.
-- Se publica `crisol-core 0.1.3` cuando el token esté cargado.
+- `crisol-core` builds with `--no-default-features`, `--all-features`, and wasm.
+- `cargo tree` contains no egui.
+- The data, theme, and localization tests live in the core.
+- The UI suite stays green.
+- `cargo publish --dry-run -p crisol-core` passes.
+- `crisol-core 0.1.3` is published once the token is loaded.
 
-**Publicación:** `crisol-core-v0.1.3`.
+**Publication:** `crisol-core-v0.1.3`.
 
-### Fase 2 — `crisol-core 0.2.0`: comandos e input 🟡
+### Phase 2 — `crisol-core 0.2.0`: commands and input 🟡
 
-**Objetivo:** sacar egui del sistema de comandos.
+**Goal:** take egui out of the command system.
 
-Tareas:
+Tasks:
 
-- Crear `Key` y `Modifiers` propios, con `FromStr`, `Display` y nombres estables.
-- Mover `command`, `chord`, `keybindings`, `registry` y `when`.
-- Cambiar `shortcut(&egui::Context)` por `handle_key(key, modifiers, context)`.
-- Mantener el estado de secuencias (`Ctrl+K Ctrl+S`) en el core.
-- Implementar el adaptador en `crisol`: `egui::Key` → `crisol_core::Key`,
-  `egui::Modifiers` → `crisol_core::Modifiers`, eventos → `handle_key`.
-- Mover solo los metadatos de la paleta; el widget se queda en la UI.
+- Create dedicated `Key` and `Modifiers`, with `FromStr`, `Display`, and stable names.
+- Move `command`, `chord`, `keybindings`, `registry`, and `when`.
+- Replace `shortcut(&egui::Context)` with `handle_key(key, modifiers, context)`.
+- Keep the sequence state (`Ctrl+K Ctrl+S`) in the core.
+- Implement the adapter in `crisol`: `egui::Key` → `crisol_core::Key`,
+  `egui::Modifiers` → `crisol_core::Modifiers`, events → `handle_key`.
+- Move only the palette metadata; the widget stays in the UI.
 
-**Salida:**
+**Output:**
 
-- ✅ Todos los tests de keybindings, conflictos, `when` y secuencias pasan en el core
+- ✅ Every keybinding, conflict, `when`, and sequence test passes in the core
   (`crates/crisol-core/tests/keybindings_golden.rs`).
-- ✅ La paleta y el editor de atajos de la UI se comportan igual; el adaptador
-  `src/commands/adapter.rs` consume solo las teclas que el core reclama.
-- 🟡 `cargo-tree` sin `egui` y `PLAT-02` con guardia de `threads`; falta el tag 0.2.0
-  y el job de `SWAP-06` contra la versión anterior del core.
-- `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ The UI palette and shortcut editor behave the same; the adapter
+  `src/commands/adapter.rs` consumes only the keys the core claims.
+- 🟡 `cargo-tree` without `egui` and `PLAT-02` with the `threads` guard; the 0.2.0 tag
+  and the `SWAP-06` job against the previous core version are missing.
+- `cargo publish --dry-run -p crisol-core` passes.
 
-**Aceptación:** CORE-KEY-01..04, CORE-DET-02, PLAT-02, SWAP-06; `baseline --compare` sin diferencias de píxeles.
+**Acceptance:** CORE-KEY-01..04, CORE-DET-02, PLAT-02, SWAP-06; `baseline --compare` with no pixel differences.
 
-**Publicación:** `crisol-core-v0.2.0`.
+**Publication:** `crisol-core-v0.2.0`.
 
-### Fase 3 — `crisol-core 0.3.0`: estado de aplicación 🟡
+### Phase 3 — `crisol-core 0.3.0`: application state 🟡
 
-**Objetivo:** que una aplicación pueda vivir sin UI.
+**Goal:** let an application live without a UI.
 
-Tareas:
+Tasks:
 
-- Mover `Documents`, `History`, `CommandJournal`, `Macro`, `MacroLibrary`, `Layout`,
-  `Workspace`, `WorkspaceDocument`, `SessionPaths`, `Recovery`, `HotExit`, `Stash` y
+- Move `Documents`, `History`, `CommandJournal`, `Macro`, `MacroLibrary`, `Layout`,
+  `Workspace`, `WorkspaceDocument`, `SessionPaths`, `Recovery`, `HotExit`, `Stash`, and
   `StashDocument`.
-- Separar `CloseGuard` en estado puro + adaptador de ventana.
-- Separar `ThemeState` en estado puro + aplicación de estilos en la UI.
-- Mover la persistencia versionada y las migraciones.
-- Mantener `ThemeId`, `Layout`, `WorkspaceDocument` y payloads serializables.
+- Split `CloseGuard` into pure state + a window adapter.
+- Split `ThemeState` into pure state + style application in the UI.
+- Move the versioned persistence and the migrations.
+- Keep `ThemeId`, `Layout`, `WorkspaceDocument`, and payloads serializable.
 
-**Salida:**
+**Output:**
 
-- ✅ Un test headless abre un workspace, lo modifica, lo guarda, lo recupera y hace
-  round-trip (`crates/crisol-core/tests/state_roundtrip.rs`).
-- ✅ La UI usa los mismos tipos re-exportados (`src/app/*.rs`).
-- ✅ `cargo publish --dry-run -p crisol-core` pasa.
-- 🟡 `ThemeState` sigue en la UI; el resto del estado ya está en el core.
+- ✅ A headless test opens a workspace, modifies it, saves it, recovers it, and
+  round-trips it (`crates/crisol-core/tests/state_roundtrip.rs`).
+- ✅ The UI uses the same re-exported types (`src/app/*.rs`).
+- ✅ `cargo publish --dry-run -p crisol-core` passes.
+- 🟡 `ThemeState` remains in the UI; the rest of the state is already in the core.
 
-**Aceptación:** CORE-DET-03, CORE-DET-05, `wasm32-wasip2` bloqueante; `baseline --compare` sin diferencias de píxeles.
+**Acceptance:** CORE-DET-03, CORE-DET-05, `wasm32-wasip2` blocking; `baseline --compare` with no pixel differences.
 
-**Publicación:** `crisol-core-v0.3.0`.
+**Publication:** `crisol-core-v0.3.0`.
 
-### Fase 4 — `crisol-core 0.4.0`: spec, protocolo, extensiones y agente 🟡
+### Phase 4 — `crisol-core 0.4.0`: spec, protocol, extensions, and agent 🟡
 
-**Objetivo:** que remote, agent y extensions dependan del core para los tipos.
+**Goal:** make remote, agent, and extensions depend on the core for their types.
 
-Tareas:
+Tasks:
 
-- Mover `HostSpec`, `WidgetSpec`, `Patch`, `Message`, `Request`, `Response`, frames y
+- Move `HostSpec`, `WidgetSpec`, `Patch`, `Message`, `Request`, `Response`, frames, and
   `DataBuffer`.
-- Mover `Manifest`, `ApiRange`, `Capability`, contribuciones y errores de extensión.
-- Mover permisos de agente, accessibility tree y audit log.
-- Generar JSON Schema desde el core y guardar snapshots.
-- Mantener los fixtures de conformidad y el protocolo `1`.
-- `crisol-remote`, `crisol-agent` y `crisol-extensions` importan los tipos del core; el
-  runtime y la UI se quedan donde están.
+- Move `Manifest`, `ApiRange`, `Capability`, contributions, and extension errors.
+- Move agent permissions, the accessibility tree, and the audit log.
+- Generate the JSON Schema from the core and store snapshots.
+- Keep the conformance fixtures and protocol `1`.
+- `crisol-remote`, `crisol-agent`, and `crisol-extensions` import the types from the core;
+  the runtime and the UI stay where they are.
 
-**Salida:**
+**Output:**
 
-- ✅ El schema y los frames no cambian (`crates/crisol-host/tests/fixtures/host-schema.json`).
-- ✅ Los tests de protocolo y los fixtures de conformidad pasan; el cliente Go no se pudo
-  ejecutar en esta máquina porque falta `go`.
-- ✅ `crisol-host`, `crisol-agent` y `crisol-extensions` importan los tipos del core.
-- ✅ `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ The schema and the frames do not change (`crates/crisol-host/tests/fixtures/host-schema.json`).
+- ✅ The protocol tests and the conformance fixtures pass; the Go client could not be run
+  on this machine because `go` is missing.
+- ✅ `crisol-host`, `crisol-agent`, and `crisol-extensions` import the types from the core.
+- ✅ `cargo publish --dry-run -p crisol-core` passes.
 
-**Aceptación:** SWAP-05, PLAT-08; snapshots de schema sin diff; `baseline --compare` sin diferencias de píxeles.
+**Acceptance:** SWAP-05, PLAT-08; schema snapshots without diff; `baseline --compare` with no pixel differences.
 
-**Publicación:** `crisol-core-v0.4.0`.
+**Publication:** `crisol-core-v0.4.0`.
 
-### Fase 5 — `crisol-core 0.5.0`: jobs, eventos y hardening 🟡
+### Phase 5 — `crisol-core 0.5.0`: jobs, events, and hardening 🟡
 
-**Objetivo:** completar las primitivas que faltan y congelar la API.
+**Goal:** complete the missing primitives and freeze the API.
 
-Tareas:
+Tasks:
 
-- Generalizar `JobQueue`, `JobHandle`, `Progress`, `CancellationToken` y `Waker`
-  (inspirado en `chem-core`, pero sin química).
-- Añadir `EventQueue` con waker inyectable.
-- Revisar toda la API pública: nombres, defaults, errores, `#[non_exhaustive]`, docs.
-- Añadir fuzz de CSV, workbook, query y spec.
-- Ejecutar matriz de features, MSRV, wasm, `cargo deny`, `cargo semver-checks` y
+- Generalize `JobQueue`, `JobHandle`, `Progress`, `CancellationToken`, and `Waker`
+  (inspired by `chem-core`, but without chemistry).
+- Add `EventQueue` with an injectable waker.
+- Review the whole public API: names, defaults, errors, `#[non_exhaustive]`, docs.
+- Add fuzzing for CSV, workbook, query, and spec.
+- Run the feature matrix, MSRV, wasm, `cargo deny`, `cargo semver-checks`, and
   `cargo doc -D warnings`.
-- Escribir `MIGRATION_CORE.md`.
+- Write `MIGRATION_CORE.md`.
 
-**Salida:**
+**Output:**
 
-- ✅ Jobs, cancelación, progreso y `EventQueue` en el core.
-- ✅ Fuzz de CSV, workbook, query, persistencia, keybindings y spec: 60 s por target y
-  campaña final de 1 h por target, sin fallos (ROB-01).
-- ✅ Suite `wasm32-wasip2` ejecutada con wasmtime, no solo compilada.
-- ✅ Ningún `unwrap`/`expect`/`panic!` en producción; documentación y presupuestos verdes.
-- ✅ Cobertura de líneas 85.06 % (`--fail-under-lines 85`); cobertura de ramas y `miri`
-  quedan pendientes.
-- ✅ API freeze candidate: `api-lint` verde sobre 240 ítems públicos, 240 doctests y
-  los 23 errores son `thiserror` (`CORE-API-02/03/07`).
-- ✅ `cargo publish --dry-run -p crisol-core` pasa.
+- ✅ Jobs, cancellation, progress, and `EventQueue` in the core.
+- ✅ Fuzzing of CSV, workbook, query, persistence, keybindings, and spec: 60 s per target
+  and a final 1 h campaign per target, without failures (ROB-01).
+- ✅ The `wasm32-wasip2` suite run with wasmtime, not only built.
+- ✅ No `unwrap`/`expect`/`panic!` in production; documentation and budgets green.
+- ✅ Line coverage 85.06 % (`--fail-under-lines 85`); branch coverage and `miri`
+  remain pending.
+- ✅ API freeze candidate: `api-lint` green over 240 public items, 240 doctests, and
+  all 23 errors are `thiserror` (`CORE-API-02/03/07`).
+- ✅ `cargo publish --dry-run -p crisol-core` passes.
 
-**Aceptación:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` sin diferencias de píxeles.
+**Acceptance:** CORE-API-02/03/07, ROB-01..06; `baseline --compare` with no pixel differences.
 
-**Publicación:** `crisol-core-v0.5.0`.
+**Publication:** `crisol-core-v0.5.0`.
 
-### Fase 6 — `crisol-core 1.0.0` ✅
+### Phase 6 — `crisol-core 1.0.0` ✅
 
-**Objetivo:** publicar la base estable.
+**Goal:** publish the stable base.
 
-Tareas:
+Tasks:
 
-- ✅ Cerrar la API y el schema: snapshot congelado, `api-lint` verde, `#[non_exhaustive]`
-  y un doctest por ítem público.
-- 🟡 Dos aplicaciones internas compilan contra el core: la UI y el host lo hacen; falta
-  una segunda aplicación headless independiente.
-- 🟡 `crisol-core 1.0.0` no se ha publicado; `0.2.0` pasa el dry-run.
-- ✅ `MIGRATION_CORE.md` escrito.
-- ✅ Ejemplo headless en `crates/crisol-core/examples/headless.rs`.
+- ✅ Close the API and the schema: frozen snapshot, green `api-lint`, `#[non_exhaustive]`,
+  and one doctest per public item.
+- 🟡 Two internal applications build against the core: the UI and the host do; a second,
+  independent headless application is missing.
+- 🟡 `crisol-core 1.0.0` has not been published; `0.2.0` passes the dry run.
+- ✅ `MIGRATION_CORE.md` written.
+- ✅ Headless example in `crates/crisol-core/examples/headless.rs`.
 
-**Salida:** `crisol-core 1.0.0` publicado; `cargo semver-checks` sin diff inexplicado.
+**Output:** `crisol-core 1.0.0` published; `cargo semver-checks` without unexplained diffs.
 
-**Aceptación:** todo `docs/CORE_SPEC.md` en verde y CORE-API-06 bloqueante; `baseline --compare` sin diferencias de píxeles.
+**Acceptance:** all of `docs/CORE_SPEC.md` green and CORE-API-06 blocking; `baseline --compare` with no pixel differences.
 
-**Publicación:** `crisol-core-v1.0.0`.
+**Publication:** `crisol-core-v1.0.0`.
 
-### Fase 7 — `crisol 1.0.0` (el antiguo 2.0) ✅
+### Phase 7 — `crisol 1.0.0` (the old 2.0) ✅
 
-**Objetivo:** que la UI adopte el core estable.
+**Goal:** make the UI adopt the stable core.
 
-Tareas:
+Tasks:
 
-- ✅ `crisol` 1.0 depende de `crisol-core 1.0`.
-- ✅ Duplicados eliminados: la UI re-exporta el core y conserva solo adaptadores egui.
-- ✅ Template, skill, docs y ejemplos actualizados a 1.0.0.
-- ✅ `crisol 1.0.0` publicado el 2026-11-28 con el tag `v1.0.0`: crates.io, wheels,
-  PyPI, npm, GitHub Release y docs.
-- ✅ `egui-workbench` 1.3.0 archivado y sin cambios.
+- ✅ `crisol` 1.0 depends on `crisol-core 1.0`.
+- ✅ Duplicates removed: the UI re-exports the core and keeps only egui adapters.
+- ✅ Template, skill, docs, and examples updated to 1.0.0.
+- ✅ `crisol 1.0.0` published on 2026-11-28 with the `v1.0.0` tag: crates.io, wheels,
+  PyPI, npm, GitHub Release, and docs.
+- ✅ `egui-workbench` 1.3.0 archived and unchanged.
 
-**Salida:** UI 1.0 publicada; migración documentada; el antiguo “2.0” queda cumplido como
+**Output:** UI 1.0 published; migration documented; the old "2.0" is fulfilled as
 Crisol 1.0.
 
-### Fase 8 — `crisol 1.1.0`: frontera de egui ✅
+### Phase 8 — `crisol 1.1.0`: egui boundary ✅
 
-**Objetivo:** que egui quede confinado a la capa de UI y que los servicios headless no lo
-enlacen.
+**Goal:** confine egui to the UI layer so that headless services do not link it.
 
-Tareas:
+Tasks:
 
-- ✅ `crisol-host` tiene la feature `ui` (default). Sin ella quedan spec, patches,
-  protocolo, eventos, datasets y mensajes, sin `egui`/`eframe`.
-- ✅ `crisol-extensions` dejó de depender de `crisol-host`; su gestor está detrás de
-  `ui`.
-- ✅ `crisol-agent` usa `crisol-core` para el journal y su `Automation::replay` está
-  detrás de `ui`; el servidor MCP compila sin egui.
-- ✅ `crisol-remote` y los targets de fuzz usan solo las capas headless.
-- ✅ `cargo xtask egui-check` corre dentro de `cargo xtask check`.
-- ✅ La UI, host, extensions, agent, remote y bindings publican `1.1.0`; el core y los
-  plugins de química permanecen en `1.0.0`.
+- ✅ `crisol-host` has the `ui` feature (default). Without it, spec, patches, protocol,
+  events, datasets, and messages remain, without `egui`/`eframe`.
+- ✅ `crisol-extensions` no longer depends on `crisol-host`; its manager is behind `ui`.
+- ✅ `crisol-agent` uses `crisol-core` for the journal and its `Automation::replay` is
+  behind `ui`; the MCP server builds without egui.
+- ✅ `crisol-remote` and the fuzz targets use only the headless layers.
+- ✅ `cargo xtask egui-check` runs inside `cargo xtask check`.
+- ✅ The UI, host, extensions, agent, remote, and bindings publish `1.1.0`; the core and
+  the chemistry plugins stay at `1.0.0`.
 
-**Salida:** `crisol 1.1.0` en crates.io, PyPI, npm y docs; `crisol-core 1.0.0` sin cambios.
+**Output:** `crisol 1.1.0` on crates.io, PyPI, npm, and docs; `crisol-core 1.0.0` unchanged.
 
-### Fase 9 — `crisol 1.2.0`: defaults headless ✅
+### Phase 9 — `crisol 1.2.0`: headless defaults ✅
 
-**Objetivo:** que egui no esté en el build por defecto de los paquetes de servicio.
+**Goal:** keep egui out of the default build of the service packages.
 
-Tareas:
+Tasks:
 
-- ✅ `crisol-host` tiene `default = []`; `ui`, `plot`, `data` y `full` son opt-in. El
-  binario sidecar exige `ui`.
-- ✅ `crisol-extensions` tiene `default = ["wasm"]`; el gestor de extensiones es `ui`.
-- ✅ `crisol-agent` conserva `ui` por defecto por `Automation::replay`; su build headless
-  usa `default-features = false`.
-- ✅ `crisol-remote`, fuzz y los builds headless no enlazan egui. `cargo xtask egui-check`
-  comprueba los defaults.
-- ✅ La línea UI publica `1.2.0`; el core y la química siguen en `1.0.0`.
+- ✅ `crisol-host` has `default = []`; `ui`, `plot`, `data`, and `full` are opt-in. The
+  sidecar binary requires `ui`.
+- ✅ `crisol-extensions` has `default = ["wasm"]`; the extension manager is `ui`.
+- ✅ `crisol-agent` keeps `ui` by default for `Automation::replay`; its headless build
+  uses `default-features = false`.
+- ✅ `crisol-remote`, fuzz, and the headless builds do not link egui. `cargo xtask
+  egui-check` checks the defaults.
+- ✅ The UI line publishes `1.2.0`; the core and chemistry stay at `1.0.0`.
 
-**Salida:** `crisol 1.2.0` con host y extensions headless por defecto, agente headless
-opt-in, y la misma frontera de egui.
+**Output:** `crisol 1.2.0` with host and extensions headless by default, the agent
+headless as opt-in, and the same egui boundary.
 
-## 6. Publicación incremental
+## 6. Incremental publication
 
-### Nombres
+### Names
 
-Comprobado el 2026-11-27:
+Checked on 2026-11-27:
 
 - crates.io: `crisol`, `crisol-core`, `crisol-host`, `crisol-remote`, `crisol-agent`,
   `crisol-extensions`, `crisol-c`, `crisol-python`, `crisol-wasm`, `crisol-chem-core`,
-  `crisol-chem2d`, `crisol-mol3d` están libres.
-- npm: `crisol` está libre.
-- PyPI: `crisol-workbench` y `pycrisol` están libres; `crisol` está ocupado.
+  `crisol-chem2d`, `crisol-mol3d` are free.
+- npm: `crisol` is free.
+- PyPI: `crisol-workbench` and `pycrisol` are free; `crisol` is taken.
 
-Recomendación:
+Recommendation:
 
-- Crate Rust: `crisol`, `crisol-core`, etc.
-- PyPI: `crisol-workbench`, módulo `crisol`.
+- Rust crate: `crisol`, `crisol-core`, etc.
+- PyPI: `crisol-workbench`, module `crisol`.
 - npm: `crisol`.
-- C: header `crisol.h`, librería `libcrisol_c`, símbolos `crisol_*`.
+- C: header `crisol.h`, library `libcrisol_c`, symbols `crisol_*`.
 
-### Requisitos
+### Requirements
 
-- Cuenta de crates.io con email verificado.
-- Token con permiso de publicación.
-- `cargo publish --dry-run` verde.
-- `README.md`, licencia, descripción, `repository`, `homepage`, `documentation`,
-  `keywords` y `categories` en cada crate.
-- `Cargo.toml` con `include` acotado para no empaquetar `target/` ni docs-site.
+- A crates.io account with a verified email.
+- A token with publish permission.
+- A green `cargo publish --dry-run`.
+- `README.md`, license, description, `repository`, `homepage`, `documentation`,
+  `keywords`, and `categories` in every crate.
+- `Cargo.toml` with a narrow `include` so `target/` and docs-site are not packaged.
 
-### Orden
+### Order
 
 1. `crisol-core`
 2. `crisol-host`
@@ -520,46 +520,47 @@ Recomendación:
 7. `crisol-c`, `crisol-python`, `crisol-wasm`
 8. `crisol-chem-core`, `crisol-chem2d`, `crisol-mol3d`
 
-Esperar a que el índice vea cada versión antes de publicar el dependiente. El workflow
-actual ya reintenta; conservar esa lógica.
+Wait until the index sees each version before publishing its dependent. The current
+workflow already retries; keep that logic.
 
-### Tags y releases
+### Tags and releases
 
 - Core: `crisol-core-v0.1.3`, `crisol-core-v0.2.0`, ...
 - UI: `crisol-v0.1.3`, `crisol-v1.0.0`, ...
 - Bindings: `crisol-python-v0.1.3`, etc.
-- Cada tag tiene su GitHub Release con notas y enlace a docs.rs.
-- No usar un único `v0.1.3` para todo el workspace.
+- Each tag has its GitHub Release with notes and a link to docs.rs.
+- Do not use a single `v0.1.3` for the whole workspace.
 
 ### Workflow
 
-Estado real (0.1.3): `release.yml` se dispara con un tag `v*`, publica los 8 crates, los
-wheels, npm, el GitHub Release y las docs. El paso de crates salta las versiones ya
-publicadas y espera el límite de crates nuevos de crates.io (429), así que un release a
-medias se puede relanzar. El ambiente `github-pages` acepta `main` y tags `v*`.
-Lecciones del primer release:
+Actual state (0.1.3): `release.yml` is triggered by a `v*` tag and publishes the 8 crates,
+the wheels, npm, the GitHub Release, and the docs. The crates step skips versions that
+are already published and waits out the crates.io new-crate limit (429), so a
+half-finished release can be rerun. The `github-pages` environment accepts `main` and
+`v*` tags.
+Lessons from the first release:
 
-- Ensayar con `workflow_dispatch` en el mismo commit antes del tag (REL-03).
-- Regenerar el skill (`python3 docs-site/scripts/build-skill.py`) siempre que cambien las
-  docs; `versions` falla si está desactualizado.
-- Si el índice local de crates.io dice que no existe una versión del lockfile, se borra
-  `~/.cargo/registry/index` y se vuelve a intentar.
+- Rehearse with `workflow_dispatch` on the same commit before the tag (REL-03).
+- Regenerate the skill (`python3 docs-site/scripts/build-skill.py`) whenever the docs
+  change; `versions` fails if it is out of date.
+- If the local crates.io index says a lockfile version does not exist, delete
+  `~/.cargo/registry/index` and try again.
 
-Cuando el core y la UI empiecen a tener versiones distintas (fase 2):
+When the core and the UI start having different versions (phase 2):
 
-- Partir en `release-core.yml` (tag `crisol-core-v*`) y `release-ui.yml` (tag `crisol-v*`).
-- Mantener `workflow_dispatch` como ensayo sin publicar.
-- Los jobs de publish deben exigir el secreto y el tag correcto.
-- Los tokens `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` y `NPM_TOKEN` ya están cargados.
-- Añadir `verify-published` (REL-05) y `skip-existing` en PyPI (REL-02).
-- El gate fuerte sigue siendo local: `cargo xtask check` y `cargo xtask core-check`.
+- Split into `release-core.yml` (tag `crisol-core-v*`) and `release-ui.yml` (tag `crisol-v*`).
+- Keep `workflow_dispatch` as a rehearsal that does not publish.
+- The publish jobs must require the secret and the correct tag.
+- The `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN`, and `NPM_TOKEN` tokens are already loaded.
+- Add `verify-published` (REL-05) and `skip-existing` on PyPI (REL-02).
+- The strong gate stays local: `cargo xtask check` and `cargo xtask core-check`.
 
 ### Tokens
 
 ```bash
 # Local
 cargo login
-# o
+# or
 export CARGO_REGISTRY_TOKEN="..."
 
 # GitHub
@@ -568,12 +569,12 @@ gh secret set PYPI_API_TOKEN
 gh secret set NPM_TOKEN
 ```
 
-Nunca commitear tokens. No publicar desde una máquina sin `cargo publish --dry-run` verde.
+Never commit tokens. Do not publish from a machine without a green `cargo publish --dry-run`.
 
-## 7. CI local
+## 7. Local CI
 
-La lista completa de requisitos y comandos está en `docs/CORE_SPEC.md` §10.
-`cargo xtask core-check` debe ejecutar como mínimo:
+The full list of requirements and commands is in `docs/CORE_SPEC.md` §10.
+`cargo xtask core-check` must run at least:
 
 ```bash
 cargo fmt --all --check
@@ -585,83 +586,87 @@ cargo check -p crisol-core --all-features --target wasm32-unknown-unknown
 RUSTDOCFLAGS="-D warnings" cargo doc -p crisol-core --no-deps
 cargo +1.95 check -p crisol-core --all-features --locked
 cargo deny check
-cargo semver-checks -p crisol-core   # tras el baseline 1.0
+cargo semver-checks -p crisol-core   # after the 1.0 baseline
 ```
 
-Y la guardia:
+And the guard:
 
 ```bash
 cargo tree -p crisol-core --all-features --edges normal,build,dev \
   | grep -E 'egui|eframe|epaint|emath|ecolor' && exit 1 || true
 ```
 
-Además:
+Also:
 
-- snapshots de JSON Schema;
-- fixtures de protocolo;
-- fuzz de 60 s por target;
-- presupuestos de datos;
-- `cargo package --list -p crisol-core` sin archivos inesperados.
+- JSON Schema snapshots;
+- protocol fixtures;
+- 60 s of fuzzing per target;
+- data budgets;
+- `cargo package --list -p crisol-core` without unexpected files.
 
-El CI remoto sigue siendo manual salvo el release; `platform-pixels.yml` cubre macOS y
-Windows con tolerancia (PIX-02) y la referencia bit a bit es Linux/lavapipe (PIX-ENV-01).
+Remote CI stays manual except for the release; `platform-pixels.yml` covers macOS and
+Windows with tolerance (PIX-02), and the bit-for-bit reference is Linux/lavapipe
+(PIX-ENV-01).
 
-## 8. Riesgos
+## 8. Risks
 
-| Riesgo | Mitigación |
+| Risk | Mitigation |
 |---|---|
-| El core se convierte en “otra UI framework” | No renderiza, no interpreta widgets; solo estado, datos y protocolo. |
-| `Key`/`Modifiers` rompen atajos | Adaptador exhaustivo y tests de comportamiento en la UI. |
-| `Rgba` cambia el output visual | Conversión testeada y snapshots de UI intactos. |
-| Features de datos explotan | Default liviano; matriz acotada; `cargo hack` o script. |
-| Spec/protocolo se rompen al moverlos | Re-exports, snapshots de schema y fixtures de conformidad. |
-| Release con versiones distintas | Publicar core primero; tabla de compatibilidad; tags por crate. |
-| Jobs en wasm | `std::thread` solo en nativo; cola cooperativa o feature `threads`. |
-| La química distrae | Congelada hasta core 1.0. |
-| Faltan tokens y el release falla | Publicación desactivada; dry-run local; tokens después. |
-| Nombres ocupados | Nombres comprobados; recheck antes de publicar. |
+| The core turns into "another UI framework" | It does not render or interpret widgets; only state, data, and protocol. |
+| `Key`/`Modifiers` break shortcuts | Exhaustive adapter and behavior tests in the UI. |
+| `Rgba` changes the visual output | Tested conversion and untouched UI snapshots. |
+| Data features explode | Light default; bounded matrix; `cargo hack` or a script. |
+| Spec/protocol break when moved | Re-exports, schema snapshots, and conformance fixtures. |
+| Release with different versions | Publish the core first; compatibility table; per-crate tags. |
+| Jobs on wasm | `std::thread` only on native; cooperative queue or `threads` feature. |
+| Chemistry distracts | Frozen until core 1.0. |
+| Tokens are missing and the release fails | Publishing disabled; local dry run; tokens later. |
+| Names taken | Names checked; recheck before publishing. |
 
-## 9. Decisiones pendientes
+## 9. Open decisions
 
-1. **¿Un solo crate core o `core` + `data` + `protocol`?** Recomendación: uno solo con
-   features; si el peso molesta, separar después sin romper por re-exports.
-2. **¿`Rgba` propio o `ecolor`?** Recomendación: propio, para que “sin egui” sea literal.
-3. **¿`Key` propio o `keyboard-types`?** Recomendación: propio, pequeño y mapeado a egui
-   en la UI.
-4. **¿Jobs con threads o abstracción de executor?** Recomendación: `Waker` + feature
-   `threads`; wasm cooperativo.
-5. **¿Core 1.0 a la vez que UI 1.0?** Recomendación: core 1.0 primero; UI 1.0 lo adopta.
-6. **¿La matemática de plots entra al core?** Recomendación: no en 1.0; evaluar después
-   con demanda real.
-7. **¿La versión de arranque es 0.1.3 para todo el workspace?** Este plan dice sí. Si se
-   prefiere que `crisol-core` empiece en `0.1.0`, solo cambia la tabla y el primer tag.
+1. **One core crate, or `core` + `data` + `protocol`?** Recommendation: a single crate
+   with features; if the weight becomes a problem, split later without breaking, through
+   re-exports.
+2. **Dedicated `Rgba` or `ecolor`?** Recommendation: dedicated, so that "no egui" is literal.
+3. **Dedicated `Key` or `keyboard-types`?** Recommendation: dedicated, small, and mapped to
+   egui in the UI.
+4. **Jobs with threads or an executor abstraction?** Recommendation: `Waker` + a `threads`
+   feature; cooperative on wasm.
+5. **Core 1.0 at the same time as UI 1.0?** Recommendation: core 1.0 first; UI 1.0
+   adopts it.
+6. **Does the plot math go into the core?** Recommendation: not in 1.0; evaluate later
+   with real demand.
+7. **Is the starting version 0.1.3 for the whole workspace?** This plan says yes. If
+   `crisol-core` should start at `0.1.0` instead, only the table and the first tag change.
 
-## 10. Primer sprint
+## 10. First sprint
 
-1. ~~Ejecutar el rename y publicar 0.1.3.~~ Hecho.
-2. `xtask baseline`, `xtask golden --from crisol@0.1.3`, `xtask pixels` y `xtask
-   spec-check`; dejar los snapshots actuales estables bit a bit.
-3. Crear `crates/crisol-core` y `cargo xtask core-check`.
-4. Mover `src/data/**`, `metrics`, `localization`, tokens de tema y `storage`, cada uno
-   tras `legacy-<módulo>` con su test de paridad.
-5. Re-exportar desde `crisol::core` y correr la suite completa.
-6. Escribir `docs/CORE.md` con las reglas y la matriz de features.
-7. `cargo xtask baseline --compare`: mismos tests, mismos hashes de snapshot.
-8. `cargo publish --dry-run -p crisol-core` y publicar `crisol-core 0.1.3` (el token ya está).
-9. Abrir el diseño de `Key`/`Modifiers` y el adaptador de input.
+1. ~~Run the rename and publish 0.1.3.~~ Done.
+2. `xtask baseline`, `xtask golden --from crisol@0.1.3`, `xtask pixels`, and `xtask
+   spec-check`; make the current snapshots bit-for-bit stable.
+3. Create `crates/crisol-core` and `cargo xtask core-check`.
+4. Move `src/data/**`, `metrics`, `localization`, theme tokens, and `storage`, each behind
+   `legacy-<module>` with its parity test.
+5. Re-export from `crisol::core` and run the full suite.
+6. Write `docs/CORE.md` with the rules and the feature matrix.
+7. `cargo xtask baseline --compare`: same tests, same snapshot hashes.
+8. `cargo publish --dry-run -p crisol-core` and publish `crisol-core 0.1.3` (the token is
+   already there).
+9. Open the design of `Key`/`Modifiers` and the input adapter.
 
-## 11. Definition of done de `crisol-core 1.0`
+## 11. Definition of done for `crisol-core 1.0`
 
-- [ ] `cargo xtask spec-check` sin requisitos sin test.
-- [ ] Snapshots idénticos a la línea base 0.1.3 (o cambios explicados en commits propios).
-- [ ] Matriz de targets de `docs/CORE_SPEC.md` §6.1 verde, wasm incluido, con `cargo xtask wasm`.
-- [ ] `cargo tree` no contiene egui ni su ecosistema.
-- [ ] La API pública está congelada y documentada.
-- [ ] Tests headless, fuzz y presupuestos verdes.
-- [ ] MSRV 1.95 y wasm verificados.
-- [ ] `cargo semver-checks` sin diff inexplicado.
-- [ ] `crisol-core 1.0.0` publicado en crates.io.
-- [ ] `MIGRATION_CORE.md` publicado.
-- [ ] Dos aplicaciones internas compilan contra el core.
-- [ ] `crisol 1.0.0` adopta el core y publica.
-- [ ] `egui-workbench` sigue archivado en 1.3.0, sin cambios.
+- [ ] `cargo xtask spec-check` with no requirement lacking a test.
+- [ ] Snapshots identical to the 0.1.3 baseline (or changes explained in their own commits).
+- [ ] The target matrix of `docs/CORE_SPEC.md` §6.1 green, wasm included, with `cargo xtask wasm`.
+- [ ] `cargo tree` contains neither egui nor its ecosystem.
+- [ ] The public API is frozen and documented.
+- [ ] Headless tests, fuzzing, and budgets green.
+- [ ] MSRV 1.95 and wasm verified.
+- [ ] `cargo semver-checks` without unexplained diffs.
+- [ ] `crisol-core 1.0.0` published on crates.io.
+- [ ] `MIGRATION_CORE.md` published.
+- [ ] Two internal applications build against the core.
+- [ ] `crisol 1.0.0` adopts the core and publishes.
+- [ ] `egui-workbench` still archived at 1.3.0, unchanged.

@@ -1,58 +1,58 @@
 # Rename: `egui-workbench` → `crisol`
 
-> **Estado:** ejecutado el 2026-11-27. La importación creó 674 commits; los archivos
-> fuente van uno por commit y los assets se agruparon por carpeta (3.641 SVG en 3 grupos).
-> **Regla:** el repo viejo no se archiva hasta que el nuevo compila, pasa la suite y está
-> publicado en GitHub.
+> **Status:** carried out on 2026-11-27. The import created 674 commits; source files go
+> one per commit and assets were grouped by folder (3,641 SVG in 3 groups).
+> **Rule:** the old repository is not archived until the new one builds, passes the suite,
+> and is published on GitHub.
 
-## 1. Decisión
+## 1. Decision
 
-- **Marca nueva:** Crisol.
-- **Repo nuevo:** `$HOME/github/crisol`, público en `https://github.com/jigonzalez930209/crisol`.
-- **Repo viejo:** `https://github.com/jigonzalez930209/egui-workbench`, queda como archivo histórico, read-only.
-- **Versión:** `egui-workbench` se congela en `1.3.0`; Crisol arranca en `0.1.3`.
-- **El antiguo “2.0” es Crisol 1.0.** No hay un Crisol 2.0 en este plan.
-- **Química:** congelada. No se toca en el rename; sigue como plugins.
-- **Publicación:** desactivada hasta cargar los tokens. Este rename no publica nada.
+- **New brand:** Crisol.
+- **New repository:** `$HOME/github/crisol`, public at `https://github.com/jigonzalez930209/crisol`.
+- **Old repository:** `https://github.com/jigonzalez930209/egui-workbench`, kept as a read-only historical archive.
+- **Version:** `egui-workbench` is frozen at `1.3.0`; Crisol starts at `0.1.3`.
+- **The old "2.0" is Crisol 1.0.** There is no Crisol 2.0 in this plan.
+- **Chemistry:** frozen. It is not touched in the rename; it stays as plugins.
+- **Publishing:** disabled until the tokens are loaded. This rename publishes nothing.
 
-### Por qué nos movemos
+### Why we are moving
 
-1. La marca `egui-workbench` ata el producto a una dependencia y a una etapa del proyecto.
-2. El core debe ser egui-free y estable; el repo viejo mezcla egui en la API pública.
-3. La línea 1.x se queda en `1.3.0`; Crisol necesita una numeración nueva, empezando en `0.1.3`.
-4. El repo nuevo nace con historia limpia y una política de commits explícita: **un archivo por commit**.
-5. La publicación bajo `crisol` está disponible en crates.io y npm; `egui-workbench` ya no representa el alcance real.
+1. The `egui-workbench` brand ties the product to one dependency and to one stage of the project.
+2. The core must be egui-free and stable; the old repository mixes egui into the public API.
+3. The 1.x line stays at `1.3.0`; Crisol needs new numbering, starting at `0.1.3`.
+4. The new repository starts with a clean history and an explicit commit policy: **one file per commit**.
+5. The `crisol` name is available on crates.io and npm; `egui-workbench` no longer represents the real scope.
 
-## 2. Alcance
+## 2. Scope
 
-### Entra
+### In
 
-- Copiar todo el árbol actual, menos `.git/`, `target/` y artefactos locales.
-- Renombrar paquetes, crates, binarios, módulos, variables de entorno, rutas de configuración, URLs y textos de marca.
-- Reorganizar los directorios `crates/egui-workbench-*` a `crates/crisol-*`.
-- Crear el repo público y subir `main`.
-- Archivar el repo viejo con un aviso que explica el movimiento.
+- Copy the whole current tree, except `.git/`, `target/`, and local artifacts.
+- Rename packages, crates, binaries, modules, environment variables, configuration paths, URLs, and brand text.
+- Reorganize the `crates/egui-workbench-*` directories into `crates/crisol-*`.
+- Create the public repository and push `main`.
+- Archive the old repository with a notice explaining the move.
 
-### No entra
+### Out
 
-- Cambiar comportamiento, API o formato de datos.
-- Extraer todavía `crisol-core` (eso es el roadmap del core).
-- Publicar en crates.io, PyPI o npm.
-- Tocar la química salvo el rename mecánico de sus crates.
-- Reescribir la historia del repo viejo.
+- Changing behavior, API, or data format.
+- Extracting `crisol-core` yet (that is the core roadmap).
+- Publishing to crates.io, PyPI, or npm.
+- Touching chemistry beyond the mechanical rename of its crates.
+- Rewriting the old repository's history.
 
 ## 3. Preflight
 
-Ejecutar en el repo viejo, con el árbol limpio:
+Run in the old repository, with a clean tree:
 
 ```bash
 cd "$HOME/github/egui-workbench"
-git status --porcelain          # debe estar vacío
-git rev-parse HEAD              # guardar este SHA: SOURCE_SHA
-cargo xtask check               # baseline obligatorio
+git status --porcelain          # must be empty
+git rev-parse HEAD              # save this SHA: SOURCE_SHA
+cargo xtask check               # mandatory baseline
 ```
 
-Guardar el baseline:
+Save the baseline:
 
 ```bash
 SOURCE_SHA="$(git rev-parse HEAD)"
@@ -62,29 +62,29 @@ git ls-files > "$HOME/github/crisol-baseline/manifest.txt"
 cargo metadata --no-deps --format-version 1 > "$HOME/github/crisol-baseline/metadata.json"
 ```
 
-Anotar en `crisol-baseline/README.md`:
+Record in `crisol-baseline/README.md`:
 
-- número de tests y snapshots;
-- salida de `cargo tree` por crate;
-- tamaño del binario release;
-- resultado de `cargo xtask check`;
-- fecha y SHA.
+- number of tests and snapshots;
+- `cargo tree` output per crate;
+- release binary size;
+- `cargo xtask check` result;
+- date and SHA.
 
-Crear un tag local en el repo viejo, sin push todavía:
+Create a local tag in the old repository, without pushing yet:
 
 ```bash
 git tag -a pre-crisol -m "Last egui-workbench commit before the Crisol rename"
 ```
 
-**Congelar el repo viejo:** desde este momento no entra trabajo nuevo. Todo va al repo nuevo.
+**Freeze the old repository:** from this point on no new work goes in. Everything goes to the new repository.
 
-## 4. Estructura objetivo
+## 4. Target structure
 
 ```text
 $HOME/github/crisol/
 ├── Cargo.toml                 # package crisol + workspace
-├── Cargo.lock                 # regenerado, no copiado
-├── src/                       # UI crate (se queda en la raíz)
+├── Cargo.lock                 # regenerated, not copied
+├── src/                       # UI crate (stays at the root)
 ├── assets/
 ├── locales/
 ├── benches/
@@ -92,7 +92,7 @@ $HOME/github/crisol/
 ├── examples/
 ├── xtask/
 ├── crates/
-│   ├── crisol-core/           # se crea en la fase 1 del roadmap
+│   ├── crisol-core/           # created in phase 1 of the roadmap
 │   ├── crisol-host/
 │   ├── crisol-remote/
 │   ├── crisol-agent/
@@ -115,13 +115,13 @@ $HOME/github/crisol/
 └── .github/
 ```
 
-El crate raíz se queda en la raíz para no mezclar el rename con una reorganización de workspace. `crisol-core` se añade después como hermano en `crates/`.
+The root crate stays at the root so the rename is not mixed with a workspace reorganization. `crisol-core` is added later as a sibling in `crates/`.
 
-## 5. Mapa de nombres
+## 5. Name map
 
-### Paquetes
+### Packages
 
-| Antes | Después |
+| Before | After |
 |---|---|
 | `egui-workbench` | `crisol` |
 | `egui-workbench-host` | `crisol-host` |
@@ -135,11 +135,11 @@ El crate raíz se queda en la raíz para no mezclar el rename con una reorganiza
 | `egui-workbench-chem2d` | `crisol-chem2d` |
 | `egui-workbench-mol3d` | `crisol-mol3d` |
 | `egui-workbench-platform-probe` | `crisol-platform-probe` |
-| `egui-workbench-core` | `crisol-core` (nuevo, fase 1) |
+| `egui-workbench-core` | `crisol-core` (new, phase 1) |
 
-### Identificadores Rust
+### Rust identifiers
 
-| Antes | Después |
+| Before | After |
 |---|---|
 | `egui_workbench` | `crisol` |
 | `egui_workbench_host` | `crisol_host` |
@@ -154,23 +154,23 @@ El crate raíz se queda en la raíz para no mezclar el rename con una reorganiza
 | `egui_workbench_mol3d` | `crisol_mol3d` |
 | `egui_workbench_platform_probe` | `crisol_platform_probe` |
 
-### Binarios, bindings y marca
+### Binaries, bindings, and brand
 
-| Antes | Después |
+| Before | After |
 |---|---|
 | `egui-workbench` (bin) | `crisol` |
 | `egui-workbench-mcp` | `crisol-mcp` |
 | `egui-workbench-remote` (bin) | `crisol-remote` |
 | `egui_workbench.h` | `crisol.h` |
 | `libegui_workbench_c` | `libcrisol_c` |
-| `egui_workbench` (módulo Python) | `crisol` |
+| `egui_workbench` (Python module) | `crisol` |
 | `egui-workbench` (PyPI) | `crisol-workbench` |
 | `egui-workbench` (npm) | `crisol` |
 | `egui-workbench` (skill/plugin) | `crisol` |
 
-### Entorno y rutas
+### Environment and paths
 
-| Antes | Después |
+| Before | After |
 |---|---|
 | `EGUI_WORKBENCH_CONFIRM` | `CRISOL_CONFIRM` |
 | `EGUI_WORKBENCH_SIDECAR` | `CRISOL_SIDECAR` |
@@ -178,34 +178,34 @@ El crate raíz se queda en la raíz para no mezclar el rename con una reorganiza
 | `~/.local/share/egui-workbench` | `~/.local/share/crisol` |
 | `~/.cache/egui-workbench` | `~/.cache/crisol` |
 
-Añadir una migración de una sola vez: si existe el directorio viejo y no el nuevo, copiarlo; aceptar las variables viejas como fallback durante una release y avisar por log.
+Add a one-time migration: if the old directory exists and the new one does not, copy it; accept the old variables as a fallback for one release and warn in the log.
 
 ### URLs
 
-| Antes | Después |
+| Before | After |
 |---|---|
 | `github.com/jigonzalez930209/egui-workbench` | `github.com/jigonzalez930209/crisol` |
 | `jigonzalez930209.github.io/egui-workbench/` | `jigonzalez930209.github.io/crisol/` |
 | `docs.rs/egui-workbench` | `docs.rs/crisol` |
 | `crates.io/crates/egui-workbench` | `crates.io/crates/crisol` |
 
-### Lo que NO se renombra
+### What is NOT renamed
 
-- La dependencia `egui`, `eframe`, `egui-wgpu`, `egui_kittest` ni sus paths `egui::`.
-- El contenido histórico de `CHANGELOG.md` y de las notas de release viejas.
-- El nombre del repo viejo dentro de `ARCHIVED.md` y del aviso de archivo.
-- `LICENSE-APACHE` y `LICENSE-MIT` (solo revisar el año si hace falta).
-- Nombres de terceros: Material Icon Theme, Lucide, egui, etc.
+- The `egui`, `eframe`, `egui-wgpu`, and `egui_kittest` dependencies and their `egui::` paths.
+- The historical content of `CHANGELOG.md` and of old release notes.
+- The old repository's name inside `ARCHIVED.md` and the archive notice.
+- `LICENSE-APACHE` and `LICENSE-MIT` (only check the year if needed).
+- Third-party names: Material Icon Theme, Lucide, egui, etc.
 
-## 6. Política de commits
+## 6. Commit policy
 
-**Un commit = un archivo**, con una excepción aprobada: los assets (SVG, PNG, fuentes,
-binarios) se agrupan por carpeta. En la ejecución real fueron 662 archivos fuente, uno por
-commit, más 12 grupos de assets; 3.641 SVG quedaron en 3 commits de iconos.
+**One commit = one file**, with one approved exception: assets (SVG, PNG, fonts,
+binaries) are grouped by folder. In the actual run there were 662 source files, one per
+commit, plus 12 asset groups; 3,641 SVG ended up in 3 icon commits.
 
-- Nunca `git add -A`, `git add .` ni `git commit -a`.
-- Antes de cada commit: `git diff --cached --name-only` debe mostrar exactamente una ruta.
-- Formato:
+- Never `git add -A`, `git add .`, or `git commit -a`.
+- Before each commit: `git diff --cached --name-only` must show exactly one path.
+- Format:
 
 ```text
 import(<scope>): add <new-path> from egui-workbench@<sha>
@@ -214,7 +214,7 @@ Old path: <old-path>
 Source: https://github.com/jigonzalez930209/egui-workbench/blob/<sha>/<old-path>
 ```
 
-o, para una edición manual:
+or, for a manual edit:
 
 ```text
 rename(<scope>): apply Crisol naming to <path>
@@ -222,7 +222,7 @@ rename(<scope>): apply Crisol naming to <path>
 
 Scopes: `core`, `ui`, `host`, `remote`, `agent`, `extensions`, `bindings`, `chem`, `docs`, `ci`, `xtask`, `workspace`.
 
-Helper obligatorio:
+Mandatory helper:
 
 ```bash
 commit_file() {
@@ -241,16 +241,16 @@ commit_file() {
 }
 ```
 
-Notas:
+Notes:
 
-- La historia intermedia **no tiene que compilar**: es una historia de importación. La verificación se hace por crate y al final.
-- `Cargo.lock` se regenera y se commitea solo, al final.
-- Si un archivo necesita dos cambios lógicos, se hacen en el mismo commit porque sigue siendo un archivo; no se mezclan dos archivos.
-- No se hace `--amend` después de push ni `force-push` a `main`.
+- The intermediate history **does not have to build**: it is an import history. Verification is done per crate and at the end.
+- `Cargo.lock` is regenerated and committed on its own, at the end.
+- If a file needs two logical changes, they go in the same commit because it is still one file; two files are never mixed.
+- No `--amend` after a push and no `force-push` to `main`.
 
-## 7. Orden de ejecución
+## 7. Execution order
 
-### Paso 1 — Crear el repo local
+### Step 1 — Create the local repository
 
 ```bash
 export GH_USER="jigonzalez930209"
@@ -263,11 +263,11 @@ cd "$DST"
 git init -b main
 ```
 
-### Paso 2 — Primer commit: `.gitignore`
+### Step 2 — First commit: `.gitignore`
 
-Con `commit_file` definido (sección 6), el repo nuevo necesita ignorar `target/` y los
-artefactos de build antes de cualquier compilación. Copiar `.gitignore` del repo viejo,
-aplicarle el rename de las rutas de Python/wasm y commitearlo solo:
+With `commit_file` defined (section 6), the new repository needs to ignore `target/` and
+build artifacts before any build. Copy `.gitignore` from the old repository, apply the
+rename of the Python/wasm paths, and commit it on its own:
 
 ```bash
 cp "$SRC/.gitignore" "$DST/.gitignore"
@@ -278,24 +278,24 @@ perl -0pi -e '
 commit_file ".gitignore" "build(repo): add Crisol .gitignore"
 ```
 
-El resto de archivos de gobierno (README, CHANGELOG, licencias, toolchain, etc.) se
-importan en el paso 3 y se editan en el paso 5. El script salta cualquier archivo que ya
-esté rastreado, así que `.gitignore` no se duplica.
+The other governance files (README, CHANGELOG, licenses, toolchain, etc.) are imported in
+step 3 and edited in step 5. The script skips any file that is already tracked, so
+`.gitignore` is not duplicated.
 
-### Paso 3 — Importar el árbol
+### Step 3 — Import the tree
 
-Usar el script de la sección 8. Importa los archivos rastreados del repo viejo, aplica el rename mecánico y commitea uno por uno.
+Use the script in section 8. It imports the tracked files of the old repository, applies the mechanical rename, and commits them one by one.
 
-Antes de ejecutarlo, commitea `docs/RENAME_CRISOL.md` y `ROADMAP_CORE.md` en el repo viejo (un archivo por commit) para que `git ls-files` los vea. Si prefieres no tocarlos allí, cópialos a mano al repo nuevo antes del primer push.
+Before running it, commit `docs/RENAME_CRISOL.md` and `ROADMAP_CORE.md` in the old repository (one file per commit) so that `git ls-files` sees them. If you prefer not to touch them there, copy them by hand into the new repository before the first push.
 
-Exclusiones:
+Exclusions:
 
-- `Cargo.lock` (se regenera).
-- `.git/`, `target/`, `docs-site/node_modules/`, artefactos de build.
-- `docs/RENAME_CRISOL.md` y `ROADMAP_CORE.md` se importan sin reescritura (son las instrucciones).
-- `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `VERSIONING.md`, `WORKBENCH.md` se importan sin reescritura y se editan a mano después.
+- `Cargo.lock` (regenerated).
+- `.git/`, `target/`, `docs-site/node_modules/`, build artifacts.
+- `docs/RENAME_CRISOL.md` and `ROADMAP_CORE.md` are imported without rewriting (they are the instructions).
+- `README.md`, `CHANGELOG.md`, `ROADMAP.md`, `VERSIONING.md`, `WORKBENCH.md` are imported without rewriting and edited by hand afterwards.
 
-### Paso 4 — Regenerar el lockfile
+### Step 4 — Regenerate the lockfile
 
 ```bash
 cd "$DST"
@@ -303,37 +303,37 @@ cargo generate-lockfile
 commit_file "Cargo.lock" "build(workspace): regenerate Cargo.lock for Crisol"
 ```
 
-### Paso 5 — Ediciones manuales, un archivo por commit
+### Step 5 — Manual edits, one file per commit
 
-| Archivo | Qué cambiar |
+| File | What to change |
 |---|---|
 | `Cargo.toml` | `name`, `description`, `repository`, `homepage`, `documentation`, `keywords`, `categories`. |
-| `README.md` | Hero, badges, install, enlaces, sección “Origin”. |
-| `CHANGELOG.md` | `## [0.1.3]` con “Rename to Crisol”; historial viejo debajo. |
-| `ROADMAP.md` | Enlazar `ROADMAP_CORE.md`; decir que el antiguo 2.0 es Crisol 1.0. |
-| `VERSIONING.md` | Core y UI con versiones independientes; política de egui solo para la UI. |
-| `WORKBENCH.md` | Título y referencias de crate; sigue siendo la spec de la shell. |
-| `docs-site/.vitepress/config.*` | `title`, `base: "/crisol/"`, nav y links. |
+| `README.md` | Hero, badges, install, links, "Origin" section. |
+| `CHANGELOG.md` | `## [0.1.3]` with "Rename to Crisol"; old history below. |
+| `ROADMAP.md` | Link `ROADMAP_CORE.md`; say that the old 2.0 is Crisol 1.0. |
+| `VERSIONING.md` | Core and UI with independent versions; egui policy for the UI only. |
+| `WORKBENCH.md` | Title and crate references; it is still the shell spec. |
+| `docs-site/.vitepress/config.*` | `title`, `base: "/crisol/"`, nav, and links. |
 | `docs-site/package.json` | `name`, `repository`. |
-| `.github/workflows/*.yml` | Nombres de crates, tag, URLs; **desactivar publish** hasta tener tokens. No conservar la comprobación de versión única: partir en `release-core.yml` y `release-ui.yml` (ver `ROADMAP_CORE.md`). |
-| `.github/ISSUE_TEMPLATE/*` | Repo y links. |
+| `.github/workflows/*.yml` | Crate names, tag, URLs; **disable publish** until the tokens exist. Do not keep the single-version check: split into `release-core.yml` and `release-ui.yml` (see `ROADMAP_CORE.md`). |
+| `.github/ISSUE_TEMPLATE/*` | Repository and links. |
 | `templates/app/Cargo.toml` | `crisol = "0.1.3"`. |
-| `xtask/src/main.rs` | Variable de template `workbench_path` → `crisol_path`; versión por defecto `0.1.3`. |
-| `skills/crisol/SKILL.md` | `name: crisol`, `metadata.crate: crisol`, `metadata.version: 0.1.3`, URLs y ejemplos. |
+| `xtask/src/main.rs` | Template variable `workbench_path` → `crisol_path`; default version `0.1.3`. |
+| `skills/crisol/SKILL.md` | `name: crisol`, `metadata.crate: crisol`, `metadata.version: 0.1.3`, URLs, and examples. |
 | `.claude-plugin/plugin.json` | `name`, `version: 0.1.3`, `description`, `homepage`, `repository`. |
-| `.claude-plugin/marketplace.json` | Nombre, versión y descripción. |
+| `.claude-plugin/marketplace.json` | Name, version, and description. |
 | `crates/crisol-python/pyproject.toml` | `name = "crisol-workbench"`, `version = "0.1.3"`, `module-name = "crisol._native"`, URLs. |
-| `crates/crisol-python/python/crisol/*` | Imports y nombres internos. |
-| `crates/crisol-wasm/package.json` | `name = "crisol"`, `version: 0.1.3`, descripción, repo. |
-| `crates/crisol-c/include/crisol.h` | Guardas, prefijo `crisol_`, versión ABI. |
-| `crates/crisol-c/src/*` | Símbolos `wb_*` → `crisol_*` (decisión manual). |
-| `clients/go/*` | `CRISOL_SIDECAR`, URLs y nombres. |
-| `web/*` | Título, package name, links. |
-| `docs/*.md` | Referencias, ejemplos, links. |
+| `crates/crisol-python/python/crisol/*` | Imports and internal names. |
+| `crates/crisol-wasm/package.json` | `name = "crisol"`, `version: 0.1.3`, description, repository. |
+| `crates/crisol-c/include/crisol.h` | Guards, `crisol_` prefix, ABI version. |
+| `crates/crisol-c/src/*` | `wb_*` → `crisol_*` symbols (manual decision). |
+| `clients/go/*` | `CRISOL_SIDECAR`, URLs, and names. |
+| `web/*` | Title, package name, links. |
+| `docs/*.md` | References, examples, links. |
 
-Cada fila se commitea por separado. Si una fila incluye varios archivos, se parte en varios commits.
+Each row is committed separately. If a row includes several files, it is split into several commits.
 
-### Paso 6 — Verificación
+### Step 6 — Verification
 
 ```bash
 cd "$DST"
@@ -354,9 +354,9 @@ HISTORICAL=(
 git grep -n -E 'egui-workbench|egui_workbench|EGUI_WORKBENCH|EguiWorkbench' -- . "${HISTORICAL[@]}"
 ```
 
-Solo se permiten referencias históricas en esos archivos. Los docs de migración y el changelog conservan los nombres viejos a propósito; si quieres, se les añade un banner que diga “nombres históricos”.
+Historical references are only allowed in those files. The migration docs and the changelog keep the old names on purpose; if desired, a "historical names" banner is added to them.
 
-Después, la suite completa:
+Then the full suite:
 
 ```bash
 cargo fmt --all --check
@@ -369,15 +369,15 @@ cargo check -p crisol --no-default-features
 cargo deny check
 ```
 
-Y la prueba de humo:
+And the smoke test:
 
 ```bash
 cargo run -p crisol-host --bin crisol
 ```
 
-La ventana debe decir **Crisol**, no `egui-workbench`.
+The window must say **Crisol**, not `egui-workbench`.
 
-### Paso 7 — Crear el repo público
+### Step 7 — Create the public repository
 
 ```bash
 gh auth status
@@ -389,28 +389,28 @@ gh repo create "$GH_USER/crisol" \
 git push -u origin main
 ```
 
-Configurar en GitHub:
+Configure on GitHub:
 
 - Topics: `rust`, `egui`, `gui`, `desktop`, `scientific-computing`, `workbench`, `data`.
 - Pages: source GitHub Actions; `DOCS_BASE=/crisol/`.
-- Actions: dejar `release.yml` en `workflow_dispatch` hasta tener tokens.
-- Issues: activados. Discussions: opcional.
-- Social preview: logo de Crisol (opcional).
+- Actions: leave `release.yml` on `workflow_dispatch` until the tokens exist.
+- Issues: enabled. Discussions: optional.
+- Social preview: Crisol logo (optional).
 
-### Paso 8 — Archivar el repo viejo
+### Step 8 — Archive the old repository
 
-En el repo viejo, antes de archivar:
+In the old repository, before archiving:
 
-1. Crear `ARCHIVED.md` (contenido abajo) y commitearlo solo.
-2. Añadir el banner al inicio de `README.md` y commitearlo solo.
-3. Push de ambos commits.
-4. Archivar:
+1. Create `ARCHIVED.md` (content below) and commit it on its own.
+2. Add the banner at the top of `README.md` and commit it on its own.
+3. Push both commits.
+4. Archive:
 
 ```bash
 gh repo archive "$GH_USER/egui-workbench" --yes
 ```
 
-Contenido de `ARCHIVED.md`:
+Content of `ARCHIVED.md`:
 
 ```markdown
 # Archived: egui-workbench
@@ -436,7 +436,7 @@ The last release here is **v1.3.0**.
 The old history, releases, and issues remain here for reference.
 ```
 
-Banner para el `README.md` viejo:
+Banner for the old `README.md`:
 
 ```markdown
 > **Archived.** This is the original `egui-workbench` repository. Development
@@ -444,9 +444,9 @@ Banner para el `README.md` viejo:
 > release here is v1.3.0. See [ARCHIVED.md](ARCHIVED.md) for why we moved.
 ```
 
-### Paso 9 — Enlazar el origen desde el repo nuevo
+### Step 9 — Link the origin from the new repository
 
-En el `README.md` de Crisol, añadir una sección:
+In Crisol's `README.md`, add a section:
 
 ```markdown
 ## Origin
@@ -456,14 +456,14 @@ now archived. The old repository keeps the 1.x history and releases; Crisol star
 a new line at 0.1.3 with an egui-free core.
 ```
 
-## 8. Script de importación
+## 8. Import script
 
-> **Advertencia:** es la base para archivos fuente. La ejecución real agrupó los assets por
-> carpeta; revisar el diff de cada archivo antes de commitear. El script no debe ejecutarse
-> sobre un repo con cambios sin commitear.
+> **Warning:** this is the base for source files. The actual run grouped assets by
+> folder; review each file's diff before committing. The script must not run on a
+> repository with uncommitted changes.
 
 <details>
-<summary>Script base de importación, un archivo por commit</summary>
+<summary>Base import script, one file per commit</summary>
 
 ```bash
 #!/usr/bin/env bash
@@ -590,38 +590,38 @@ done
 
 </details>
 
-## 9. Compatibilidad y migración
+## 9. Compatibility and migration
 
 ### Rust
 
-- No hay promesa de compatibilidad con `egui-workbench` 1.x. Crisol 0.1.3 es una línea nueva.
-- Los nombres de crate cambian; los usuarios actualizan `Cargo.toml` y los `use`.
-- Mantener `egui-workbench` 1.3.0 publicado y congelado; no yankearlo.
+- There is no compatibility promise with `egui-workbench` 1.x. Crisol 0.1.3 is a new line.
+- Crate names change; users update `Cargo.toml` and their `use` statements.
+- Keep `egui-workbench` 1.3.0 published and frozen; do not yank it.
 
-### Configuración y datos
+### Configuration and data
 
-- Copiar `~/.config/egui-workbench` a `~/.config/crisol` en el primer arranque.
-- Aceptar `EGUI_WORKBENCH_*` como fallback durante una release; emitir un warning.
-- Los archivos de workspace/sesión que guarden el nombre de la app deben aceptar el valor viejo al leer y escribir el nuevo.
-- Si el protocolo o el spec incluyen el nombre en un magic string, aceptar ambos durante la transición; si no, no cambiar la versión.
+- Copy `~/.config/egui-workbench` to `~/.config/crisol` on first launch.
+- Accept `EGUI_WORKBENCH_*` as a fallback for one release; emit a warning.
+- Workspace/session files that store the app name must accept the old value on read and write the new one.
+- If the protocol or the spec include the name in a magic string, accept both during the transition; otherwise, do not change the version.
 
 ### Bindings
 
-- **C:** renombrar header, librería y símbolos `wb_*` → `crisol_*`; subir la versión ABI. Es un break asumido en 0.1.3.
-- **Python:** módulo `crisol`; distribución PyPI `crisol-workbench` (`crisol` está ocupado). No publicar todavía.
-- **npm:** paquete `crisol` (disponible). Ajustar `out-name` de wasm-pack y los tipos.
-- **MCP:** servidor `crisol`; conservar alias de tool names solo si un cliente viejo lo necesita.
+- **C:** rename the header, the library, and the `wb_*` → `crisol_*` symbols; bump the ABI version. It is an accepted break in 0.1.3.
+- **Python:** module `crisol`; PyPI distribution `crisol-workbench` (`crisol` is taken). Do not publish yet.
+- **npm:** package `crisol` (available). Adjust wasm-pack's `out-name` and the types.
+- **MCP:** server `crisol`; keep tool name aliases only if an old client needs them.
 
-## 10. Publicación y tokens
+## 10. Publishing and tokens
 
-Este rename **no publica**. Los jobs de publish quedan desactivados hasta que existan los secretos.
+This rename **does not publish**. The publish jobs stay disabled until the secrets exist.
 
-Cuando toque:
+When the time comes:
 
 ```bash
-# Local, nunca en el repo
+# Local, never in the repository
 cargo login
-# o
+# or
 export CARGO_REGISTRY_TOKEN="..."
 
 # GitHub
@@ -630,50 +630,50 @@ gh secret set PYPI_API_TOKEN
 gh secret set NPM_TOKEN
 ```
 
-Reglas:
+Rules:
 
-- No commitear `~/.cargo/credentials.toml` ni tokens.
-- `cargo publish --dry-run` antes de cada publicación real.
-- Orden: `crisol-core` primero; después `crisol-host`, `crisol-remote`, `crisol-agent`, `crisol-extensions`; al final `crisol` y bindings.
-- Esperar a que el índice de crates.io vea la versión antes de publicar dependientes.
-- Tags separados por crate: `crisol-core-v0.1.3`, `crisol-v0.1.3`, etc.
+- Do not commit `~/.cargo/credentials.toml` or tokens.
+- `cargo publish --dry-run` before every real publication.
+- Order: `crisol-core` first; then `crisol-host`, `crisol-remote`, `crisol-agent`, `crisol-extensions`; finally `crisol` and the bindings.
+- Wait until the crates.io index sees the version before publishing dependents.
+- Separate tags per crate: `crisol-core-v0.1.3`, `crisol-v0.1.3`, etc.
 
-## 11. Verificación final
+## 11. Final verification
 
-- [ ] `git status` limpio en el repo nuevo.
-- [ ] `git log --oneline` muestra un archivo por commit, con los assets agrupados por carpeta.
-- [ ] `git grep` de nombres viejos solo en archivos históricos.
-- [ ] `cargo metadata` lista solo paquetes `crisol*`.
-- [ ] `cargo xtask check` verde.
-- [ ] `cargo doc` sin warnings.
-- [ ] `cargo check --workspace --all-features` verde.
-- [ ] `cargo check -p crisol --no-default-features` verde.
-- [ ] `cargo deny check` verde.
-- [ ] `cargo xtask style-lint` verde.
-- [ ] `python3 docs-site/scripts/build-skill.py --check` verde.
-- [ ] `cd docs-site && npm ci && npm run build` verde con `base: "/crisol/"`.
-- [ ] `cd crates/crisol-wasm && npm run build && npm run types:check` verde.
-- [ ] `cargo build -p crisol-c --release` verde y el header se llama `crisol.h`.
-- [ ] El binario `crisol` abre y muestra “Crisol”.
-- [ ] El template `cargo xtask new` compila contra `crisol`.
-- [ ] La docs-site compila con `base: "/crisol/"`.
-- [ ] El repo viejo tiene `ARCHIVED.md` y el banner, y está archivado.
-- [ ] El `README.md` nuevo enlaza al repo viejo como origen.
-- [ ] No se publicó nada en crates.io/PyPI/npm.
+- [ ] `git status` clean in the new repository.
+- [ ] `git log --oneline` shows one file per commit, with assets grouped by folder.
+- [ ] `git grep` of the old names only in historical files.
+- [ ] `cargo metadata` lists only `crisol*` packages.
+- [ ] `cargo xtask check` green.
+- [ ] `cargo doc` without warnings.
+- [ ] `cargo check --workspace --all-features` green.
+- [ ] `cargo check -p crisol --no-default-features` green.
+- [ ] `cargo deny check` green.
+- [ ] `cargo xtask style-lint` green.
+- [ ] `python3 docs-site/scripts/build-skill.py --check` green.
+- [ ] `cd docs-site && npm ci && npm run build` green with `base: "/crisol/"`.
+- [ ] `cd crates/crisol-wasm && npm run build && npm run types:check` green.
+- [ ] `cargo build -p crisol-c --release` green and the header is named `crisol.h`.
+- [ ] The `crisol` binary opens and shows "Crisol".
+- [ ] The `cargo xtask new` template builds against `crisol`.
+- [ ] The docs-site builds with `base: "/crisol/"`.
+- [ ] The old repository has `ARCHIVED.md` and the banner, and is archived.
+- [ ] The new `README.md` links to the old repository as its origin.
+- [ ] Nothing was published to crates.io/PyPI/npm.
 
 ## 12. Rollback
 
-- El repo viejo no se toca hasta el paso 8; si algo falla antes, se sigue trabajando allí.
-- Guardar el bundle de `crisol-baseline`; permite restaurar el estado exacto.
-- Si el repo nuevo queda mal, se borra y se recrea; no se fuerza push al viejo.
-- Si el rename de un crate rompe la suite, se revierte ese archivo con `git revert <commit>` (un archivo) y se reinvestiga.
+- The old repository is not touched until step 8; if something fails before that, work continues there.
+- Keep the `crisol-baseline` bundle; it allows restoring the exact state.
+- If the new repository ends up broken, it is deleted and recreated; nothing is force-pushed to the old one.
+- If renaming a crate breaks the suite, that file is reverted with `git revert <commit>` (one file) and investigated again.
 
 ## 13. Definition of done
 
-1. `$HOME/github/crisol` existe, compila y pasa `cargo xtask check`.
-2. El repo público `jigonzalez930209/crisol` está creado y con `main` subido.
-3. La historia del repo nuevo es un archivo por commit, con los assets agrupados por carpeta.
-4. El repo viejo está archivado, con aviso y enlace al nuevo.
-5. No hay referencias a `egui-workbench` fuera de los archivos históricos permitidos.
-6. La publicación sigue desactivada y documentada.
-7. `ROADMAP_CORE.md` es la guía activa para extraer y publicar `crisol-core`.
+1. `$HOME/github/crisol` exists, builds, and passes `cargo xtask check`.
+2. The public `jigonzalez930209/crisol` repository is created with `main` pushed.
+3. The new repository's history is one file per commit, with assets grouped by folder.
+4. The old repository is archived, with a notice and a link to the new one.
+5. There are no references to `egui-workbench` outside the allowed historical files.
+6. Publishing remains disabled and documented.
+7. `ROADMAP_CORE.md` is the active guide for extracting and publishing `crisol-core`.
