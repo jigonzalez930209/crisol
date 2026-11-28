@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 use super::column::{CellValue, Column, ColumnType, ColumnValues};
+use super::lineage::{Lineage, LineageStep};
 
 /// A typed table: columns of equal length with dataset metadata.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -17,6 +18,8 @@ pub struct Dataset {
     columns: Vec<Column>,
     len: usize,
     metadata: BTreeMap<String, String>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    lineage: Lineage,
 }
 
 impl Dataset {
@@ -34,6 +37,7 @@ impl Dataset {
             columns,
             len,
             metadata: BTreeMap::new(),
+            lineage: Lineage::new(),
         }
     }
 
@@ -90,6 +94,21 @@ impl Dataset {
         self.metadata.insert(key.into(), value.into());
     }
 
+    /// The dataset lineage.
+    pub fn lineage(&self) -> &Lineage {
+        &self.lineage
+    }
+
+    /// Record one transformation.
+    pub fn record_lineage(&mut self, step: LineageStep) {
+        self.lineage.record(step);
+    }
+
+    /// Record a source and operation.
+    pub fn derived_from(&mut self, source: impl Into<String>, operation: impl Into<String>) {
+        self.lineage.record(LineageStep::new(source, operation));
+    }
+
     /// Append a column, padding shorter existing columns with nulls.
     pub fn push_column(&mut self, column: Column) {
         self.len = self.len.max(column.len());
@@ -120,6 +139,7 @@ impl Dataset {
             columns,
             len: end - start,
             metadata: self.metadata.clone(),
+            lineage: self.lineage.clone(),
         }
     }
 
@@ -149,6 +169,7 @@ impl Dataset {
             columns,
             len: rows.len(),
             metadata: self.metadata.clone(),
+            lineage: self.lineage.clone(),
         }
     }
 
@@ -345,6 +366,15 @@ mod tests {
         assert_eq!(data.cell(1, 1), CellValue::Int(2));
         assert_eq!(data.index_of("name"), Some(2));
         assert!(data.column_named("missing").is_none());
+    }
+
+    #[test]
+    fn lineage_survives_slices_and_take() {
+        let mut data = dataset();
+        data.derived_from("input.csv", "csv");
+        assert_eq!(data.lineage().sources(), ["input.csv"]);
+        assert_eq!(data.slice(0..1).lineage(), data.lineage());
+        assert_eq!(data.take(&[0]).lineage(), data.lineage());
     }
 
     #[test]

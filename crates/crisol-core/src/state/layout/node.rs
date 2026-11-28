@@ -214,3 +214,56 @@ impl LayoutNode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn split() -> LayoutNode {
+        LayoutNode::Split {
+            direction: SplitDirection::Horizontal,
+            ratio: 0.5,
+            first: Box::new(LayoutNode::Group(EditorGroup::new(EditorGroupId(1)))),
+            second: Box::new(LayoutNode::Group(EditorGroup::new(EditorGroupId(2)))),
+        }
+    }
+
+    #[test]
+    fn groups_are_found_in_both_children_and_ids_follow_document_order() {
+        let mut node = split();
+        assert!(node.group(EditorGroupId(1)).is_some());
+        assert!(node.group(EditorGroupId(3)).is_none());
+        assert!(node.group_mut(EditorGroupId(2)).is_some());
+        assert!(node.group_mut(EditorGroupId(3)).is_none());
+        assert_eq!(node.ids(), [EditorGroupId(1), EditorGroupId(2)]);
+        assert_eq!(node.first_id(), Some(EditorGroupId(1)));
+    }
+
+    #[test]
+    fn removing_each_child_promotes_the_sibling() {
+        let mut first = split();
+        assert!(first.remove_group(EditorGroupId(1)));
+        assert_eq!(first.ids(), [EditorGroupId(2)]);
+        let mut second = split();
+        assert!(second.remove_group(EditorGroupId(2)));
+        assert_eq!(second.ids(), [EditorGroupId(1)]);
+        assert!(!LayoutNode::Group(EditorGroup::new(EditorGroupId(4))).remove_group(EditorGroupId(4)));
+        assert!(!second.remove_group(EditorGroupId(9)));
+    }
+
+    #[test]
+    fn groups_normalize_empty_and_active_tabs() {
+        let mut group = EditorGroup::with_tabs(
+            EditorGroupId(1),
+            vec![LayoutTab::new("a", "A"), LayoutTab::new("b", "B").pinned()],
+        );
+        group.active = 9;
+        group.normalize();
+        assert_eq!(group.active, 1);
+        assert_eq!(group.active_tab().map(|tab| tab.title.as_str()), Some("B"));
+        group.tabs.clear();
+        group.normalize();
+        assert_eq!(group.active, 0);
+        assert!(group.active_tab().is_none());
+    }
+}

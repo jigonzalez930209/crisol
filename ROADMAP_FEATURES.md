@@ -167,9 +167,9 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 - [x] B2 — Arrow zero-copy: Python C Data Interface, C ABI import/export, and wasm Arrow IPC bridge.
 - [ ] B3 — HDF5, NetCDF, and Zarr.
 - [ ] B6 — Query language v2.
-- [ ] B7 — Data lineage.
-- [ ] B8 — Dataset diff and validation.
-- [ ] B9 — Units of measure.
+- [x] B7 — Data lineage: `Lineage`/`LineageStep` on `Dataset`, preserved by slice/take.
+- [x] B8 — `DatasetDiff` and `ValidationRule`/`ValidationIssue` in `data::quality`.
+- [x] B9 — Linear units with `convert` and `Column::converted`, preserving nulls.
 
 ### Track A progress
 
