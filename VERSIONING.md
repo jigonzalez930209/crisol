@@ -7,7 +7,7 @@ Crisol is on the **1.x** line; no major release is planned.
 
 | Surface | Version | Notes |
 |---|---|---|
-| `crisol` and the UI line | `1.13.0` | `crisol-host`, `crisol-python`, `crisol-remote`, `crisol-agent`, `crisol-extensions`, `crisol-c`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`, `crisol-geo`, `crisol-chem-model` |
+| `crisol` and the UI line | `1.14.0` | `crisol-host`, `crisol-python`, `crisol-remote`, `crisol-agent`, `crisol-extensions`, `crisol-c`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`, `crisol-geo`, `crisol-chem-model` |
 | `crisol-core` | `1.3.0` | Independent version; the UI uses an exact pin |
 | Chemistry views | `1.0.0` | `crisol-chem-core`, `crisol-chem2d`, `crisol-mol3d` |
 | `crisol-extension-sdk` | `1.11.0` | Guest crate; independent patch line |
@@ -31,13 +31,13 @@ version published; it never skips a minor or opens a major.
   guessing.
 - The extension ABI is versioned separately; the optional Component Model uses the
   `crisol:extension` WIT world.
-- The core and the UI version independently: `crisol 1.13.0` uses `crisol-core 1.3.0`.
+- The core and the UI version independently: `crisol 1.14.0` uses `crisol-core 1.3.0`.
 - The original package line is frozen at `1.3.0` and archived. It is not a
   compatibility target.
 
 ## egui and Rust
 
-`crisol 1.13.0` targets egui/eframe `0.37` and one following egui minor; egui patch
+`crisol 1.14.0` targets egui/eframe `0.37` and one following egui minor; egui patch
 releases are not pinned. The MSRV is Rust `1.95`, checked before a tag by
 `cargo xtask check` and `cargo xtask core-check`. Raising it requires a minor release and
 a changelog note. A new egui minor is its own release with a Migration section.

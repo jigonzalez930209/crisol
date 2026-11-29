@@ -13,13 +13,14 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
-## [Unreleased]
+## [1.14.0] - 2026-11-29
 
 - The plot analysis menu is an icon grid with text-entry filter parameters, hover
   descriptions, and a click-outside-only close.
 - The area tool integrates between two curve points and draws a peak arrow with dx, dy,
   and peak height.
 - Icon menus use compact widths.
+- `crisol-core` stays at `1.3.0`; the UI line publishes at `1.14.0`.
 
 ## [1.13.0] - 2026-11-28
 

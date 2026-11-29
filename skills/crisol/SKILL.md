@@ -5,7 +5,7 @@ license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
   crate: crisol
-  version: "1.13.0"
+  version: "1.14.0"
   repository: https://github.com/jigonzalez930209/crisol
   docs: https://jigonzalez930209.github.io/crisol/
 ---
@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "1.13"
+crisol = "1.14"
 ```
 
 ```rust
@@ -671,7 +671,7 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/reference/design-system.md`](references/reference/design-system.md): Use crisol-ui-kit as a standalone design system for egui applications.
 - [`references/reference/faq.md`](references/reference/faq.md): Common errors and their fixes: egui versions, fonts, wrapping, repaint, snapshots, and docs.
 - [`references/reference/headless.md`](references/reference/headless.md): Render a HostSpec to SVG/PNG/PDF, run the GPU-free crate lane, and use the second headless application in CI.
-- [`references/reference/migration.md`](references/reference/migration.md): Move an application from the 0.3 shell to the current 1.13 line without changing its public paths.
+- [`references/reference/migration.md`](references/reference/migration.md): Move an application from the 0.3 shell to the current 1.14 line without changing its public paths.
 - [`references/reference/migration-0.4.md`](references/reference/migration-0.4.md): The command registry, serde, non-exhaustive enums, and the Cargo features added in 0.4.
 - [`references/reference/performance.md`](references/reference/performance.md): Wasm size and benchmark results recorded for each Crisol release.
 - [`references/reference/platform-testing.md`](references/reference/platform-testing.md): The manual native matrix for Windows, macOS, Linux X11, Wayland compositors, hit testing, and the legacy support boundary.

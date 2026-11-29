@@ -28,7 +28,7 @@ The generator copies [`templates/app`](../templates/app) and replaces the
 `{{project-name}}`, `{{app_title}}`, and `{{workbench_path}}` placeholders, copies the
 licenses, and leaves a compiling application. Use `--name` when the directory does not
 give a valid crate name. The generated `Cargo.toml` points at this repository by path
-when `cargo xtask new` creates it, and at `crisol = "1.13"` otherwise. If you move
+when `cargo xtask new` creates it, and at `crisol = "1.14"` otherwise. If you move
 the project, update the path or switch to the published crate.
 
 ## 2. Rename the product

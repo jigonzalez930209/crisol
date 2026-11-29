@@ -29,7 +29,7 @@ Copies `templates/app` to the destination, replaces:
 
 The same template works with `cargo generate --git … --subfolder templates/app`; the
 cargo-generate manifest asks for the title and an optional checkout path (empty means
-`crisol = "1.13"` from crates.io).
+`crisol = "1.14"` from crates.io).
 
 It also copies `LICENSE-APACHE` and `LICENSE-MIT`. The destination must not exist. The
 generated app is a standalone workspace with a path dependency on this crate and the lints.

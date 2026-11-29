@@ -9,9 +9,9 @@ cd crisol
 
 ## Current state
 
-- Version: **1.13.0** on the UI line, published from tag `v1.13.0`. The split crates
+- Version: **1.14.0** on the UI line, published from tag `v1.14.0`. The split crates
   (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`,
-  `crisol-viewer`, `crisol-geo`, `crisol-chem-model`) are also `1.13.0`.
+  `crisol-viewer`, `crisol-geo`, `crisol-chem-model`) are also `1.14.0`.
 - `crisol-core` is **1.3.0** and is published independently. The UI depends on the
   core with an exact pin. The chemistry views stay on `1.0.0`; `crisol-extension-sdk`
   stays on `1.11.0`.
@@ -48,10 +48,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.13.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
+Crisol 1.14.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
 and `crisol-agent` are headless by default; `Automation::replay` is behind
 `crisol-agent/replay`; remote and fuzz are headless. Future work starts from
-`crisol-core 1.3.0` and `crisol 1.13.0`. The compatibility gate is
+`crisol-core 1.3.0` and `crisol 1.14.0`. The compatibility gate is
 `cargo test --test api_reexports`, because `cargo-semver-checks` cannot follow cross-crate
 re-exports.
 

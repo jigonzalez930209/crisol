@@ -9,12 +9,12 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.13.0** keeps **`crisol-core 1.3.0`** and completes
+> **Crisol 1.14.0** keeps **`crisol-core 1.3.0`** and completes
 > the crate split on the 1.x line: `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`,
 > and `crisol-viewer` sit under the workbench, which still re-exports every old path.
 > `crisol-host`, `crisol-extensions`, and `crisol-agent` are headless by default; the
 > remote server and the fuzz targets do not link egui. The UI line and bindings are
-> published from the `v1.13.0` tag. See [`docs/CORE.md`](docs/CORE.md) and
+> published from the `v1.14.0` tag. See [`docs/CORE.md`](docs/CORE.md) and
 > [`docs/MIGRATION_1.7.md`](docs/MIGRATION_1.7.md).
 
 **[Documentation and live demos →](https://jigonzalez930209.github.io/crisol/)**
@@ -94,7 +94,7 @@ and an editable playground at `/guide/playground` (`web/` is the wasm entry poin
 `cargo xtask docs-check` audits versions and local links, regenerates the agent skill, and
 runs every runnable documentation example.
 
-The 1.13 line ships the command registry, docking workspace, typed data fabric, GPU plot
+The 1.x line ships the command registry, docking workspace, typed data fabric, GPU plot
 engine, declarative host, Python and web bindings, agents, extensions, chemistry, and the
 headless report renderer. The current roadmap and the excluded NO-GO work are in
 [`ROADMAP_FEATURES.md`](ROADMAP_FEATURES.md); the core publication history is in
@@ -188,7 +188,7 @@ plural rules, runtime switching, font fallbacks, and the accessibility report ar
 
 ```toml
 [dependencies]
-crisol-extensions = "1.13"
+crisol-extensions = "1.14"
 ```
 
 Sandboxed WebAssembly extensions with a versioned manifest, capability grants, a host
@@ -254,7 +254,7 @@ See the [host guide](https://jigonzalez930209.github.io/crisol/app/host.html).
 
 ```toml
 [dependencies]
-crisol = "1.13.0"
+crisol = "1.14.0"
 # or the latest main:
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```

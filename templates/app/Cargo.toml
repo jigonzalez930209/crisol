@@ -14,7 +14,7 @@ publish = false
 [dependencies]
 # Lucide icons are embedded by name. Enable the default `material-icons`
 # feature as well when the app shows file and folder names.
-crisol = { {% if workbench_path != "" %}path = "{{workbench_path}}", {% else %}version = "1.13.0", {% endif %} default-features = false, features = ["lucide-icons", "plot", "plot3d", "viewer", "serde"] }
+crisol = { {% if workbench_path != "" %}path = "{{workbench_path}}", {% else %}version = "1.14.0", {% endif %} default-features = false, features = ["lucide-icons", "plot", "plot3d", "viewer", "serde"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

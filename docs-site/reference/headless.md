@@ -12,7 +12,7 @@ renderer that consumes a `HostSpec` and writes a chart without a window, GPU, or
 
 ```bash
 cargo run -p crisol-headless -- crates/crisol-headless/fixtures/report.json --out report.svg
-# crisol-headless 1.13.0: Headless report (2 widgets, 1 plots) -> report.svg (10715 bytes)
+# crisol-headless 1.14.0: Headless report (2 widgets, 1 plots) -> report.svg (10715 bytes)
 ```
 
 Options:

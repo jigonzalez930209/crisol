@@ -5,13 +5,14 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
-## [Unreleased]
+## [1.14.0] - 2026-11-29
 
 - Plot analysis is an icon grid (four columns, three on narrow windows) with text-entry
   parameters and hover descriptions; the menu stays open while a filter is edited.
 - The area tool defaults to integration: drag between two curve points, read the area in
   square units, and see a double-headed peak arrow with dx, dy, and peak height.
 - Icon menus use compact widths, and the generated app uses 160–170 pt menus.
+- `crisol-core` stays at `1.3.0`; the UI line publishes at `1.14.0`.
 
 ## [1.13.0] - 2026-11-28
 

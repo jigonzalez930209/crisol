@@ -17,7 +17,7 @@
 
 ```toml
 [dependencies]
-crisol = "1.13"
+crisol = "1.14"
 ```
 
 ## Python
@@ -39,7 +39,7 @@ accessibility report are described in the
 
 ```toml
 [dependencies]
-crisol-extensions = "1.13"
+crisol-extensions = "1.14"
 ```
 
 The sandboxed WebAssembly runtime, manifest, capabilities, manager view, and examples are
@@ -82,7 +82,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml
 [dependencies]
-crisol-host = { version = "1.13", features = ["full"] }
+crisol-host = { version = "1.14", features = ["full"] }
 ```
 
 Or follow the repository's `main` branch:
@@ -122,7 +122,7 @@ only the pieces it uses:
 
 ```toml
 [dependencies]
-crisol = { version = "1.13", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.14", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 ## Headless data and reports
@@ -135,8 +135,8 @@ can read them without a window:
 ```toml
 [dependencies]
 crisol-core = { version = "1.3", features = ["polars", "hdf5", "netcdf", "zarr"] }
-crisol-plot-core = "1.13"
-crisol-plot-render = "1.13"
+crisol-plot-core = "1.14"
+crisol-plot-render = "1.14"
 ```
 
 See [Data formats and connectors](../app/data-formats.md) and

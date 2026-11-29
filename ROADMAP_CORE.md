@@ -1,7 +1,7 @@
 # Roadmap: publishing `crisol-core`
 
 > **Status:** complete through `crisol-core 1.3.0` (2026-11-28). The current checkout is
-> `crisol 1.13.0`; this file is the publication history and the rulebook, not a pending
+> `crisol 1.14.0`; this file is the publication history and the rulebook, not a pending
 > plan. The active feature roadmap is [`ROADMAP_FEATURES.md`](ROADMAP_FEATURES.md).
 > Phase 0 closed: Crisol 0.1.3 was published (2026-11-27).
 > Phases 1–3 extracted with parity and green gates: data/theme/storage, commands and

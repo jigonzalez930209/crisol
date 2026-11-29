@@ -1,6 +1,6 @@
 ---
 title: Migration guide
-description: Move an application from the 0.3 shell to the current 1.13 line without changing its public paths.
+description: Move an application from the 0.3 shell to the current 1.14 line without changing its public paths.
 ---
 
 # Migration guide
@@ -14,21 +14,21 @@ new state, data, and client layers that fit the application.
 The original package is archived. The current package is `crisol`:
 
 ```toml
-crisol = "1.13"
+crisol = "1.14"
 ```
 
 A minimal build skips the icon packs and the plot stack:
 
 ```toml
-crisol = { version = "1.13", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.14", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 The host, extensions, and agent crates are separate and headless by default:
 
 ```toml
-crisol-host = { version = "1.13", features = ["full"] }
-crisol-extensions = "1.13"
-crisol-agent = "1.13"
+crisol-host = { version = "1.14", features = ["full"] }
+crisol-extensions = "1.14"
+crisol-agent = "1.14"
 ```
 
 ## State and commands

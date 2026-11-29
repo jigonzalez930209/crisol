@@ -6,7 +6,7 @@ description: The command registry, serde, non-exhaustive enums, and the Cargo fe
 # Migrating from 0.3 to 0.4
 
 > **Historical snapshot.** This document records a past audit or release plan. It is kept
-> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> for traceability; the current state is `crisol 1.14.0` and `crisol-core 1.3.0`, and the
 > current guides live in `docs-site/`.
 
 
