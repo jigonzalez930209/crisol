@@ -1,0 +1,4 @@
+# Standalone workspace: share the root `target/` with the main workspace.
+[build]
+target-dir = "../../../target"
+jobs = 6

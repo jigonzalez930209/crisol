@@ -1,0 +1,5 @@
+# Standalone workspace: keep wasm artifacts in the root `target/` instead of a nested
+# `crates/crisol-wasm/target/`.
+[build]
+target-dir = "../../../target"
+jobs = 6

@@ -223,6 +223,17 @@ whole dependency tree with full debug info; with the profiles it is about 8 GB a
 - Mixing `--all-features`, `--workspace`, `check`, `clippy`, and `test` writes a separate
   set of artifacts for each. Pick one combination for day-to-day work and run
   `cargo clean` now and then.
+- `web/`, `crates/crisol-wasm/`, `crates/crisol-platform-probe/`, and `fuzz/` are standalone
+  workspaces. Each has a small `.cargo/config.toml` that points `build.target-dir` at the
+  root `target/`, so `cd web && cargo build` does not create a second multi-gigabyte
+  `web/target/`.
+- To reclaim disk without touching source or tracked fixtures, remove the generated
+  directories: `rm -rf target web/target crates/crisol-wasm/target
+  crates/crisol-platform-probe/target fuzz/target fuzz/corpus fuzz/artifacts
+  docs-site/node_modules docs-site/.vitepress/cache docs-site/.vitepress/dist
+  docs-site/public/demo/pkg` and remove generated Python extension modules under
+  `crates/crisol-python/python`. They are all reproducible with `cargo`, `cargo fuzz`, or
+  `npm ci`.
 
 ### Release builds
 

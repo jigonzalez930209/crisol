@@ -1,0 +1,5 @@
+# The fuzz workspace shares the root cargo target directory. `cargo fuzz` may still set
+# its own CARGO_TARGET_DIR; this is the default for plain `cargo check/test`.
+[build]
+target-dir = "../target"
+jobs = 6

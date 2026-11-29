@@ -1,0 +1,5 @@
+# Standalone workspace: keep its build artifacts in the root `target/` instead of
+# creating a second multi-gigabyte `web/target/`.
+[build]
+target-dir = "../target"
+jobs = 6
