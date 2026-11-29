@@ -9,7 +9,7 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.13.0** keeps **`crisol-core 1.3.0`** (tag `crisol-core-v1.0.0`) and completes
+> **Crisol 1.13.0** keeps **`crisol-core 1.3.0`** and completes
 > the crate split on the 1.x line: `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`,
 > and `crisol-viewer` sit under the workbench, which still re-exports every old path.
 > `crisol-host`, `crisol-extensions`, and `crisol-agent` are headless by default; the

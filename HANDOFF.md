@@ -12,7 +12,7 @@ cd crisol
 - Version: **1.13.0** on the UI line, published from tag `v1.13.0`. The split crates
   (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`,
   `crisol-viewer`, `crisol-geo`, `crisol-chem-model`) are also `1.13.0`.
-- `crisol-core` is **1.3.0** and is published from its own tag. The UI depends on the
+- `crisol-core` is **1.3.0** and is published independently. The UI depends on the
   core with an exact pin. The chemistry views stay on `1.0.0`; `crisol-extension-sdk`
   stays on `1.11.0`.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
