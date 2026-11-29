@@ -12,14 +12,14 @@ of the published wasm bundle and the headless plot decimation benchmark. The old
 <!-- perf:start -->
 | Release | Wasm | Plot decimation (1M points) |
 |---|---:|---:|
-| `1.13.0` | 12476 KB | 5.37 ms |
+| `1.13.0` | 13449 KB | 6.16 ms |
 | `0.3.1` | — | 8.49 ms |
 
 <!-- perf:end -->
 
 ## What is measured
 
-- **Wasm** is the browser bundle produced by the docs build (`web/pkg`), in kilobytes.
+- **Wasm** is the browser bundle produced by the docs build (`docs-site/public/demo/pkg`), in kilobytes.
 - **Plot decimation** thins a 1,000,000-point line in a 900×600 frame (the comparable
   operation to the 0.3.1 baseline). The number is the median of a criterion `--quick`
   run on the release runner. It is a trend line, not a cross-machine comparison;

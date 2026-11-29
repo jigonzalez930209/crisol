@@ -101,6 +101,7 @@ fn package_version(root: &Path) -> Result<String, Box<dyn Error>> {
 
 fn wasm_bytes(root: &Path) -> u64 {
     [
+        "docs-site/public/demo/pkg/crisol_web_bg.wasm",
         "web/pkg/crisol_web_bg.wasm",
         "crates/crisol-wasm/pkg/crisol_wasm_bg.wasm",
         "target/wasm32-unknown-unknown/release/crisol_wasm.wasm",
