@@ -271,7 +271,7 @@ pub fn menu_item(
     shortcut: Option<&str>,
     danger: bool,
 ) -> bool {
-    let width = ui.available_width().max(180.0);
+    let width = ui.available_width().max(140.0);
     let enabled = ui.is_enabled();
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(width, crate::style::get(ui.ctx()).menu_row_height()),

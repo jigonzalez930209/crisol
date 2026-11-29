@@ -98,7 +98,7 @@ pub struct Menu<'a> {
 impl<'a> Menu<'a> {
     /// A menu with a minimum popup width.
     pub fn new(label: &'a str) -> Self {
-        Self { label, width: 180.0 }
+        Self { label, width: 160.0 }
     }
 
     /// Set the popup width.
@@ -150,7 +150,7 @@ impl<'a> MenuIconButton<'a> {
         Self {
             icon,
             tooltip,
-            width: 180.0,
+            width: 160.0,
         }
     }
 

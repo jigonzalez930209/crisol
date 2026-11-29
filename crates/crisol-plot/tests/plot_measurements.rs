@@ -129,6 +129,10 @@ fn the_measure_tools_add_distance_and_area_measurements() {
     assert!(distance.dx.abs() > 0.0);
 
     harness.state_mut().state.tool = PlotTool::MeasureArea;
+    harness.state_mut().state.set_measurement(MeasurementConfig {
+        mode: MeasurementMode::Rectangle,
+        ..MeasurementConfig::default()
+    });
     drag(
         &mut harness,
         frame.left_top() + vec2(120.0, 100.0),
@@ -165,6 +169,10 @@ fn a_distance_drag_snaps_to_the_nearest_data_points() {
 fn an_area_drag_uses_data_coordinates_inside_the_view() {
     let mut harness = harness();
     harness.state_mut().state.tool = PlotTool::MeasureArea;
+    harness.state_mut().state.set_measurement(MeasurementConfig {
+        mode: MeasurementMode::Rectangle,
+        ..MeasurementConfig::default()
+    });
     harness.run_steps(3);
     let frame = harness.state().frame.expect("frame");
     let view = view(&harness);
@@ -235,7 +243,7 @@ fn the_toolbar_selects_both_measurement_tools() {
     harness.run_steps(2);
     assert_eq!(harness.state().state.tool, PlotTool::MeasureDistance);
     harness
-        .get_by_label("Measure area, extrema, and integrals (drag)")
+        .get_by_label("Integrate the curve between two points (drag)")
         .click();
     harness.run_steps(2);
     assert_eq!(harness.state().state.tool, PlotTool::MeasureArea);
@@ -281,7 +289,9 @@ fn the_analysis_icon_toggles_filters_and_transforms() {
     harness.run_steps(3);
     harness.get_by_label("Filters and transforms (analysis)").click();
     harness.run_steps(2);
-    harness.get_by_label("Gaussian").click();
+    harness
+        .get_by_label("Gaussian\nGaussian-weighted mean; soft, symmetric smoothing.")
+        .click();
     harness.run_steps(2);
     assert!(
         harness
@@ -291,9 +301,9 @@ fn the_analysis_icon_toggles_filters_and_transforms() {
             .is_filter_enabled(crisol_plot::plot::FilterKind::Gaussian)
     );
 
-    harness.get_by_label("Filters and transforms (analysis)").click();
-    harness.run_steps(2);
-    harness.get_by_label("FFT magnitude").click();
+    harness
+        .get_by_label("FFT magnitude\nMagnitude spectrum of the first visible series.")
+        .click();
     harness.run_steps(2);
     assert_eq!(
         harness.state().state.pipeline().transform,
@@ -375,7 +385,7 @@ fn the_gear_opens_the_settings_dialog_and_changes_the_measurement_mode() {
     harness.run_steps(3);
     harness.get_by_label("Chart settings").click();
     harness.run_steps(2);
-    harness.get_by_label("Curve vs chord").click();
+    harness.get_by_label("Integral (curve vs line)").click();
     harness.run_steps(2);
     assert_eq!(harness.state().state.measurement.mode, MeasurementMode::CurveSegment);
 }

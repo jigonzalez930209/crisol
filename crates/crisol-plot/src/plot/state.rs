@@ -33,6 +33,9 @@ pub struct PlotState {
     pub measurement: MeasurementConfig,
     #[cfg_attr(feature = "serde", serde(skip))]
     pub(super) drag: Option<Drag>,
+    /// Filter whose parameters are shown in the analysis menu.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub(super) analysis_filter: Option<FilterKind>,
 }
 
 impl Deref for PlotState {

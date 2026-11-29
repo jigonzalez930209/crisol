@@ -151,7 +151,7 @@ fn title_bar(&mut self, ui: &mut egui::Ui) -> Vec<Command> {
         &mut self.icons,
         &bar,
         |ui, _icons| {
-            title_menu(ui, "File", 220.0, |ui| {
+            title_menu(ui, "File", 170.0, |ui| {
                 if MenuButton::new("New").show(ui) {
                     command = Some(Command::New);
                 }
@@ -163,7 +163,7 @@ fn title_bar(&mut self, ui: &mut egui::Ui) -> Vec<Command> {
                     command = Some(Command::Quit);
                 }
             });
-            title_menu(ui, "View", 220.0, |ui| {
+            title_menu(ui, "View", 170.0, |ui| {
                 if MenuToggle::new("Explorer", self.sidebar).show(ui) {
                     command = Some(Command::ToggleSidebar);
                 }
@@ -448,7 +448,7 @@ impl WorkbenchApp for App {
             &mut self.icons,
             &bar,
             |ui, _icons| {
-                title_menu(ui, "File", 220.0, |ui| {
+                title_menu(ui, "File", 170.0, |ui| {
                     if MenuButton::new("New").show(ui) {
                         command = Some(Command::New);
                     }
@@ -460,7 +460,7 @@ impl WorkbenchApp for App {
                         command = Some(Command::Quit);
                     }
                 });
-                title_menu(ui, "View", 220.0, |ui| {
+                title_menu(ui, "View", 170.0, |ui| {
                     if MenuToggle::new("Explorer", self.sidebar).show(ui) {
                         command = Some(Command::ToggleSidebar);
                     }

@@ -138,6 +138,12 @@ fn numbers_use_a_compact_or_scientific_format() {
 }
 
 #[test]
+fn the_default_area_tool_is_the_integral() {
+    assert_eq!(MeasurementMode::default(), MeasurementMode::CurveSegment);
+    assert_eq!(MeasurementConfig::default().mode, MeasurementMode::CurveSegment);
+}
+
+#[test]
 fn a_straight_segment_has_no_curve_area() {
     let data = [[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]];
     let plot = Plot::new("curve").series(Series::line("line", &data));

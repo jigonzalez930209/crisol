@@ -124,6 +124,16 @@ pub(super) fn paint(
     let Some(summary) = curve_area_summary(plot, state, measurement) else {
         return;
     };
+    let chord_start_data = summary.chord.start;
+    let chord_end_data = summary.chord.end;
+    let chord_dx = chord_end_data[0] - chord_start_data[0];
+    let chord_at = |x: f64| {
+        if chord_dx.abs() <= f64::EPSILON {
+            chord_start_data[1]
+        } else {
+            chord_start_data[1] + (x - chord_start_data[0]) * (chord_end_data[1] - chord_start_data[1]) / chord_dx
+        }
+    };
     let Some(series) = plot.visible(state).find(|series| series.name() == summary.series) else {
         return;
     };
@@ -171,6 +181,19 @@ pub(super) fn paint(
             stroke: None,
         });
     }
+
+    // The peak arrow runs from the integration line to the curve maximum at the same
+    // x, with a head on each end so the gap is readable as a height, not a direction.
+    if summary.max_deviation > f64::EPSILON {
+        let peak = summary.max_deviation_at;
+        let base = [peak[0], chord_at(peak[0])];
+        double_arrow(
+            scene,
+            transform.to_screen(base),
+            transform.to_screen(peak),
+            theme.warning,
+        );
+    }
     if !state.measurement.show_labels {
         return;
     }
@@ -179,28 +202,52 @@ pub(super) fn paint(
         MeasurementAreaStyle::Absolute => summary.absolute_area,
     };
     let label = format!(
-        "{}  area={}  |area|={}",
+        "{}  area={} u²  |area|={} u²",
         summary.series,
         number(area),
         number(summary.absolute_area)
     );
     let chord = format!(
-        "chord={}  Δx={}  Δy={}  slope={}  {}°",
-        number(summary.chord.distance),
+        "Δx={}  Δy={}  peak height={} u",
         number(summary.chord.dx),
         number(summary.chord.dy),
-        summary.chord.slope.map_or_else(|| "∞".to_owned(), number),
-        number(summary.chord.angle_deg)
+        number(summary.max_deviation)
     );
     let detail = format!(
-        "arc={}  max dev={} at ({}, {})",
-        number(summary.arc_length),
-        number(summary.max_deviation),
+        "peak=({}, {})  chord={}  slope={}  {}°  arc={}",
         number(summary.max_deviation_at[0]),
-        number(summary.max_deviation_at[1])
+        number(summary.max_deviation_at[1]),
+        number(summary.chord.distance),
+        summary.chord.slope.map_or_else(|| "∞".to_owned(), number),
+        number(summary.chord.angle_deg),
+        number(summary.arc_length)
     );
     let at = label_anchor(&points).unwrap_or_else(|| transform.frame.left_top()) + vec2(6.0, 6.0);
     super::label_block(scene, measure, at, &[label, chord, detail], theme.link, theme);
+}
+
+fn double_arrow(scene: &mut Scene, from: egui::Pos2, to: egui::Pos2, color: egui::Color32) {
+    let direction = to - from;
+    if direction.length_sq() <= 1.0e-6 {
+        return;
+    }
+    scene.data.push(Prim::Line {
+        points: vec![from, to],
+        width: 1.4,
+        color,
+        dash: Dash::Solid,
+    });
+    arrow_head(scene, from, direction.normalized(), color);
+    arrow_head(scene, to, -direction.normalized(), color);
+}
+
+fn arrow_head(scene: &mut Scene, tip: egui::Pos2, direction: egui::Vec2, color: egui::Color32) {
+    let base = tip - direction * 7.0;
+    let side = egui::vec2(-direction.y, direction.x) * 3.0;
+    scene.data.push(Prim::Polygon {
+        points: vec![tip, base + side, base - side],
+        color,
+    });
 }
 
 fn label_anchor(points: &[Pos2]) -> Option<Pos2> {

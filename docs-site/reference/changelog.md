@@ -10,10 +10,16 @@ is the source of truth; this page mirrors it.
 
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the crate follows
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html): while it is 0.x, a minor
-release may change the API, and each entry says how to migrate.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
+1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
 ## [Unreleased]
+
+- The plot analysis menu is an icon grid with text-entry filter parameters, hover
+  descriptions, and a click-outside-only close.
+- The area tool integrates between two curve points and draws a peak arrow with dx, dy,
+  and peak height.
+- Icon menus use compact widths.
 
 ## [1.13.0] - 2026-11-28
 

@@ -117,13 +117,13 @@ impl Shell {
             host.icons,
             &bar,
             |ui, icons| {
-                crisol::title_menu(ui, "File", 220.0, |ui| {
+                crisol::title_menu(ui, "File", 170.0, |ui| {
                     if crisol::menu_item(ui, icons, "file-plus", "New file", Some("Ctrl+N"), false) {
                         chosen = Some("New file".to_owned());
                     }
                     save = crisol::menu_item(ui, icons, "save", "Save", Some("Ctrl+S"), false);
                 });
-                crisol::title_menu(ui, "View", 230.0, |ui| {
+                crisol::title_menu(ui, "View", 170.0, |ui| {
                     if crisol::menu_toggle(ui, "Explorer", explorer, true) {
                         toggle_explorer = true;
                     }
@@ -142,7 +142,7 @@ impl Shell {
                         }
                     }
                 });
-                crisol::title_menu(ui, "Help", 200.0, |ui| {
+                crisol::title_menu(ui, "Help", 160.0, |ui| {
                     if crisol::menu_button(ui, "About") {
                         chosen = Some("About".to_owned());
                     }

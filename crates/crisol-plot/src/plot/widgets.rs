@@ -132,11 +132,15 @@ pub(super) fn toolbar(
                 Some(PlotTool::MeasureDistance),
             ),
             (
-                "lucide-square-dashed",
                 if plot.config.measurement.mode == super::MeasurementMode::CurveSegment {
-                    "Measure curve area against its chord (drag)"
+                    "lucide-sigma"
                 } else {
-                    "Measure area, extrema, and integrals (drag)"
+                    "lucide-square-dashed"
+                },
+                if plot.config.measurement.mode == super::MeasurementMode::CurveSegment {
+                    "Integrate the curve between two points (drag)"
+                } else {
+                    "Measure a rectangular region (drag)"
                 },
                 Some(PlotTool::MeasureArea),
             ),
@@ -298,10 +302,12 @@ pub(super) fn toolbar(
     }
     output.rect = Some(full);
     if let Some(response) = analysis_button {
-        egui::Popup::menu(&response).show(|ui| settings::analysis_menu(ui, state));
+        egui::Popup::menu(&response)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .show(|ui| settings::analysis_menu(ui, icons, state));
     }
     if state.settings_open {
-        settings::dialog(ui.ctx(), plot.id, state);
+        settings::dialog(ui.ctx(), plot.id, icons, state);
     }
     if state.export_menu
         && let Some(button) = export_button

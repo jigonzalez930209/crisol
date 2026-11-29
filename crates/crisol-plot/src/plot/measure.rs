@@ -23,10 +23,10 @@ pub use curve::{CurveAreaSummary, curve_area_summary};
 #[non_exhaustive]
 pub enum MeasurementMode {
     /// Drag a rectangle and measure its area and the series inside it.
-    #[default]
     Rectangle,
-    /// Drag between two points on the same series and measure the area between the
-    /// curve and the chord.
+    /// Drag between two points on the same series and integrate the area between the
+    /// curve and the line through them. This is the default tool.
+    #[default]
     CurveSegment,
 }
 
@@ -60,7 +60,7 @@ pub struct MeasurementConfig {
 impl Default for MeasurementConfig {
     fn default() -> Self {
         Self {
-            mode: MeasurementMode::Rectangle,
+            mode: MeasurementMode::CurveSegment,
             area_style: MeasurementAreaStyle::Absolute,
             snap_radius: 14.0,
             show_labels: true,

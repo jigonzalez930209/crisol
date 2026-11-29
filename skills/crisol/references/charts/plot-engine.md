@@ -85,13 +85,14 @@ pan, and a saved `PlotState`:
 
 - **Ruler** (`PlotTool::MeasureDistance`): drag between two points. Snaps to the nearest
   visible point and reports `Δx`, `Δy`, Euclidean distance, slope, and angle.
-- **Area** (`PlotTool::MeasureArea`) has two modes, selected in `PlotConfig.measurement`:
-  - **Rectangle**: drag a rectangle. Reports its area, and for every visible series the
-  minimum and maximum (with the slope at each extremum), the mean, the trapezoidal
-  integral, and the endpoint slope.
-  - **Curve vs chord**: drag between two points on the same curve. Reports the signed and
-  absolute area between the curve and its chord, the arc length, the chord
-  distance/slope/angle, and the maximum deviation.
+- **Integral** (`PlotTool::MeasureArea`, the default): drag between two points on the same
+  curve. Reports the signed and absolute area between the curve and the line through the
+  points in square data units, the arc length, the line distance/slope/angle, and the
+  maximum deviation. A double-headed arrow runs from the line to the curve maximum and
+  labels `Δx`, `Δy`, and the peak height.
+- **Rectangle** (`MeasurementMode::Rectangle`): drag a rectangle. Reports its area, and
+  for every visible series the minimum and maximum (with the slope at each extremum), the
+  mean, the trapezoidal integral, and the endpoint slope.
 
 ```rust
 use crisol::components::plot::{
@@ -111,7 +112,7 @@ for series in stats {
     let _ = (series.min, series.max, series.integral, series.mean);
 }
 
-// Curve vs chord, created by dragging in CurveSegment mode.
+// Integral, created by dragging in CurveSegment mode.
 let measurement = PlotMeasurement::curve_area("line", [0.0, 0.0], [2.0, 0.0], 0, 2);
 if let Some(summary) = curve_area_summary(&plot, &state, &measurement) {
     let _ = (summary.area, summary.absolute_area, summary.arc_length);
@@ -134,8 +135,12 @@ when the `serde` feature is enabled.
 
 ## Filters and transforms
 
-One sliders icon in the chart toolbar opens a menu with every filter and transform. An
-active pipeline colours the icon; the same toggles are available in the chart settings.
+One sliders icon in the chart toolbar opens the analysis menu. Filters and transforms
+are icon grids: four columns on a wide window, three when the window is narrow. Hover an
+icon for its name and a short description. A selected filter shows its parameters as
+text-entry boxes beside each other below the grid; the menu stays open while you edit
+them and closes only on a click outside. Transforms are icon-only toggles. An active
+pipeline lights the toolbar icon; the same controls are available in the chart settings.
 Filters apply to every visible series; transforms use the first series, and
 cross-correlation uses the first two.
 

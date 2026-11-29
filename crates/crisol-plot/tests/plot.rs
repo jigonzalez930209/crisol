@@ -336,3 +336,34 @@ fn the_toolbar_reports_settings_and_export_requests() {
     harness.run_steps(2);
     assert_eq!(harness.state().exported, [crisol_plot::plot::ExportFormat::Png]);
 }
+
+#[test]
+fn the_analysis_menu_is_an_icon_grid_and_stays_open_while_editing() {
+    let mut harness = harness();
+    harness.run_steps(3);
+    harness
+        .get_by_role_and_label(egui::Role::Button, "Filters and transforms (analysis)")
+        .click();
+    harness.run();
+
+    let savgol = harness.get_by_role_and_label(
+        egui::Role::Button,
+        "Savitzky–Golay\nPolynomial smoothing that keeps peaks and the local line shape.",
+    );
+    savgol.click();
+    harness.run();
+
+    assert!(
+        harness
+            .query_by_role_and_label(
+                egui::Role::Button,
+                "Moving average\nCentered mean over a short window; a gentle smoother."
+            )
+            .is_some(),
+        "the menu stays open after a filter click"
+    );
+    assert!(
+        harness.query_by_label("Window").is_some(),
+        "the selected filter shows its text parameters"
+    );
+}

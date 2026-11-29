@@ -49,22 +49,22 @@ impl WorkbenchApp for App {
             &mut self.icons,
             &bar,
             |ui, icons| {
-                title_menu(ui, "File", 230.0, |ui| {
+                title_menu(ui, "File", 170.0, |ui| {
                     if let Some(id) = show_command_menu(ui, icons, &registry, &context, "File") {
                         command = commands::command_from_id(&id);
                     }
                 });
-                title_menu(ui, "View", 230.0, |ui| {
+                title_menu(ui, "View", 170.0, |ui| {
                     if let Some(id) = show_command_menu(ui, icons, &registry, &context, "View") {
                         command = commands::command_from_id(&id);
                     }
                 });
-                title_menu(ui, "Theme", 230.0, |ui| {
+                title_menu(ui, "Theme", 170.0, |ui| {
                     if let Some(id) = show_command_menu(ui, icons, &registry, &context, "Theme") {
                         command = commands::command_from_id(&id);
                     }
                 });
-                title_menu(ui, "Help", 210.0, |ui| {
+                title_menu(ui, "Help", 160.0, |ui| {
                     if let Some(id) = show_command_menu(ui, icons, &registry, &context, "Help") {
                         command = commands::command_from_id(&id);
                     }

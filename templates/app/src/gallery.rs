@@ -302,7 +302,7 @@ fn feedback(ui: &mut egui::Ui, toasts: &mut Toasts, demo: &mut crate::model::Dem
 fn menus(ui: &mut egui::Ui, icons: &mut Icons, demo: &mut crate::model::DemoState) {
     let mut chosen = None;
     ui.horizontal(|ui| {
-        Menu::new("Actions").width(220.0).show(ui, |ui| {
+        Menu::new("Actions").width(170.0).show(ui, |ui| {
             if MenuButton::new("Open settings").show(ui) {
                 chosen = Some("Settings");
             }
