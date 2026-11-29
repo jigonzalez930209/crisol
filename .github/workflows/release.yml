@@ -127,12 +127,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: crates/crisol-wasm/package-lock.json
       - name: Build npm package
         run: |
           cd crates/crisol-wasm
-          npm ci
           npm run build
           npm run types:check
           npm pack
