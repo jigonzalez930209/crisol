@@ -1,27 +1,35 @@
 {
   "entries": [
     {
-      "version": "0.3.1",
-      "date": "2025-08-01",
-      "wasm_bytes": 0,
       "benchmarks": {
         "csv/first_frame_1m_rows_900x600": 13.0,
         "csv/open_1m_rows_20_columns": 1520.0,
         "large_tree/10k_rows_900x600": 38.0,
-        "palette_filter/empty": 0.000085,
+        "palette_filter/empty": 8.5e-05,
         "palette_filter/prefix": 0.388,
         "palette_filter/shortcut": 0.393,
         "plot_decimation/line_1m_900x600": 8.49
-      }
+      },
+      "date": "2025-08-01",
+      "version": "0.3.1",
+      "wasm_bytes": 0
     },
     {
-      "version": "1.13.0",
-      "date": "2026-11-29",
-      "wasm_bytes": 13771821,
       "benchmarks": {
         "plot_decimation/simplify_1m_900x600": 99.29,
         "plot_decimation/thin_1m_900x600": 6.1635
-      }
+      },
+      "date": "2026-11-29",
+      "version": "1.13.0",
+      "wasm_bytes": 13771821
+    },
+    {
+      "benchmarks": {
+        "plot_decimation/thin_1m_900x600": 7.27
+      },
+      "date": "2026-11-29",
+      "version": "1.14.0",
+      "wasm_bytes": 13770752
     }
   ]
 }

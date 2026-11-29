@@ -9,6 +9,7 @@ of the published wasm bundle and the headless plot decimation benchmark. The old
 <!-- perf:start -->
 | Release | Wasm | Plot decimation (1M points) |
 |---|---:|---:|
+| `1.14.0` | 13448 KB | 7.27 ms |
 | `1.13.0` | 13449 KB | 6.16 ms |
 | `0.3.1` | — | 8.49 ms |
 
