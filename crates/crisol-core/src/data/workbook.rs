@@ -9,8 +9,41 @@ use super::column::{Column, DataValue};
 use super::dataset::Dataset;
 use super::source::{ColumnSchema, DataError, DataSource};
 
-/// Most cells one sheet may hold.
-const MAX_CELLS: usize = 50_000_000;
+/// Most cells all sheets together may hold.
+const MAX_CELLS: usize = 5_000_000;
+/// Most bytes a workbook may expand to across every ZIP member.
+const MAX_UNCOMPRESSED: u64 = 256 * 1024 * 1024;
+/// Most compression amplification accepted for one member.
+const MAX_RATIO: u64 = 1_000;
+
+/// Reject a ZIP whose central directory announces a decompression bomb. Calamine
+/// inflates a worksheet before the cell limit can run, so the sizes must be checked
+/// before it opens the workbook.
+fn check_zip_limits<R: std::io::Read + std::io::Seek>(reader: R) -> Result<(), DataError> {
+    let mut archive = zip::ZipArchive::new(reader)
+        .map_err(|error| DataError::Connector(format!("invalid workbook archive: {error}")))?;
+    if archive.len() > 10_000 {
+        return Err(DataError::Connector("the workbook has too many ZIP members".to_owned()));
+    }
+    let mut total = 0u64;
+    for index in 0..archive.len() {
+        let member = archive
+            .by_index(index)
+            .map_err(|error| DataError::Connector(error.to_string()))?;
+        let size = member.size();
+        let compressed = member.compressed_size().max(1);
+        if size > MAX_UNCOMPRESSED || size / compressed > MAX_RATIO {
+            return Err(DataError::Connector(
+                "a ZIP member expands past the workbook limit".to_owned(),
+            ));
+        }
+        total = total.saturating_add(size);
+        if total > MAX_UNCOMPRESSED {
+            return Err(DataError::Connector("the workbook expands past the limit".to_owned()));
+        }
+    }
+    Ok(())
+}
 
 /// One workbook with a dataset per sheet.
 /// # Example
@@ -38,11 +71,15 @@ impl WorkbookSource {
         if std::fs::metadata(&path).is_ok_and(|metadata| metadata.len() > super::source::MAX_FILE_BYTES) {
             return Err(DataError::Connector("the workbook is larger than 512 MiB".to_owned()));
         }
+        if let Ok(file) = std::fs::File::open(&path) {
+            check_zip_limits(file)?;
+        }
         let mut workbook =
             calamine::open_workbook_auto(&path).map_err(|error| DataError::Connector(error.to_string()))?;
         let names = workbook.sheet_names().to_vec();
         let order = names.clone();
         let mut sheets = BTreeMap::new();
+        let mut total_cells = 0usize;
         for name in names {
             let range = workbook
                 .worksheet_range(&name)
@@ -50,9 +87,10 @@ impl WorkbookSource {
             // A sheet is dense: one stray cell far from the origin makes millions of
             // empty ones, and each becomes a column value below.
             let (rows, columns) = range.get_size();
-            if rows.saturating_mul(columns) > MAX_CELLS {
+            total_cells = total_cells.saturating_add(rows.saturating_mul(columns));
+            if total_cells > MAX_CELLS {
                 return Err(DataError::Connector(format!(
-                    "sheet `{name}` has more than {MAX_CELLS} cells"
+                    "the workbook has more than {MAX_CELLS} cells"
                 )));
             }
             sheets.insert(name, dataset_from_range(&range));

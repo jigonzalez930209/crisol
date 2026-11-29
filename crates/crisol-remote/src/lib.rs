@@ -5,14 +5,14 @@
 //! frames, each prefixed with a four-byte big-endian length. The default bind address is
 //! `127.0.0.1`; put authentication and TLS in front of it when exposing it.
 
-use std::io::{BufRead, BufReader, Cursor, Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use crisol_host::{FrameError, Host, HostError, Message, PROTOCOL_VERSION, Request, Response, read_frame, write_frame};
+use crisol_host::{Host, HostError, Message, PROTOCOL_VERSION, Request, Response, write_frame};
 use sha1::{Digest, Sha1};
 
 /// A command callback: the server holds the host lock while it runs.
@@ -24,6 +24,7 @@ pub struct RemoteServer {
     host: Arc<Mutex<Host>>,
     handler: CommandHandler,
     allowed_origins: Vec<String>,
+    token: Option<Arc<String>>,
 }
 
 /// Most connections served at once. Further sockets are refused instead of spawning an
@@ -38,6 +39,8 @@ const MAX_HEADER_LINES: usize = 64;
 const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 /// Time a write may block on a client that stopped reading.
 const WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+/// Idle time before a half-open WebSocket is closed.
+const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 /// Largest WebSocket frame payload accepted.
 const MAX_FRAME_BYTES: u64 = 64 * 1024 * 1024;
 
@@ -53,6 +56,7 @@ impl RemoteServer {
             host: Arc::new(Mutex::new(host)),
             handler: Arc::new(|_, _| {}),
             allowed_origins: Vec::new(),
+            token: None,
         })
     }
 
@@ -68,6 +72,15 @@ impl RemoteServer {
     /// Install the command handler. It runs on the connection thread with the host lock.
     pub fn on_command(mut self, handler: impl Fn(&mut Host, &str) + Send + Sync + 'static) -> Self {
         self.handler = Arc::new(handler);
+        self
+    }
+
+    /// Require `Authorization: Bearer <token>` during the WebSocket upgrade.
+    ///
+    /// A non-loopback listener refuses to serve without a token. The comparison is
+    /// constant-time so a client cannot probe the secret one byte at a time.
+    pub fn with_token(mut self, token: impl Into<String>) -> Self {
+        self.token = Some(Arc::new(token.into()));
         self
     }
 
@@ -96,8 +109,18 @@ impl RemoteServer {
     /// # Errors
     /// When accepting a connection fails.
     pub fn serve(self) -> Result<(), RemoteError> {
+        let local = self
+            .listener
+            .local_addr()
+            .map_err(|error| RemoteError::Io(error.to_string()))?;
+        if !local.ip().is_loopback() && self.token.is_none() {
+            return Err(RemoteError::Auth(
+                "a non-loopback bind requires an authentication token".to_owned(),
+            ));
+        }
         let connections = Arc::new(AtomicUsize::new(0));
         let allowed_origins = Arc::new(self.allowed_origins);
+        let token = self.token.clone();
         for stream in self.listener.incoming() {
             let stream = stream.map_err(|error| RemoteError::Io(error.to_string()))?;
             if connections.load(Ordering::SeqCst) >= MAX_CONNECTIONS {
@@ -110,10 +133,17 @@ impl RemoteServer {
             let host = Arc::clone(&self.host);
             let handler = Arc::clone(&self.handler);
             let origins = Arc::clone(&allowed_origins);
+            let token = token.clone();
             let guard = ConnectionGuard(Arc::clone(&connections));
             std::thread::spawn(move || {
                 let _guard = guard;
-                if let Err(error) = serve_connection(stream, host, handler, &origins) {
+                if let Err(error) = serve_connection(
+                    stream,
+                    host,
+                    handler,
+                    &origins,
+                    token.as_ref().map(|token| token.as_str()),
+                ) {
                     eprintln!("remote connection ended: {error}");
                 }
             });
@@ -142,6 +172,8 @@ pub enum RemoteError {
     WebSocket(String),
     /// A protocol message was malformed.
     Protocol(String),
+    /// Authentication is required or the supplied token is wrong.
+    Auth(String),
 }
 
 impl std::fmt::Display for RemoteError {
@@ -151,6 +183,7 @@ impl std::fmt::Display for RemoteError {
             Self::Io(error) => formatter.write_str(error),
             Self::WebSocket(error) => write!(formatter, "websocket: {error}"),
             Self::Protocol(error) => write!(formatter, "protocol: {error}"),
+            Self::Auth(error) => write!(formatter, "authentication: {error}"),
         }
     }
 }
@@ -163,19 +196,25 @@ impl From<HostError> for RemoteError {
     }
 }
 
+mod handshake;
+mod websocket;
+use handshake::handshake;
+use websocket::{read_websocket, write_websocket};
+
 fn serve_connection(
     stream: TcpStream,
     host: Arc<Mutex<Host>>,
     handler: CommandHandler,
     allowed_origins: &[String],
+    token: Option<&str>,
 ) -> Result<(), RemoteError> {
     // A client that opens a socket and goes quiet must not hold a connection slot.
     stream.set_read_timeout(Some(HANDSHAKE_TIMEOUT)).map_err(io)?;
     stream.set_write_timeout(Some(WRITE_TIMEOUT)).map_err(io)?;
     let mut reader = BufReader::new(stream.try_clone().map_err(io)?);
     let mut writer = stream;
-    handshake(&mut reader, &mut writer, allowed_origins)?;
-    writer.set_read_timeout(None).map_err(io)?;
+    handshake(&mut reader, &mut writer, allowed_origins, token)?;
+    writer.set_read_timeout(Some(READ_TIMEOUT)).map_err(io)?;
 
     write_message(
         &mut writer,
@@ -267,9 +306,13 @@ fn handle_message(
         Request::SetData { name, columns } => {
             let mut host = host.lock().unwrap_or_else(|error| error.into_inner());
             let dataset = crisol_host::data::dataset_from_columns(columns);
-            host.set_dataset(name, dataset);
-            Response::Spec {
-                spec: host.json().clone(),
+            match host.try_set_dataset(name, dataset) {
+                Ok(()) => Response::Spec {
+                    spec: host.json().clone(),
+                },
+                Err(error) => Response::Error {
+                    message: error.to_string(),
+                },
             }
         }
         Request::Reload => {
@@ -301,12 +344,21 @@ fn write_spec(writer: &mut TcpStream, host: &Arc<Mutex<Host>>) -> Result<(), Rem
 }
 
 fn decode_message(payload: &[u8]) -> Result<Message, RemoteError> {
-    read_frame(Cursor::new(payload.to_vec())).map_err(|error| match error {
-        FrameError::Protocol(error) => RemoteError::Protocol(error.to_string()),
-        FrameError::Io(error) => RemoteError::Io(error),
-        FrameError::Closed => RemoteError::Io("the payload ended early".to_owned()),
-        _ => RemoteError::Protocol("unknown frame error".to_owned()),
-    })
+    // The WebSocket payload already holds the protocol's length-prefixed frame. Decode it
+    // in place: `to_vec()` followed by `read_frame` copied a 64 MiB message twice before
+    // JSON parsing even started.
+    let Some((prefix, json)) = payload.split_at_checked(4) else {
+        return Err(RemoteError::Protocol("the frame is shorter than its prefix".to_owned()));
+    };
+    let length = u32::from_be_bytes([prefix[0], prefix[1], prefix[2], prefix[3]]) as usize;
+    if length != json.len() {
+        return Err(RemoteError::Protocol(format!(
+            "the frame announces {length} bytes but carries {}",
+            json.len()
+        )));
+    }
+    let json = std::str::from_utf8(json).map_err(|error| RemoteError::Protocol(error.to_string()))?;
+    Message::decode(json).map_err(|error| RemoteError::Protocol(error.to_string()))
 }
 
 fn write_message(writer: &mut TcpStream, message: &Message) -> Result<(), RemoteError> {
@@ -315,155 +367,59 @@ fn write_message(writer: &mut TcpStream, message: &Message) -> Result<(), Remote
     write_websocket(writer, 0x2, &payload)
 }
 
-fn handshake(
-    reader: &mut impl BufRead,
-    writer: &mut impl Write,
-    allowed_origins: &[String],
-) -> Result<(), RemoteError> {
-    let mut key = None;
-    let mut origin = None;
-    let mut used = 0u64;
-    let mut lines = 0usize;
-    loop {
-        if lines >= MAX_HEADER_LINES {
-            return reject(
-                writer,
-                "431 Request Header Fields Too Large",
-                "too many handshake headers",
-            );
-        }
-        let mut line = String::new();
-        let remaining = MAX_HANDSHAKE_BYTES.saturating_sub(used);
-        let read = reader.by_ref().take(remaining).read_line(&mut line).map_err(io)?;
-        if read == 0 {
-            return Err(RemoteError::WebSocket("the handshake ended early".to_owned()));
-        }
-        used += read as u64;
-        if !line.ends_with('\n') {
-            return reject(
-                writer,
-                "431 Request Header Fields Too Large",
-                "handshake headers are too large",
-            );
-        }
-        lines += 1;
-        let line = line.trim_end_matches(['\r', '\n']);
-        if line.is_empty() {
-            break;
-        }
-        if lines == 1 {
-            // The request line is `GET <path> HTTP/1.1`; only headers carry a colon.
-            continue;
-        }
-        let Some((name, value)) = line.split_once(':') else {
-            return reject(writer, "400 Bad Request", "malformed handshake header");
-        };
-        let value = value.trim().to_owned();
-        if name.eq_ignore_ascii_case("Sec-WebSocket-Key") {
-            key = Some(value);
-        } else if name.eq_ignore_ascii_case("Origin") {
-            origin = Some(value);
-        }
+fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
+    let mut difference = left.len() ^ right.len();
+    let length = left.len().max(right.len());
+    for index in 0..length {
+        let a = left.get(index).copied().unwrap_or(0);
+        let b = right.get(index).copied().unwrap_or(0);
+        difference |= usize::from(a ^ b);
     }
-    if let Some(origin) = &origin
-        && !allowed_origins
-            .iter()
-            .any(|allowed| allowed.eq_ignore_ascii_case(origin))
-    {
-        return reject(writer, "403 Forbidden", "origin is not allowed");
-    }
-    let key = key.ok_or_else(|| RemoteError::WebSocket("missing Sec-WebSocket-Key".to_owned()))?;
-    let mut hasher = Sha1::new();
-    hasher.update(key.as_bytes());
-    hasher.update(b"258EAFA5-E914-47DA-95CA-C5AB0DC85B11");
-    let accept = STANDARD.encode(hasher.finalize());
-    write!(
-        writer,
-        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
-    )
-    .and_then(|()| writer.flush())
-    .map_err(io)
-}
-
-fn reject(writer: &mut impl Write, status: &str, reason: &str) -> Result<(), RemoteError> {
-    let response = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reason}",
-        reason.len()
-    );
-    writer
-        .write_all(response.as_bytes())
-        .and_then(|()| writer.flush())
-        .map_err(io)?;
-    Err(RemoteError::WebSocket(reason.to_owned()))
-}
-
-struct Frame {
-    opcode: u8,
-    payload: Vec<u8>,
-}
-
-fn read_websocket(reader: &mut impl Read) -> Result<Option<Frame>, RemoteError> {
-    let mut header = [0u8; 2];
-    if reader.read_exact(&mut header).is_err() {
-        return Ok(None);
-    }
-    let opcode = header[0] & 0x0F;
-    let masked = header[1] & 0x80 != 0;
-    // RFC 6455 section 5.1: a server closes the connection on an unmasked client frame.
-    if !masked {
-        return Err(RemoteError::WebSocket("client frame is not masked".to_owned()));
-    }
-    let length = match header[1] & 0x7F {
-        126 => {
-            let mut extended = [0u8; 2];
-            reader.read_exact(&mut extended).map_err(io)?;
-            u64::from(u16::from_be_bytes(extended))
-        }
-        127 => {
-            let mut extended = [0u8; 8];
-            reader.read_exact(&mut extended).map_err(io)?;
-            u64::from_be_bytes(extended)
-        }
-        length => u64::from(length),
-    };
-    if length > MAX_FRAME_BYTES {
-        return Err(RemoteError::WebSocket(format!("frame of {length} bytes is too large")));
-    }
-    // Control frames (close, ping, pong) carry at most 125 bytes.
-    if opcode & 0x8 != 0 && length > 125 {
-        return Err(RemoteError::WebSocket("control frame is too large".to_owned()));
-    }
-    let mut mask = [0u8; 4];
-    reader.read_exact(&mut mask).map_err(io)?;
-    // Grow with the bytes that actually arrive instead of trusting the declared length:
-    // 32 connections each announcing 64 MiB must not reserve 2 GiB up front.
-    let mut payload = Vec::new();
-    let received = reader.by_ref().take(length).read_to_end(&mut payload).map_err(io)?;
-    if received as u64 != length {
-        return Err(RemoteError::WebSocket("the frame ended early".to_owned()));
-    }
-    for (index, byte) in payload.iter_mut().enumerate() {
-        *byte ^= mask[index % 4];
-    }
-    Ok(Some(Frame { opcode, payload }))
-}
-
-fn write_websocket(writer: &mut impl Write, opcode: u8, payload: &[u8]) -> Result<(), RemoteError> {
-    writer.write_all(&[0x80 | opcode]).map_err(io)?;
-    match payload.len() {
-        length @ 0..=125 => writer.write_all(&[length as u8]).map_err(io)?,
-        length @ 126..=65_535 => {
-            writer.write_all(&[126]).map_err(io)?;
-            writer.write_all(&(length as u16).to_be_bytes()).map_err(io)?;
-        }
-        length => {
-            writer.write_all(&[127]).map_err(io)?;
-            writer.write_all(&(length as u64).to_be_bytes()).map_err(io)?;
-        }
-    }
-    writer.write_all(payload).and_then(|()| writer.flush()).map_err(io)
+    difference == 0
 }
 
 fn io(error: std::io::Error) -> RemoteError {
     RemoteError::Io(error.to_string())
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+
+    fn frame(first: u8, payload: &[u8]) -> Vec<u8> {
+        let mut bytes = vec![first, 0x80 | payload.len() as u8, 0, 0, 0, 0];
+        bytes.extend_from_slice(payload);
+        bytes
+    }
+
+    #[test]
+    fn reserved_bits_and_fragmented_data_frames_are_rejected() {
+        let mut reserved = std::io::Cursor::new(frame(0xC1, b"{}"));
+        assert!(read_websocket(&mut reserved).is_err());
+        let mut fragmented = std::io::Cursor::new(frame(0x01, b"{}"));
+        assert!(read_websocket(&mut fragmented).is_err());
+        let mut complete = std::io::Cursor::new(frame(0x81, b"{}"));
+        assert!(read_websocket(&mut complete).expect("frame").is_some());
+    }
+
+    #[test]
+    fn a_length_prefixed_payload_is_decoded_without_an_extra_copy() {
+        let message = Message::Request {
+            id: 7,
+            request: Request::GetSpec,
+        };
+        let mut payload = Vec::new();
+        write_frame(&mut payload, &message).expect("frame");
+        assert!(matches!(
+            decode_message(&payload).expect("decode"),
+            Message::Request {
+                id: 7,
+                request: Request::GetSpec
+            }
+        ));
+        assert!(decode_message(&payload[..3]).is_err());
+        let mut wrong = payload;
+        wrong[3] = wrong[3].wrapping_add(1);
+        assert!(decode_message(&wrong).is_err());
+    }
 }

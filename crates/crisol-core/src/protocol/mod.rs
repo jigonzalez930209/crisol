@@ -228,6 +228,9 @@ const MAX_FRAME_BYTES: usize = 64 * 1024 * 1024;
 /// ```
 pub fn write_frame(mut writer: impl Write, message: &Message) -> Result<(), FrameError> {
     let json = message.encode().map_err(FrameError::Protocol)?;
+    if json.len() > MAX_FRAME_BYTES {
+        return Err(FrameError::Protocol(ProtocolError::FrameTooLarge(json.len())));
+    }
     let length =
         u32::try_from(json.len()).map_err(|_| FrameError::Protocol(ProtocolError::FrameTooLarge(json.len())))?;
     writer

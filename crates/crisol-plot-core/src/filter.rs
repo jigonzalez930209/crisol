@@ -51,6 +51,7 @@ impl FilterKind {
 
 /// Parameters shared by the filters.
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "FilterSettingsRepr"))]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct FilterSettings {
     /// Savitzky-Golay window, forced odd and at least 3.
@@ -69,6 +70,88 @@ pub struct FilterSettings {
     pub notch_frequency: f64,
     /// Notch quality factor: higher is narrower.
     pub notch_q: f64,
+}
+
+#[cfg(feature = "serde")]
+#[derive(Deserialize)]
+#[serde(default)]
+struct FilterSettingsRepr {
+    savgol_window: usize,
+    savgol_order: usize,
+    moving_window: usize,
+    gaussian_sigma: f64,
+    median_window: usize,
+    lowpass_alpha: f64,
+    notch_frequency: f64,
+    notch_q: f64,
+}
+
+#[cfg(feature = "serde")]
+impl Default for FilterSettingsRepr {
+    fn default() -> Self {
+        let settings = FilterSettings::default();
+        Self {
+            savgol_window: settings.savgol_window,
+            savgol_order: settings.savgol_order,
+            moving_window: settings.moving_window,
+            gaussian_sigma: settings.gaussian_sigma,
+            median_window: settings.median_window,
+            lowpass_alpha: settings.lowpass_alpha,
+            notch_frequency: settings.notch_frequency,
+            notch_q: settings.notch_q,
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<FilterSettingsRepr> for FilterSettings {
+    type Error = String;
+
+    fn try_from(repr: FilterSettingsRepr) -> Result<Self, Self::Error> {
+        Ok(Self {
+            savgol_window: repr.savgol_window,
+            savgol_order: repr.savgol_order,
+            moving_window: repr.moving_window,
+            gaussian_sigma: repr.gaussian_sigma,
+            median_window: repr.median_window,
+            lowpass_alpha: repr.lowpass_alpha,
+            notch_frequency: repr.notch_frequency,
+            notch_q: repr.notch_q,
+        }
+        .sanitized())
+    }
+}
+
+impl FilterSettings {
+    /// Clamp every parameter to a range the filters can run in bounded memory.
+    fn sanitized(self) -> Self {
+        Self {
+            savgol_window: self.savgol_window.clamp(3, 1024),
+            savgol_order: self.savgol_order.min(128),
+            moving_window: self.moving_window.clamp(3, 1024),
+            gaussian_sigma: if self.gaussian_sigma.is_finite() {
+                self.gaussian_sigma.abs().clamp(0.25, 128.0)
+            } else {
+                2.0
+            },
+            median_window: self.median_window.clamp(3, 1024),
+            lowpass_alpha: if self.lowpass_alpha.is_finite() {
+                self.lowpass_alpha.clamp(0.01, 1.0)
+            } else {
+                0.25
+            },
+            notch_frequency: if self.notch_frequency.is_finite() {
+                self.notch_frequency.clamp(1.0e-4, 0.499)
+            } else {
+                0.1
+            },
+            notch_q: if self.notch_q.is_finite() {
+                self.notch_q.clamp(0.1, 1.0e6)
+            } else {
+                10.0
+            },
+        }
+    }
 }
 
 impl Default for FilterSettings {
@@ -91,6 +174,7 @@ pub fn apply_filters(data: &[[f64; 2]], filters: &[FilterKind], settings: &Filte
     if filters.is_empty() {
         return data.to_vec();
     }
+    let settings = &settings.sanitized();
     let mut values = data.iter().map(|point| point[1]).collect::<Vec<_>>();
     for filter in filters {
         values = apply(*filter, &values, settings);
@@ -208,6 +292,21 @@ fn odd(window: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn forged_filter_parameters_are_clamped() {
+        let settings: FilterSettings = serde_json::from_str(
+            r#"{"gaussian_sigma":1e9,"savgol_order":50000,"moving_window":1000000000,"notch_q":-5}"#,
+        )
+        .expect("settings");
+        assert!(settings.gaussian_sigma <= 128.0);
+        assert!(settings.savgol_order <= 128);
+        assert!(settings.moving_window <= 1024);
+        assert!(settings.notch_q >= 0.1);
+        let data = [[0.0, 0.0]; 8];
+        let _ = apply_filters(&data, &FilterKind::ALL, &settings);
+    }
 
     fn spike() -> Vec<[f64; 2]> {
         (0..21)

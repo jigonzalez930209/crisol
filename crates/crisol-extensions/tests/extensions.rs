@@ -25,9 +25,15 @@ fn the_c_extension_registers_commands_panels_and_viewers() {
     }
     let info = manager.enable("com.example.hello").expect("enable");
     assert!(info.enabled);
-    assert_eq!(info.commands[0].id, "hello.run");
-    assert_eq!(info.panels[0].id, "hello.panel");
-    assert_eq!(info.viewers[0].extensions, ["hello"]);
+    assert_eq!(
+        info.commands.first().map(|command| command.id.as_str()),
+        Some("hello.run")
+    );
+    assert_eq!(info.panels.first().map(|panel| panel.id.as_str()), Some("hello.panel"));
+    assert_eq!(
+        info.viewers.first().map(|viewer| viewer.extensions.as_slice()),
+        Some(["hello".to_owned()].as_slice())
+    );
 
     let code = manager.invoke("hello.run").expect("invoke");
     assert_eq!(code, Some(0));
@@ -44,7 +50,10 @@ fn the_rust_extension_uses_the_same_host_api() {
     manager.grant("com.example.hello-rust", "commands").expect("grant");
     manager.grant("com.example.hello-rust", "panels").expect("grant");
     let info = manager.enable("com.example.hello-rust").expect("enable");
-    assert_eq!(info.commands[0].id, "rust.run");
+    assert_eq!(
+        info.commands.first().map(|command| command.id.as_str()),
+        Some("rust.run")
+    );
     manager.invoke("rust.run").expect("invoke");
 }
 
@@ -125,6 +134,7 @@ fn command_module(body: &str) -> Vec<u8> {
   (import "workbench" "host_register" (func $register (param i32 i32 i32) (result i32)))
   (memory (export "memory") 1)
   (data (i32.const 0) "{data}")
+  (func (export "alloc") (param i32) (result i32) (i32.const 4096))
   (func (export "init") (result i32)
     (drop (call $register (i32.const 0) (i32.const 0) (i32.const {len})))
     (i32.const 0))
@@ -148,6 +158,7 @@ fn reader_module(path: &std::path::Path, out_cap: i32) -> Vec<u8> {
   (memory (export "memory") 1)
   (data (i32.const 0) "{json_data}")
   (data (i32.const 2048) "{path}")
+  (func (export "alloc") (param i32) (result i32) (i32.const 4096))
   (func (export "init") (result i32)
     (drop (call $register (i32.const 0) (i32.const 0) (i32.const {json_len})))
     (i32.const 0))
@@ -291,6 +302,19 @@ fn memory_growth_past_the_limit_traps() {
     let error = manager.enable("com.example.reader").expect_err("must trap");
     assert!(
         matches!(error, crisol_extensions::ExtensionError::Runtime(_)),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn a_configured_verifier_rejects_an_unsigned_manifest() {
+    let directory = tempfile::tempdir().expect("temp");
+    let mut manager = ExtensionManager::new(directory.path())
+        .expect("manager")
+        .with_signature_verifier(|_, _| true);
+    let error = manager.install(example()).expect_err("unsigned extension");
+    assert!(
+        matches!(error, crisol_extensions::ExtensionError::Signature(_)),
         "{error:?}"
     );
 }

@@ -5,7 +5,7 @@ license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
   crate: crisol
-  version: "1.14.0"
+  version: "1.15.0"
   repository: https://github.com/jigonzalez930209/crisol
   docs: https://jigonzalez930209.github.io/crisol/
 ---
@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "1.14"
+crisol = "1.15"
 ```
 
 ```rust
@@ -663,7 +663,7 @@ links to its live version with interactive demos. Read only the pages the task n
 
 **Reference**
 
-- [`references/reference/accessibility-report.md`](references/reference/accessibility-report.md): Automated contrast, focus, and spec-audit results for 1.13, plus the manual screen-reader checklist.
+- [`references/reference/accessibility-report.md`](references/reference/accessibility-report.md): Automated contrast, focus, and spec-audit results for 1.15, plus the manual screen-reader checklist.
 - [`references/reference/agent-threat-model.md`](references/reference/agent-threat-model.md): What the MCP server trusts, what it refuses by default, and where the embedding application still owns the risk.
 - [`references/reference/api-map.md`](references/reference/api-map.md): The public surface grouped by module, with links to the guide pages.
 - [`references/reference/benchmarks.md`](references/reference/benchmarks.md): The criterion suites for plot decimation, a large tree, a one-million-row CSV, and palette filtering, with the recorded 0.3.1 baseline.
@@ -671,10 +671,11 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/reference/design-system.md`](references/reference/design-system.md): Use crisol-ui-kit as a standalone design system for egui applications.
 - [`references/reference/faq.md`](references/reference/faq.md): Common errors and their fixes: egui versions, fonts, wrapping, repaint, snapshots, and docs.
 - [`references/reference/headless.md`](references/reference/headless.md): Render a HostSpec to SVG/PNG/PDF, run the GPU-free crate lane, and use the second headless application in CI.
-- [`references/reference/migration.md`](references/reference/migration.md): Move an application from the 0.3 shell to the current 1.14 line without changing its public paths.
+- [`references/reference/migration.md`](references/reference/migration.md): Move an application from the 0.3 shell to the current 1.15 line without changing its public paths.
 - [`references/reference/migration-0.4.md`](references/reference/migration-0.4.md): The command registry, serde, non-exhaustive enums, and the Cargo features added in 0.4.
 - [`references/reference/performance.md`](references/reference/performance.md): Wasm size and benchmark results recorded for each Crisol release.
 - [`references/reference/platform-testing.md`](references/reference/platform-testing.md): The manual native matrix for Windows, macOS, Linux X11, Wayland compositors, hit testing, and the legacy support boundary.
+- [`references/reference/security-hardening.md`](references/reference/security-hardening.md): The 58 audit findings closed in Crisol 1.15.0, the breaking changes, and the commands that verify each area.
 - [`references/reference/testing.md`](references/reference/testing.md): egui_kittest, AccessKit queries, snapshots, the harness clock, and end-to-end runs under Xvfb.
 - [`references/reference/versioning.md`](references/reference/versioning.md): SemVer for every crate and package, the egui and MSRV policies, and the independent protocol, spec, and extension versions.
 

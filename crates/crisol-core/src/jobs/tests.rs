@@ -117,3 +117,15 @@ fn the_event_queue_wakes_and_drains() {
     assert!(queue.is_empty());
     assert_eq!(wakes.load(Ordering::SeqCst), 2);
 }
+
+#[cfg(all(feature = "threads", not(target_family = "wasm")))]
+#[test]
+fn many_jobs_run_on_a_bounded_pool() {
+    let mut queue = JobQueue::new();
+    for value in 0..100 {
+        let _ = queue.spawn(Work(value));
+    }
+    let results = queue.wait();
+    assert_eq!(results.len(), 100);
+    assert!(results.iter().all(|(_, result)| result.is_ok()));
+}

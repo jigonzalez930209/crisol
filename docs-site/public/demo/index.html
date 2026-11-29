@@ -96,7 +96,7 @@
 
       // Tell the embedding docs page (LiveDemo.vue) when the scene is up, or why not.
       function notify(type, message) {
-        if (window.parent !== window) window.parent.postMessage({ type, message }, '*')
+        if (window.parent !== window) window.parent.postMessage({ type, message }, window.location.origin)
       }
 
       function fail(message) {
@@ -111,6 +111,7 @@
         const handle = new WebHandle()
         // The docs site posts the reader's light/dark switch; the scene keeps its state.
         window.addEventListener('message', (event) => {
+          if (event.origin !== window.location.origin) return
           if (event.data && event.data.type === 'crisol:theme') {
             paint(event.data.theme)
             handle.set_theme(String(event.data.theme))

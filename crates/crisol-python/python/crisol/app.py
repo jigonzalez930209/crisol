@@ -549,7 +549,9 @@ def _register_dataset(native: _native.NativeWorkbench, name: str, data: Any) -> 
         try:
             native.set_arrow(name, data)
             return
-        except Exception:
+        except (TypeError, ValueError):
+            # Only a type the Arrow importer does not understand falls back to a mapping;
+            # real Arrow errors must surface instead of being retried as Python objects.
             if not (hasattr(data, "columns") or hasattr(data, "to_dict") or isinstance(data, dict)):
                 raise
     mapping = _mapping_from(data)

@@ -9,18 +9,21 @@ cd crisol
 
 ## Current state
 
-- Version: **1.14.0** on the UI line, published from tag `v1.14.0`. The split crates
-  (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`,
-  `crisol-viewer`, `crisol-geo`, `crisol-chem-model`) are also `1.14.0`.
-- `crisol-core` is **1.3.0** and is published independently. The UI depends on the
-  core with an exact pin. The chemistry views stay on `1.0.0`; `crisol-extension-sdk`
-  stays on `1.11.0`.
+- Version: **1.15.0** on the UI line. The split crates (`crisol-plot-core`,
+  `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`,
+  `crisol-geo`, `crisol-chem-model`, `crisol-headless`, `crisol-wasm`) are also
+  `1.15.0`.
+- `crisol-core` is **1.4.0** and is published independently. The UI depends on the
+  core with an exact pin. The chemistry views publish **1.0.1**;
+  `crisol-extension-sdk` is **1.12.0**.
+- This release closes all 58 findings in `SECURITY_AUDIT.md`. The public impact and
+  verification matrix are in `docs-site/reference/security-hardening.md`.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
   `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
   Docs can also be deployed alone with `gh workflow run docs.yml`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
-- `crisol-core 1.3.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is
+- `crisol-core 1.4.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is
   [`ROADMAP_CORE.md`](ROADMAP_CORE.md); the requirements and tests are
   [`docs/CORE_SPEC.md`](docs/CORE_SPEC.md), and the boundary rules are in
   [`docs/CORE.md`](docs/CORE.md). Run `cargo xtask core-check`, `cargo xtask egui-check`,
@@ -48,10 +51,10 @@ on the machine that ran the migration.
 
 ## Next step
 
-Crisol 1.14.0 completes the split on the 1.x line. `crisol-host`, `crisol-extensions`,
-and `crisol-agent` are headless by default; `Automation::replay` is behind
-`crisol-agent/replay`; remote and fuzz are headless. Future work starts from
-`crisol-core 1.3.0` and `crisol 1.14.0`. The compatibility gate is
+Crisol 1.15.0 is the security-hardening release. `crisol-host`, `crisol-extensions`,
+and `crisol-agent` are headless by default; `Automation::replay` now requires an
+explicit `Permissions` policy; remote and fuzz are headless. Future work starts from
+`crisol-core 1.4.0` and `crisol 1.15.0`. The compatibility gate is
 `cargo test --test api_reexports`, because `cargo-semver-checks` cannot follow cross-crate
 re-exports.
 

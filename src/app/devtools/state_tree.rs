@@ -18,7 +18,8 @@ fn tree(ui: &mut Ui, key: &str, value: &Value, filter: &str) {
             } else {
                 format!("{key}  {{ {} }}", map.len())
             };
-            let header = egui::CollapsingHeader::new(label).default_open(key.is_empty() || matches);
+            let header =
+                egui::CollapsingHeader::new(label).default_open(key.is_empty() || (!filter.is_empty() && matches));
             header.show(ui, |ui| {
                 for (child_key, child) in map {
                     tree(ui, child_key, child, filter);
@@ -32,7 +33,7 @@ fn tree(ui: &mut Ui, key: &str, value: &Value, filter: &str) {
                 format!("{key}  [ {} ]", items.len())
             };
             egui::CollapsingHeader::new(label)
-                .default_open(key.is_empty() || matches)
+                .default_open(key.is_empty() || (!filter.is_empty() && matches))
                 .show(ui, |ui| {
                     for (index, item) in items.iter().enumerate() {
                         tree(ui, &format!("[{index}]"), item, filter);

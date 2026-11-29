@@ -96,7 +96,7 @@ impl DataGridState {
         text.push_str(
             &columns
                 .iter()
-                .map(|column| data.column(*column).map_or("", |column| column.name.as_str()))
+                .map(|column| sanitize_export(data.column(*column).map_or("", |column| column.name.as_str()), false))
                 .collect::<Vec<_>>()
                 .join("\t"),
         );
@@ -105,7 +105,7 @@ impl DataGridState {
             text.push_str(
                 &columns
                     .iter()
-                    .map(|column| data.cell(row, *column).to_text())
+                    .map(|column| export_cell(data.cell(row, *column), false))
                     .collect::<Vec<_>>()
                     .join("\t"),
             );
@@ -125,7 +125,7 @@ impl DataGridState {
         for column in &columns {
             text.push_str(&format!(
                 " {} |",
-                data.column(*column).map_or("", |column| column.name.as_str())
+                sanitize_export(data.column(*column).map_or("", |column| column.name.as_str()), true)
             ));
         }
         text.push_str("\n|");
@@ -136,7 +136,7 @@ impl DataGridState {
         for row in rows {
             text.push('|');
             for column in &columns {
-                text.push_str(&format!(" {} |", data.cell(row, *column).to_text()));
+                text.push_str(&format!(" {} |", export_cell(data.cell(row, *column), true)));
             }
             text.push('\n');
         }
@@ -173,6 +173,26 @@ impl DataGridState {
             self.visible_rows(data).unwrap_or_default()
         }
     }
+}
+
+fn export_cell(cell: CellValue<'_>, markdown: bool) -> String {
+    let text = cell.to_text();
+    if matches!(cell, CellValue::Text(_) | CellValue::Category(_)) {
+        sanitize_export(&text, markdown)
+    } else {
+        text
+    }
+}
+
+fn sanitize_export(text: &str, markdown: bool) -> String {
+    let mut text = text.replace(['\t', '\r', '\n'], " ");
+    if markdown {
+        text = text.replace('|', "\\|");
+    }
+    if text.trim_start().starts_with(['=', '+', '-', '@']) {
+        text.insert(0, '\'');
+    }
+    text
 }
 
 /// One user action from the grid.
@@ -440,61 +460,4 @@ fn cell_json(cell: CellValue<'_>) -> serde_json::Value {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crisol_core::data::Column;
-
-    fn data() -> Dataset {
-        Dataset::from_columns([
-            Column::floats("v", vec![0.4, 0.1, 0.3]),
-            Column::text("name", ["b", "a", "c"]),
-        ])
-    }
-
-    #[test]
-    fn sorts_filters_and_copies() {
-        let data = data();
-        let mut state = DataGridState {
-            sort: Some((0, SortDirection::Ascending)),
-            ..DataGridState::default()
-        };
-        assert_eq!(state.visible_rows(&data).expect("rows"), [1, 2, 0]);
-        state.query = "v > 0.2".to_owned();
-        assert_eq!(state.visible_rows(&data).expect("rows"), [2, 0]);
-        state.search = "c".to_owned();
-        assert_eq!(state.visible_rows(&data).expect("rows"), [2]);
-        state.search.clear();
-        let tsv = state.copy_tsv(&data);
-        assert!(tsv.starts_with("v\tname\n"));
-        assert!(tsv.contains("0.3\tc"));
-    }
-
-    #[test]
-    fn hidden_columns_are_not_copied() {
-        let data = data();
-        let mut state = DataGridState::default();
-        state.hidden.insert(1);
-        let markdown = state.copy_markdown(&data);
-        assert!(!markdown.contains("name"));
-        assert!(markdown.contains("0.4"));
-    }
-
-    #[test]
-    fn a_bar_selection_copies_only_selected_rows() {
-        let data = data();
-        let mut state = DataGridState::default();
-        state.selected_rows.insert(1);
-        assert!(state.copy_tsv(&data).contains("0.1\ta"));
-        assert!(!state.copy_tsv(&data).contains("0.4\tb"));
-    }
-
-    #[cfg(feature = "serde")]
-    #[test]
-    fn json_copy_is_an_array_of_objects() {
-        let data = data();
-        let state = DataGridState::default();
-        let json = state.copy_json(&data).expect("json");
-        assert!(json.contains("\"v\": 0.4"));
-        assert!(json.contains("\"name\": \"b\""));
-    }
-}
+mod tests;

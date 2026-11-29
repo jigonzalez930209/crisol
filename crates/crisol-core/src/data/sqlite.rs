@@ -109,18 +109,26 @@ impl DataSource for SqliteSource {
 pub fn read_sqlite(path: impl AsRef<Path>, query: &str) -> Result<Dataset, DataError> {
     // Read-only and never creating: a viewer must not modify the database, and a typo in
     // the path must not leave an empty file behind.
-    let connection = rusqlite::Connection::open_with_flags(
+    let mut connection = rusqlite::Connection::open_with_flags(
         path,
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(|error| DataError::Connector(error.to_string()))?;
+    // A recursive CTE or zeroblob() can run forever; abort after five seconds.
+    let started = std::time::Instant::now();
+    connection
+        .progress_handler(
+            1_000,
+            Some(move || started.elapsed() > std::time::Duration::from_secs(5)),
+        )
+        .map_err(|error| DataError::Connector(error.to_string()))?;
     let mut statement = connection
         .prepare(query)
         .map_err(|error| DataError::Connector(error.to_string()))?;
     if !statement.readonly() {
         return Err(DataError::Connector("only read-only statements are allowed".to_owned()));
     }
-    let names: Vec<String> = statement.column_names().iter().map(|name| (*name).to_owned()).collect();
+    let names: Vec<String> = statement.column_names().map(str::to_owned).collect();
     let mut rows = statement
         .query([])
         .map_err(|error| DataError::Connector(error.to_string()))?;
@@ -136,7 +144,13 @@ pub fn read_sqlite(path: impl AsRef<Path>, query: &str) -> Result<Dataset, DataE
                 ValueRef::Integer(value) => DataValue::Int(value),
                 ValueRef::Real(value) => DataValue::Float(value),
                 ValueRef::Text(value) => DataValue::Text(String::from_utf8_lossy(value).into_owned()),
-                ValueRef::Blob(value) => DataValue::Text(format!("0x{}", hex(value))),
+                ValueRef::Blob(value) => {
+                    if value.len() > MAX_BLOB_BYTES {
+                        DataValue::Text(format!("blob ({} bytes)", value.len()))
+                    } else {
+                        DataValue::Text(format!("0x{}", hex(value)))
+                    }
+                }
             });
         }
         values.push(record);
@@ -212,6 +226,8 @@ fn with_validity(column: Column, values: &[DataValue]) -> Column {
         column.with_validity(valid)
     }
 }
+
+const MAX_BLOB_BYTES: usize = 1024 * 1024;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()

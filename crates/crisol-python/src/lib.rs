@@ -11,7 +11,7 @@ use arrow::array::{RecordBatch, RecordBatchReader, StructArray, make_array};
 use arrow::datatypes::{DataType, Field, Schema};
 use arrow::ffi::{FFI_ArrowArray, FFI_ArrowSchema};
 use arrow::ffi_stream::{FFI_ArrowArrayStream, RecordBatchStreamReader};
-use crisol::data::{Column, Dataset, dataset_from_batch};
+use crisol::data::{Dataset, dataset_from_batch};
 use crisol_host::{ActionQueue, Host, HostAction, HostEvent, HostSpec, Patch, ToastSpec};
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
@@ -19,6 +19,14 @@ use pyo3::types::{PyBytes, PyCapsule, PyCapsuleMethods, PyDict, PyTuple};
 
 use crisol_plot_core::spec::PlotSpec;
 use crisol_plot_render::Format;
+
+mod columns;
+use columns::column_from_object;
+
+/// Largest Arrow import accepted from Python before it is rejected.
+const MAX_ARROW_ROWS: usize = 50_000_000;
+const MAX_ARROW_BATCHES: usize = 1024;
+const MAX_ARROW_BYTES: usize = 512 * 1024 * 1024;
 
 /// The native workbench. Every method takes `&self`: Python handlers run while a method
 /// is on the stack, and they may call back into `queue_patch`, `post`, or `wake`.
@@ -63,22 +71,24 @@ impl NativeWorkbench {
     fn apply_patch(&self, patch_json: &str) -> PyResult<()> {
         let patch: Patch =
             serde_json::from_str(patch_json).map_err(|error| PyValueError::new_err(error.to_string()))?;
-        {
-            let mut text = self.spec_json.lock().unwrap_or_else(|error| error.into_inner());
-            let mut value: serde_json::Value =
-                serde_json::from_str(&text).map_err(|error| PyValueError::new_err(error.to_string()))?;
-            patch
-                .apply(&mut value)
-                .map_err(|error| PyValueError::new_err(error.to_string()))?;
-            let spec: HostSpec =
-                serde_json::from_value(value).map_err(|error| PyValueError::new_err(error.to_string()))?;
-            *text = serde_json::to_string(&spec).map_err(|error| PyValueError::new_err(error.to_string()))?;
-        }
         let mut headless = self.headless.lock().unwrap_or_else(|error| error.into_inner());
         if let Some(host) = headless.as_mut() {
             host.apply(&patch)
                 .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
+            let mut text = self.spec_json.lock().unwrap_or_else(|error| error.into_inner());
+            *text = serde_json::to_string(host.json()).map_err(|error| PyValueError::new_err(error.to_string()))?;
+            return Ok(());
         }
+        drop(headless);
+        let mut text = self.spec_json.lock().unwrap_or_else(|error| error.into_inner());
+        let mut value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|error| PyValueError::new_err(error.to_string()))?;
+        patch
+            .apply(&mut value)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let spec: HostSpec = serde_json::from_value(value).map_err(|error| PyValueError::new_err(error.to_string()))?;
+        // Only commit the text after both the patch and the spec validation succeeded.
+        *text = serde_json::to_string(&spec).map_err(|error| PyValueError::new_err(error.to_string()))?;
         Ok(())
     }
 
@@ -198,7 +208,9 @@ impl NativeWorkbench {
     #[pyo3(signature = (dispatcher, frames=1))]
     fn step(&self, py: Python<'_>, dispatcher: &Bound<'_, PyAny>, frames: usize) -> PyResult<Vec<String>> {
         let mut events = Vec::new();
-        for _ in 0..frames.max(1) {
+        let frames = frames.clamp(1, 10_000);
+        for _ in 0..frames {
+            py.check_signals()?;
             drain_posts(py, &self.posts);
             let produced = {
                 let mut headless = self.headless.lock().unwrap_or_else(|error| error.into_inner());
@@ -254,133 +266,17 @@ fn dispatch(py: Python<'_>, dispatcher: &Bound<'_, PyAny>, event: &HostEvent) {
 }
 
 fn drain_posts(py: Python<'_>, posts: &Arc<Mutex<VecDeque<Py<PyAny>>>>) {
-    loop {
-        let callback = {
-            let mut posts = posts.lock().unwrap_or_else(|error| error.into_inner());
-            posts.pop_front()
-        };
-        let Some(callback) = callback else {
-            break;
-        };
+    // Drain one snapshot only: a callback that posts itself must not keep this frame
+    // alive forever. The remainder runs on the next frame.
+    let callbacks = {
+        let mut posts = posts.lock().unwrap_or_else(|error| error.into_inner());
+        let take = posts.len().min(256);
+        posts.drain(..take).collect::<Vec<_>>()
+    };
+    for callback in callbacks {
         if let Err(error) = callback.call0(py) {
             error.print(py);
         }
-    }
-}
-
-fn column_from_object(name: &str, value: &Bound<'_, PyAny>) -> PyResult<Column> {
-    if let Ok((dtype, bytes)) = value.extract::<(String, Bound<'_, PyBytes>)>() {
-        return encoded_column(name, &dtype, bytes.as_bytes());
-    }
-    if let Ok(values) = value.extract::<Vec<Option<bool>>>() {
-        return Ok(optional_column(values, |values| Column::bools(name, values)));
-    }
-    if let Ok(values) = value.extract::<Vec<Option<i64>>>() {
-        return Ok(optional_column(values, |values| Column::ints(name, values)));
-    }
-    if let Ok(values) = value.extract::<Vec<Option<f64>>>() {
-        return Ok(optional_column(values, |values| Column::floats(name, values)));
-    }
-    if let Ok(values) = value.extract::<Vec<Option<String>>>() {
-        return Ok(optional_column(values, |values| Column::text(name, values)));
-    }
-    Err(PyValueError::new_err(format!(
-        "column `{name}` is not an encoded array, a numeric sequence, a boolean sequence, or a string sequence"
-    )))
-}
-
-/// Decode the little-endian NumPy dtype string and the raw bytes from `tobytes()`.
-fn encoded_column(name: &str, dtype: &str, bytes: &[u8]) -> PyResult<Column> {
-    let dtype = dtype.trim_start_matches(['<', '=', '|']);
-    if let Some(dtype) = dtype.strip_prefix('>') {
-        return Err(PyValueError::new_err(format!(
-            "big-endian dtype `>{dtype}` is not supported; call `astype` with a native dtype first"
-        )));
-    }
-    let width = match dtype {
-        "f8" | "i8" | "u8" => 8,
-        "f4" | "i4" | "u4" => 4,
-        "i2" | "u2" => 2,
-        _ => 1,
-    };
-    // `chunks_exact` would silently drop a trailing partial value.
-    if !bytes.len().is_multiple_of(width) {
-        return Err(PyValueError::new_err(format!(
-            "column `{name}` has {} bytes, which is not a multiple of the {width}-byte `{dtype}` width",
-            bytes.len()
-        )));
-    }
-    let column = match dtype {
-        "f8" => Column::floats(name, chunks::<8>(bytes).map(f64::from_le_bytes).collect::<Vec<_>>()),
-        "f4" => Column::floats(
-            name,
-            chunks::<4>(bytes)
-                .map(|chunk| f64::from(f32::from_le_bytes(chunk)))
-                .collect::<Vec<_>>(),
-        ),
-        "i8" => Column::ints(name, chunks::<8>(bytes).map(i64::from_le_bytes).collect::<Vec<_>>()),
-        "i4" => Column::ints(
-            name,
-            chunks::<4>(bytes)
-                .map(|chunk| i64::from(i32::from_le_bytes(chunk)))
-                .collect::<Vec<_>>(),
-        ),
-        "i2" => Column::ints(
-            name,
-            chunks::<2>(bytes)
-                .map(|chunk| i64::from(i16::from_le_bytes(chunk)))
-                .collect::<Vec<_>>(),
-        ),
-        "i1" => Column::ints(
-            name,
-            bytes.iter().map(|byte| i64::from(*byte as i8)).collect::<Vec<_>>(),
-        ),
-        "u8" => Column::ints(
-            name,
-            chunks::<8>(bytes)
-                .map(|chunk| u64::from_le_bytes(chunk) as i64)
-                .collect::<Vec<_>>(),
-        ),
-        "u4" => Column::ints(
-            name,
-            chunks::<4>(bytes)
-                .map(|chunk| i64::from(u32::from_le_bytes(chunk)))
-                .collect::<Vec<_>>(),
-        ),
-        "u2" => Column::ints(
-            name,
-            chunks::<2>(bytes)
-                .map(|chunk| i64::from(u16::from_le_bytes(chunk)))
-                .collect::<Vec<_>>(),
-        ),
-        "u1" => Column::ints(name, bytes.iter().map(|byte| i64::from(*byte)).collect::<Vec<_>>()),
-        "b1" | "?" => Column::bools(name, bytes.iter().map(|byte| *byte != 0).collect::<Vec<_>>()),
-        other => {
-            return Err(PyValueError::new_err(format!(
-                "unsupported dtype `{other}`; expected f8, f4, i8, i4, i2, i1, u8, u4, u2, u1, or b1"
-            )));
-        }
-    };
-    Ok(column)
-}
-
-fn chunks<const N: usize>(bytes: &[u8]) -> impl Iterator<Item = [u8; N]> + '_ {
-    bytes.chunks_exact(N).map(move |chunk| {
-        let mut buffer = [0u8; N];
-        buffer.copy_from_slice(chunk);
-        buffer
-    })
-}
-
-fn optional_column<T: Default>(values: Vec<Option<T>>, make: impl FnOnce(Vec<T>) -> Column) -> Column {
-    let validity: Vec<bool> = values.iter().map(Option::is_some).collect();
-    let has_nulls = validity.iter().any(|valid| !valid);
-    let values: Vec<T> = values.into_iter().map(Option::unwrap_or_default).collect();
-    let column = make(values);
-    if has_nulls {
-        column.with_validity(validity)
-    } else {
-        column
     }
 }
 
@@ -393,14 +289,32 @@ fn arrow_dataset(value: &Bound<'_, PyAny>) -> PyResult<Dataset> {
         let pointer = capsule
             .pointer_checked(Some(c"arrow_array_stream"))
             .map_err(|error| PyValueError::new_err(format!("invalid Arrow stream capsule: {error}")))?;
+        if !(pointer.as_ptr() as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowArrayStream>()) {
+            return Err(PyValueError::new_err("Arrow stream pointer is not aligned"));
+        }
         let mut pointer = pointer.cast::<FFI_ArrowArrayStream>();
+        if unsafe { pointer.as_ref() }.get_next().is_none() {
+            return Err(PyValueError::new_err("Arrow stream has no get_next callback"));
+        }
         // SAFETY: the capsule owns a valid ArrowArrayStream; ownership moves into the reader.
-        let reader = unsafe { RecordBatchStreamReader::from_raw(pointer.as_mut()) }
+        let mut reader = unsafe { RecordBatchStreamReader::from_raw(pointer.as_mut()) }
             .map_err(|error| PyValueError::new_err(error.to_string()))?;
         let schema = reader.schema();
-        let batches = reader
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let mut batches = Vec::new();
+        let mut rows = 0usize;
+        let mut bytes = 0usize;
+        for batch in reader.by_ref() {
+            let batch = batch.map_err(|error| PyValueError::new_err(error.to_string()))?;
+            rows = rows.saturating_add(batch.num_rows());
+            bytes = bytes.saturating_add(batch.get_array_memory_size());
+            if rows > MAX_ARROW_ROWS || bytes > MAX_ARROW_BYTES || batches.len() >= MAX_ARROW_BATCHES {
+                return Err(PyValueError::new_err("Arrow stream exceeds the import limits"));
+            }
+            batches.push(batch);
+        }
+        if batches.is_empty() {
+            return Err(PyValueError::new_err("empty Arrow stream"));
+        }
         let batch = if batches.len() == 1 {
             batches
                 .into_iter()
@@ -444,14 +358,23 @@ fn arrow_dataset(value: &Bound<'_, PyAny>) -> PyResult<Dataset> {
     let (array, schema) = unsafe {
         let array = array_pointer.cast::<FFI_ArrowArray>().as_ptr();
         let schema = schema_pointer.cast::<FFI_ArrowSchema>().as_ptr();
-        let array_value = std::ptr::read(array);
-        let schema_value = std::ptr::read(schema);
-        std::ptr::write(array, FFI_ArrowArray::empty());
-        std::ptr::write(schema, FFI_ArrowSchema::empty());
+        if !(array as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowArray>())
+            || !(schema as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowSchema>())
+        {
+            return Err(PyValueError::new_err("Arrow array or schema is not aligned"));
+        }
+        if (*array).release().is_none() || (*schema).release().is_none() {
+            return Err(PyValueError::new_err("Arrow array or schema has no release callback"));
+        }
+        let array_value = std::ptr::replace(array, FFI_ArrowArray::empty());
+        let schema_value = std::ptr::replace(schema, FFI_ArrowSchema::empty());
         (array_value, schema_value)
     };
     let data =
         unsafe { arrow::ffi::from_ffi(array, &schema) }.map_err(|error| PyValueError::new_err(error.to_string()))?;
+    if data.len() > MAX_ARROW_ROWS || data.get_array_memory_size() > MAX_ARROW_BYTES {
+        return Err(PyValueError::new_err("Arrow array exceeds the import limits"));
+    }
     let batch = if matches!(data.data_type(), DataType::Struct(_)) {
         let array = StructArray::from(data);
         let fields = array

@@ -227,3 +227,57 @@ fn an_oversized_handshake_is_refused() {
     let response = handshake_response(&request);
     assert!(response.starts_with("HTTP/1.1 431"), "{response}");
 }
+
+fn handshake_status(addr: std::net::SocketAddr, authorization: Option<&str>) -> String {
+    let mut stream = TcpStream::connect(addr).expect("connect");
+    stream.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+    let auth = authorization
+        .map(|token| format!("Authorization: Bearer {token}\r\n"))
+        .unwrap_or_default();
+    let request = format!(
+        "GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n{auth}\r\n"
+    );
+    stream.write_all(request.as_bytes()).expect("handshake");
+    let mut reader = BufReader::new(stream);
+    let mut status = String::new();
+    reader.read_line(&mut status).expect("status");
+    status
+}
+
+#[test]
+fn a_configured_token_is_required_at_the_upgrade() {
+    let host = Host::new(spec("secure")).expect("host");
+    let server = RemoteServer::new(host, "127.0.0.1:0")
+        .expect("bind")
+        .with_token("correct horse battery staple");
+    let addr = server.local_addr().expect("addr");
+    std::thread::spawn(move || {
+        let _ = server.serve();
+    });
+
+    assert!(handshake_status(addr, None).contains("401 Unauthorized"));
+    assert!(handshake_status(addr, Some("wrong")).contains("401 Unauthorized"));
+    assert!(handshake_status(addr, Some("correct horse battery staple")).contains("101 Switching Protocols"));
+}
+
+#[test]
+fn duplicate_origin_headers_are_rejected() {
+    let host = Host::new(spec("origin")).expect("host");
+    let server = RemoteServer::new(host, "127.0.0.1:0").expect("bind");
+    let addr = server.local_addr().expect("addr");
+    std::thread::spawn(move || {
+        let _ = server.serve();
+    });
+
+    let mut stream = TcpStream::connect(addr).expect("connect");
+    stream.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+    stream
+        .write_all(
+            b"GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: https://a.example\r\nOrigin: https://b.example\r\n\r\n",
+        )
+        .expect("handshake");
+    let mut reader = BufReader::new(stream);
+    let mut status = String::new();
+    reader.read_line(&mut status).expect("status");
+    assert!(status.contains("400 Bad Request"), "{status}");
+}

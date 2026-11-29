@@ -89,7 +89,7 @@ pub struct TickRules<'a> {
 /// "Nice" ticks (1, 2, 5 × 10ⁿ) in `[min, max]` (scaled space), about `pixels / spacing`
 /// of them, with labels formatted to the step's precision, plus minor ticks.
 pub fn ticks<'a>(scale: Scale, min: f64, max: f64, pixels: f32, spacing: f32, rules: TickRules<'a>) -> Vec<Tick> {
-    if max <= min || !min.is_finite() || !max.is_finite() {
+    if max <= min || !min.is_finite() || !max.is_finite() || !(max - min).is_finite() {
         return Vec::new();
     }
     let target = f64::from((pixels / spacing).max(2.0));
@@ -141,7 +141,10 @@ fn time_ticks(min: f64, max: f64, target: f64, rules: TickRules<'_>) -> Vec<Tick
         .unwrap_or_else(|| nice_time_step(span, target));
     let first = (min / step).ceil() as i64;
     let last = (max / step).floor() as i64;
-    if last - first > 1000 {
+    let Some(count) = last.checked_sub(first) else {
+        return Vec::new();
+    };
+    if count > 1000 {
         return Vec::new();
     }
     let mut ticks = Vec::new();
@@ -242,7 +245,10 @@ fn linear_ticks(min: f64, max: f64, target: f64, pixels: f32, rules: TickRules<'
         .min(15);
     let first = (min / step).ceil() as i64;
     let last = (max / step).floor() as i64;
-    if last - first > 1000 {
+    let Some(count) = last.checked_sub(first) else {
+        return Vec::new();
+    };
+    if count > 1000 {
         return Vec::new();
     }
     let mut ticks: Vec<Tick> = (first..=last)
@@ -269,8 +275,13 @@ fn linear_ticks(min: f64, max: f64, target: f64, pixels: f32, rules: TickRules<'
                 .unwrap_or(0)
         }
     };
-    if divisions > 1 && (last - first + 2) * i64::from(divisions) <= 4000 {
-        for index in first - 1..=last {
+    if divisions > 1
+        && count
+            .checked_add(2)
+            .and_then(|count| count.checked_mul(i64::from(divisions)))
+            .is_some_and(|count| count <= 4000)
+    {
+        for index in first.saturating_sub(1)..=last {
             for part in 1..divisions {
                 let value = (index as f64 + f64::from(part) / f64::from(divisions)) * step;
                 if (min..=max).contains(&value) {
@@ -291,10 +302,13 @@ fn log_ticks(min: f64, max: f64, target: f64, rules: TickRules) -> Vec<Tick> {
     // line); 2…9 are minors when there is room for them.
     let first = min.floor() as i64;
     let last = max.ceil() as i64;
-    if last - first > 300 {
+    let Some(count) = last.checked_sub(first) else {
+        return Vec::new();
+    };
+    if count > 300 {
         return Vec::new();
     }
-    let decades = (last - first).max(1) as f64;
+    let decades = count.max(1) as f64;
     let every = rules.step.map_or_else(
         || (decades / target).ceil().max(1.0) as i64,
         |step| step.round().max(1.0) as i64,

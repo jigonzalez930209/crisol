@@ -726,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -744,7 +744,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "arrow",
  "calamine",
@@ -752,11 +752,12 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
 name = "crisol-geo"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -764,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -776,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -789,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "jiff",
@@ -798,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -811,7 +812,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -823,11 +824,12 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "toml",
+ "zip",
 ]
 
 [[package]]
 name = "crisol-wasm"
-version = "1.10.0"
+version = "1.15.0"
 dependencies = [
  "console_error_panic_hook",
  "crisol",

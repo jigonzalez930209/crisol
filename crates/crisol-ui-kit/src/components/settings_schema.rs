@@ -144,10 +144,12 @@ impl SettingsSchema {
                     min: definition
                         .get("minimum")
                         .and_then(serde_json::Value::as_f64)
+                        .filter(|value| value.is_finite())
                         .unwrap_or(0.0),
                     max: definition
                         .get("maximum")
                         .and_then(serde_json::Value::as_f64)
+                        .filter(|value| value.is_finite())
                         .unwrap_or(100.0),
                 }
             } else if let Some(values) = definition.get("enum").and_then(serde_json::Value::as_array) {
@@ -160,6 +162,10 @@ impl SettingsSchema {
                 )
             } else {
                 SettingKind::Text
+            };
+            let kind = match kind {
+                SettingKind::Number { min, max } if min > max => SettingKind::Number { min: max, max: min },
+                other => other,
             };
             let value = match &kind {
                 SettingKind::Bool => SettingValue::Bool(
@@ -288,5 +294,15 @@ mod tests {
         assert_eq!(form.settings.len(), 3);
         assert!(form.bool("enabled"));
         assert_eq!(form.text("mode"), "fast");
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn an_inverted_schema_range_is_normalized() {
+        let schema = serde_json::json!({
+            "properties": {"size": {"type": "number", "minimum": 200, "maximum": 100}}
+        });
+        let form = SettingsSchema::from_schema(&schema).expect("schema");
+        assert_eq!(form.settings[0].kind, SettingKind::Number { min: 100.0, max: 200.0 });
     }
 }

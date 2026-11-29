@@ -13,6 +13,75 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.15.0] - 2026-11-29
+
+Security hardening release. All 58 findings in `SECURITY_AUDIT.md` are closed, with a
+regression test or reproducible command for each one.
+
+### Security
+
+- **Remote protocol (`SEC-01`, `SEC-16`, `SEC-17`, `SEC-25`–`SEC-28`, `SEC-48`).**
+  Non-loopback binds now require a bearer token; the handshake validates the method,
+  upgrade headers, `Host`, version, duplicate headers, and `Origin`; idle reads time out;
+  datasets have count and cell budgets; WebSocket RSV and fragmented data frames are
+  rejected; protocol messages are decoded directly from the payload without extra
+  copies.
+- **Agent authorization (`SEC-07`, `SEC-25`, `SEC-49`).** The declared command set is
+  frozen at startup, `apply_patch` cannot rewrite commands/menus/ids/structure, disabled
+  controls are denied, destructive buttons are sensitive, confirmation tokens are
+  single-use and bound to the command, replay requires a `Permissions` policy, and the
+  token is read from `CRISOL_CONFIRM_FILE` (the environment variable remains a legacy
+  fallback).
+- **Extension sandbox (`SEC-04`, `SEC-08`–`SEC-11`, `SEC-36`).** Wasmtime fuel, stack,
+  memory, table, and instance limits; mandatory signatures when a verifier is installed;
+  symlink escape checks; HTTPS-only registry updates; canonical capability prefixes;
+  bounded logs/JSON/files; and an `alloc` requirement for every guest.
+- **Untrusted data (`SEC-05`, `SEC-18`–`SEC-24`, `SEC-29`, `SEC-32`, `SEC-34`, `SEC-37`–
+  `SEC-42`, `SEC-46`, `SEC-51`–`SEC-54`).** Zarr, workbook/ZIP, CIF, SMILES, molfile,
+  PlotSpec, Arrow, SQLite, GeoJSON tile, and report bounds; recursion limits in query,
+  `When`, JSON patches, math text, and chemistry trees; serde validation for datasets,
+  text/table views, history, and filter settings; finite SVG/PDF geometry.
+- **Desktop, FFI, and CI (`SEC-02`, `SEC-03`, `SEC-06`, `SEC-12`–`SEC-15`, `SEC-30`–
+  `SEC-33`, `SEC-43`–`SEC-45`, `SEC-47`, `SEC-50`, `SEC-55`–`SEC-58`).** Arrow ownership
+  and alignment; bounded Python/Go/MCP readers; safe C TLS teardown; private state files;
+  pinned GitHub Actions and shell-safe workflow inputs; bounded GPU caches, job pool,
+  toasts, and viewers; redacted Bidi text; inherited lints in satellite crates; and
+  `rusqlite 0.41` for RUSTSEC-2026-0459.
+- Full matrix, evidence, and residual notes: `SECURITY_AUDIT.md` section 10.
+
+### Changed
+
+- **Breaking for custom automation:** `Automation::replay(&mut host, &permissions)` now
+  requires an explicit permission policy. Pass `&Permissions::read_write()` for trusted
+  local flows, or a narrower policy for untrusted recordings.
+- **Remote:** a non-loopback `crisol-remote` bind without a token is refused. Pass
+  `--token` or set `CRISOL_REMOTE_TOKEN`; loopback remains usable without a token.
+- **Agent:** privileged flows should provide `CRISOL_CONFIRM_FILE` instead of
+  `CRISOL_CONFIRM`.
+- `crisol-core` advances to **1.4.0**; the UI line publishes at **1.15.0**.
+- `crisol-extension-sdk` advances to **1.12.0** for the zero-pointer and length checks in
+  `read_command`.
+- The chemistry views publish **1.0.1** with the parser, overflow, and export fixes.
+- The release workflow publishes `crisol-core`, the UI line, the extension SDK, and the
+  chemistry patches; core and chemistry still accept their own `crisol-core-v*` tags.
+
+### Fixed
+
+- The remote server no longer drops `Message::Data`, and the Go client caps frame
+  allocation at 16 MiB.
+- State, session, recovery, and journal loaders reject files above 64 MiB; session and
+  journal files are owner-only (`0o600`/`0o700`).
+- GPU line buffers are evicted by layer, picking checks the device texture limit, and a
+  stalled pick falls back to the CPU.
+- The 3D viewer bounds measurements, planes, polyhedra, pores, interactions, and
+  surfaces; the job queue runs at most eight workers.
+- Workbook opening validates ZIP member sizes and ratios before calamine inflates them.
+
+### Documentation
+
+- New [security hardening reference](/reference/security-hardening) with the release impact, coverage summary, and verification commands.
+- Versioning, handoff, agent threat model, web/remote, chemistry, accessibility, API map, performance, and headless pages updated for 1.15.0.
+
 ## [1.14.0] - 2026-11-29
 
 - The plot analysis menu is an icon grid with text-entry filter parameters, hover

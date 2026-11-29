@@ -36,6 +36,8 @@ pub enum HostError {
     UnsupportedVersion(u32),
     /// A file could not be read or written.
     Io(String),
+    /// A dataset would exceed the host's data budget.
+    DataLimit(String),
     /// A patch could not be applied.
     Patch(String),
 }
@@ -46,6 +48,7 @@ impl std::fmt::Display for HostError {
             Self::Spec(error) => write!(formatter, "invalid host spec: {error}"),
             Self::UnsupportedVersion(version) => write!(formatter, "unsupported host spec version {version}"),
             Self::Io(error) => formatter.write_str(error),
+            Self::DataLimit(error) => write!(formatter, "dataset limit: {error}"),
             Self::Patch(error) => write!(formatter, "patch failed: {error}"),
         }
     }
@@ -55,16 +58,44 @@ impl std::error::Error for HostError {}
 
 /// Deepest JSON nesting a patched spec may reach.
 const MAX_SPEC_DEPTH: usize = 128;
+/// Largest serialized spec accepted from a file or a client.
+const MAX_SPEC_BYTES: usize = 8 * 1024 * 1024;
+/// Most JSON values in one spec.
+const MAX_SPEC_NODES: usize = 200_000;
 
 /// Most unpolled events kept. An embedding that never polls would otherwise grow the
 /// queue without bound.
 const MAX_PENDING_EVENTS: usize = 10_000;
+/// Most named datasets one host may hold.
+const MAX_DATASETS: usize = 64;
+/// Most cells across every dataset one host may hold.
+const MAX_TOTAL_CELLS: u64 = 100_000_000;
+
+fn check_spec_json(value: &Value) -> Result<(), HostError> {
+    let bytes = serde_json::to_vec(value).map_or(usize::MAX, |bytes| bytes.len());
+    if bytes > MAX_SPEC_BYTES {
+        return Err(HostError::Spec(format!(
+            "the spec is larger than {MAX_SPEC_BYTES} bytes"
+        )));
+    }
+    if json_depth(value) > MAX_SPEC_DEPTH {
+        return Err(HostError::Spec(format!(
+            "the spec is nested deeper than {MAX_SPEC_DEPTH} levels"
+        )));
+    }
+    Ok(())
+}
 
 /// The nesting depth of a JSON value, counted without recursion.
 fn json_depth(root: &Value) -> usize {
     let mut deepest = 0;
+    let mut nodes = 0usize;
     let mut stack = vec![(root, 1usize)];
     while let Some((value, depth)) = stack.pop() {
+        nodes = nodes.saturating_add(1);
+        if nodes > MAX_SPEC_NODES {
+            return usize::MAX;
+        }
         deepest = deepest.max(depth);
         match value {
             Value::Array(items) => stack.extend(items.iter().map(|item| (item, depth + 1))),
@@ -121,6 +152,7 @@ impl Host {
             return Err(HostError::UnsupportedVersion(spec.version));
         }
         let json = serde_json::to_value(&spec).map_err(|error| HostError::Spec(error.to_string()))?;
+        check_spec_json(&json)?;
         let mut host = Self {
             spec,
             json,
@@ -159,6 +191,14 @@ impl Host {
     /// When the file cannot be read or parsed.
     pub fn load(path: impl AsRef<Path>) -> Result<Self, HostError> {
         let path = path.as_ref();
+        let length = std::fs::metadata(path)
+            .map_err(|error| HostError::Io(error.to_string()))?
+            .len();
+        if length > MAX_SPEC_BYTES as u64 {
+            return Err(HostError::Spec(format!(
+                "the spec is larger than {MAX_SPEC_BYTES} bytes"
+            )));
+        }
         let text = std::fs::read_to_string(path).map_err(|error| HostError::Io(error.to_string()))?;
         let spec = HostSpec::from_json(&text).map_err(HostError::Spec)?;
         let mut host = Self::new(spec)?;
@@ -234,11 +274,7 @@ impl Host {
             .map_err(|error| HostError::Patch(error.to_string()))?;
         // `serde_json` bounds the depth of text it parses, but successive patches can nest
         // a value one level deeper each time; rendering and dropping recurse on it.
-        if json_depth(&candidate) > MAX_SPEC_DEPTH {
-            return Err(HostError::Patch(format!(
-                "the spec is nested deeper than {MAX_SPEC_DEPTH} levels"
-            )));
-        }
+        check_spec_json(&candidate).map_err(|error| HostError::Patch(error.to_string()))?;
         let spec: HostSpec =
             serde_json::from_value(candidate.clone()).map_err(|error| HostError::Spec(error.to_string()))?;
         if spec.version > SPEC_VERSION {
@@ -277,7 +313,9 @@ impl Host {
         if spec.version > SPEC_VERSION {
             return Err(HostError::UnsupportedVersion(spec.version));
         }
-        self.json = serde_json::to_value(&spec).map_err(|error| HostError::Spec(error.to_string()))?;
+        let json = serde_json::to_value(&spec).map_err(|error| HostError::Spec(error.to_string()))?;
+        check_spec_json(&json)?;
+        self.json = json;
         self.spec = spec;
         self.values.clear();
         self.tabs.clear();
@@ -344,8 +382,39 @@ impl Host {
 
     /// Register a named dataset.
     pub fn set_dataset(&mut self, name: impl Into<String>, dataset: Dataset) {
-        self.datasets.insert(name.into(), Arc::new(dataset));
+        let _ = self.try_set_dataset(name, dataset);
+    }
+
+    /// Register a dataset under a bounded budget.
+    ///
+    /// # Errors
+    /// When the dataset or the accumulated table exceeds the host budget.
+    pub fn try_set_dataset(&mut self, name: impl Into<String>, dataset: Dataset) -> Result<(), HostError> {
+        let name = name.into();
+        let cells = dataset.row_count().saturating_mul(dataset.width()) as u64;
+        let replacing = self.datasets.contains_key(&name);
+        if !replacing && self.datasets.len() >= MAX_DATASETS {
+            return Err(HostError::DataLimit(format!(
+                "at most {MAX_DATASETS} datasets are allowed"
+            )));
+        }
+        let existing = self
+            .datasets
+            .values()
+            .map(|dataset| dataset.row_count().saturating_mul(dataset.width()) as u64)
+            .sum::<u64>();
+        let previous = self
+            .datasets
+            .get(&name)
+            .map_or(0, |dataset| dataset.row_count().saturating_mul(dataset.width()) as u64);
+        if existing.saturating_sub(previous).saturating_add(cells) > MAX_TOTAL_CELLS {
+            return Err(HostError::DataLimit(format!(
+                "the host holds more than {MAX_TOTAL_CELLS} cells"
+            )));
+        }
+        self.datasets.insert(name, Arc::new(dataset));
         self.revision = self.revision.wrapping_add(1);
+        Ok(())
     }
 
     /// A named dataset.
@@ -369,6 +438,9 @@ impl Host {
     #[cfg(feature = "ui")]
     fn push_toast(&mut self, spec: &ToastSpec) {
         use crisol::components::{Toast, ToastKind};
+        if self.toasts.len() >= 64 {
+            return;
+        }
         let kind = match spec.kind.as_str() {
             "success" => ToastKind::Success,
             "warning" => ToastKind::Warning,
@@ -385,7 +457,9 @@ impl Host {
 
     #[cfg(not(feature = "ui"))]
     fn push_toast(&mut self, spec: &ToastSpec) {
-        self.toasts.push(spec.clone());
+        if self.toasts.len() < 64 {
+            self.toasts.push(spec.clone());
+        }
     }
 
     /// Draw the host in a root `Ui` and collect its events.
@@ -421,22 +495,4 @@ impl Host {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn a_patch_keeps_what_the_user_typed_in_untouched_widgets() {
-        let spec = r#"{"widgets":[{"kind":"text_field","id":"a","label":"A","hint":"","value":"x"},{"kind":"text_field","id":"b","label":"B","hint":"","value":"y"}]}"#;
-        let mut host = Host::new(HostSpec::from_json(spec).expect("spec")).expect("host");
-        host.values.insert("a".to_owned(), json!("typed"));
-        host.values.insert("b".to_owned(), json!("typed"));
-        host.apply(&Patch::Set {
-            path: "/widgets/1/value".to_owned(),
-            value: json!("patched"),
-        })
-        .expect("patch");
-        assert_eq!(host.values["a"], json!("typed"));
-        assert_eq!(host.values["b"], json!("patched"));
-    }
-}
+mod tests;

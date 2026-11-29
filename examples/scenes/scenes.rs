@@ -362,8 +362,29 @@ impl eframe::App for SceneApp {
 
 /// The native saver: write into the temporary directory.
 fn save_to_temp(name: &str, _mime: &str, bytes: Vec<u8>) -> String {
-    let path = std::env::temp_dir().join(name);
-    match std::fs::write(&path, bytes) {
+    // `name` comes from the page. Keep only its final component and use a unique
+    // directory so a crafted name cannot escape into another temporary file.
+    let name = std::path::Path::new(name)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("export.bin");
+    let directory = std::env::temp_dir().join(format!(
+        "crisol-export-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |time| time.as_nanos())
+    ));
+    if std::fs::create_dir_all(&directory).is_err() {
+        return "not saved: cannot create a temporary directory".to_owned();
+    }
+    let path = directory.join(name);
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    match options
+        .open(&path)
+        .and_then(|mut file| std::io::Write::write_all(&mut file, &bytes))
+    {
         Ok(()) => path.display().to_string(),
         Err(error) => format!("not saved: {error}"),
     }

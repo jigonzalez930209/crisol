@@ -152,6 +152,17 @@ impl PlotSpec {
         if self.width == 0 || self.height == 0 {
             return Err(SpecError::Size);
         }
+        const MAX_SIDE: u32 = 16_384;
+        const MAX_PIXELS: u64 = 64_000_000;
+        if self.width > MAX_SIDE
+            || self.height > MAX_SIDE
+            || u64::from(self.width) * u64::from(self.height) > MAX_PIXELS
+        {
+            return Err(SpecError::TooLarge {
+                width: self.width,
+                height: self.height,
+            });
+        }
         for range in [self.x_range, self.y_range].into_iter().flatten() {
             if !range[0].is_finite() || !range[1].is_finite() || range[1] <= range[0] {
                 return Err(SpecError::Range(range));
@@ -421,6 +432,13 @@ pub enum SpecError {
     Version(u32),
     /// Width or height is zero.
     Size,
+    /// Width, height, or total area exceeds the renderer budget.
+    TooLarge {
+        /// Requested width.
+        width: u32,
+        /// Requested height.
+        height: u32,
+    },
     /// A fixed range is reversed or non-finite.
     Range([f64; 2]),
     /// A series has no points.
@@ -437,6 +455,10 @@ impl std::fmt::Display for SpecError {
                 "plot spec version {version} is newer than {PLOT_SPEC_VERSION}"
             ),
             Self::Size => write!(formatter, "plot width and height must be positive"),
+            Self::TooLarge { width, height } => write!(
+                formatter,
+                "plot {width}×{height} exceeds the 16384 px side or 64M-pixel budget"
+            ),
             Self::Range(range) => write!(formatter, "invalid range {range:?}"),
             Self::EmptySeries(name) => write!(formatter, "series `{name}` has no points"),
             Self::NonFinite(name) => write!(formatter, "series `{name}` has a non-finite point"),
@@ -447,50 +469,4 @@ impl std::fmt::Display for SpecError {
 impl std::error::Error for SpecError {}
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_minimal_spec_is_valid() {
-        let spec = PlotSpec::new(320, 200).series(SeriesSpec::line("v", vec![[0.0, 1.0], [1.0, 2.0]]));
-        assert_eq!(spec.validate(), Ok(()));
-        assert_eq!(spec.version, PLOT_SPEC_VERSION);
-    }
-
-    #[test]
-    fn invalid_specs_are_rejected() {
-        let mut spec = PlotSpec::new(0, 200);
-        assert_eq!(spec.validate(), Err(SpecError::Size));
-        spec.width = 200;
-        spec.x_range = Some([2.0, 1.0]);
-        assert!(matches!(spec.validate(), Err(SpecError::Range(_))));
-        spec.x_range = None;
-        spec.series.push(SeriesSpec::default());
-        assert!(matches!(spec.validate(), Err(SpecError::EmptySeries(_))));
-    }
-
-    #[test]
-    fn page_presets_scale_with_dpi() {
-        assert_eq!(PagePreset::SingleColumn.pixels(300), (1050, 750));
-        assert_eq!(PagePreset::DoubleColumn.pixels(300), (2148, 1350));
-        assert_eq!(PlotSpec::new(1, 1).preset(PagePreset::Letter, 72).width, 612);
-    }
-
-    #[test]
-    fn the_palette_wraps() {
-        let theme = PlotTheme::default();
-        assert_eq!(theme.series_color(0), theme.palette[0]);
-        assert_eq!(theme.series_color(theme.palette.len()), theme.palette[0]);
-    }
-
-    #[cfg(feature = "serde")]
-    #[test]
-    fn a_spec_round_trips_through_json() {
-        let spec = PlotSpec::new(640, 360)
-            .title("Signal")
-            .series(SeriesSpec::scatter("s", vec![[0.0, 1.0], [1.0, 2.0]]));
-        let json = serde_json::to_string(&spec).expect("serialize");
-        let restored: PlotSpec = serde_json::from_str(&json).expect("deserialize");
-        assert_eq!(restored, spec);
-    }
-}
+mod tests;

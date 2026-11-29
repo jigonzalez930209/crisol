@@ -1,6 +1,6 @@
 # Migration guide
 
-> Move an application from the 0.3 shell to the current 1.14 line without changing its public paths. Live page: <https://jigonzalez930209.github.io/crisol/reference/migration.html>
+> Move an application from the 0.3 shell to the current 1.15 line without changing its public paths. Live page: <https://jigonzalez930209.github.io/crisol/reference/migration.html>
 
 This page is for applications that started on the 0.3 shell and have not taken the 1.x
 updates. The presentation API stayed at the same paths; most of the work is choosing the
@@ -11,21 +11,21 @@ new state, data, and client layers that fit the application.
 The original package is archived. The current package is `crisol`:
 
 ```toml
-crisol = "1.14"
+crisol = "1.15"
 ```
 
 A minimal build skips the icon packs and the plot stack:
 
 ```toml
-crisol = { version = "1.14", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.15", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 The host, extensions, and agent crates are separate and headless by default:
 
 ```toml
-crisol-host = { version = "1.14", features = ["full"] }
-crisol-extensions = "1.14"
-crisol-agent = "1.14"
+crisol-host = { version = "1.15", features = ["full"] }
+crisol-extensions = "1.15"
+crisol-agent = "1.15"
 ```
 
 ## State and commands
@@ -51,6 +51,17 @@ crisol-agent = "1.14"
 - Web: `npm install crisol`; see [Web and remote](../guide/web.md).
 - C: `include/crisol.h`; the ABI ships with the GitHub release.
 - Agent: `crisol-mcp`; see [Agents and DevTools](../guide/agents.md).
+
+## Upgrade to 1.15
+
+`1.15.0` is the security-hardening release:
+
+- `Automation::replay` now takes `&Permissions`. Trusted local flows use
+  `&Permissions::read_write()`; untrusted recordings need an allow-list.
+- A non-loopback `crisol-remote` bind requires `--token` or `CRISOL_REMOTE_TOKEN`.
+- Install extensions with an `alloc` export; the fixed data-offset fallback is gone.
+- Prefer `CRISOL_CONFIRM_FILE` over the legacy `CRISOL_CONFIRM` environment variable.
+- `crisol-core` moves to `1.4.0`; update the exact pin if you depend on it directly.
 
 ## Compatibility promises
 

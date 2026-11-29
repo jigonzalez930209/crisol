@@ -10,6 +10,8 @@ use crisol_host::Patch;
 use crisol_host::{Host, HostEvent, Message, Request};
 
 use crate::access::{AccessNode, find_node};
+#[cfg(feature = "replay")]
+use crisol_core::agent::Permissions;
 
 /// One recorded step.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -67,22 +69,36 @@ impl Automation {
         self
     }
 
-    /// Replay the flow on a host and return every event.
+    /// Replay the flow on a host under an explicit permission model.
     ///
     /// # Errors
-    /// When a patch cannot be applied.
+    /// When a step is denied or a patch cannot be applied.
     #[cfg(feature = "replay")]
-    pub fn replay(&self, host: &mut Host) -> Result<Vec<HostEvent>, AutomationError> {
+    pub fn replay(&self, host: &mut Host, permissions: &Permissions) -> Result<Vec<HostEvent>, AutomationError> {
         let mut events = Vec::new();
         for step in &self.steps {
             match step {
                 AutomationStep::Command { id } => {
+                    // A recorded flow is still untrusted input: it must obey the same
+                    // allow-list, read-only flag, and confirmation policy as MCP.
+                    if permissions.read_only
+                        || permissions.sensitive_commands.contains(id)
+                        || permissions
+                            .allowed_commands
+                            .as_ref()
+                            .is_some_and(|allowed| !allowed.contains(id))
+                    {
+                        return Err(AutomationError::Denied(id.clone()));
+                    }
                     let _ = host.handle(Message::Request {
                         id: 0,
                         request: Request::RunCommand { id: id.clone() },
                     });
                 }
                 AutomationStep::Patch { patch } => {
+                    if permissions.read_only {
+                        return Err(AutomationError::Denied("apply_patch".to_owned()));
+                    }
                     host.apply(patch)
                         .map_err(|error| AutomationError::Patch(error.to_string()))?;
                 }
@@ -104,12 +120,15 @@ impl Automation {
 pub enum AutomationError {
     /// A patch was rejected.
     Patch(String),
+    /// The permission model refused a step.
+    Denied(String),
 }
 
 impl std::fmt::Display for AutomationError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Patch(error) => write!(formatter, "patch failed: {error}"),
+            Self::Denied(id) => write!(formatter, "the flow is not allowed to run `{id}`"),
         }
     }
 }

@@ -1173,7 +1173,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "arrow",
  "bytes",
@@ -1198,18 +1198,19 @@ dependencies = [
 
 [[package]]
 name = "crisol-agent"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-core",
  "crisol-host",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
 name = "crisol-c"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -1219,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1227,7 +1228,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem-model"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol-chem-core",
  "serde",
@@ -1235,7 +1236,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem2d"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crisol-chem-model",
  "eframe",
@@ -1247,7 +1248,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "arrow",
  "bytes",
@@ -1265,15 +1266,16 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
+ "zip",
 ]
 
 [[package]]
 name = "crisol-extension-sdk"
-version = "1.11.0"
+version = "1.12.0"
 
 [[package]]
 name = "crisol-extensions"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1288,7 +1290,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1296,7 +1298,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-headless"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -1306,7 +1308,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -1320,7 +1322,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-mol3d"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "bytemuck",
  "crisol-chem-model",
@@ -1329,14 +1331,14 @@ dependencies = [
  "egui-wgpu",
  "image",
  "naga",
- "pollster",
+ "pollster 1.0.3",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "crisol-plot"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "bytemuck",
  "crisol-core",
@@ -1346,6 +1348,7 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui_kittest",
+ "pollster 0.4.0",
  "resvg",
  "serde",
  "serde_json",
@@ -1354,7 +1357,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "criterion",
@@ -1366,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-render"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "ab_glyph",
  "crisol-core",
@@ -1378,7 +1381,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-python"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "arrow",
  "crisol",
@@ -1391,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-remote"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "base64 0.22.1",
  "crisol-host",
@@ -1401,7 +1404,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1414,7 +1417,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.14.0"
+version = "1.15.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -1427,6 +1430,7 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "toml 0.8.23",
+ "zip",
 ]
 
 [[package]]
@@ -1663,7 +1667,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "pollster",
+ "pollster 1.0.3",
  "profiling",
  "raw-window-handle",
  "send_wrapper",
@@ -1768,7 +1772,7 @@ dependencies = [
  "kittest",
  "log",
  "open",
- "pollster",
+ "pollster 1.0.3",
  "serde",
  "tempfile",
  "toml 1.2.3+spec-1.1.0",
@@ -2356,15 +2360,6 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
-version = "0.14.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
-dependencies = [
- "ahash",
-]
-
-[[package]]
-name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
@@ -2399,11 +2394,11 @@ dependencies = [
 
 [[package]]
 name = "hashlink"
-version = "0.9.1"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
+checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
 dependencies = [
- "hashbrown 0.14.5",
+ "hashbrown 0.17.2",
 ]
 
 [[package]]
@@ -2897,9 +2892,9 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.30.1"
+version = "0.39.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e99fb7a497b1e3339bc746195567ed8d3e24945ecd636e3619d20b9de9e9149"
+checksum = "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3"
 dependencies = [
  "cc",
  "pkg-config",
@@ -4072,6 +4067,12 @@ dependencies = [
 
 [[package]]
 name = "pollster"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3"
+
+[[package]]
+name = "pollster"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e9b9cf600136f5b976fbc5727d58c26e1ecab8ee23088d44ef1c7af793550ab"
@@ -4531,10 +4532,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "rusqlite"
-version = "0.32.1"
+name = "rsqlite-vfs"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e"
+checksum = "353b74f9810d5b085b6c42c9d86a5f0fdb795553235cdd48753b32e3809d18a7"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rusqlite"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594"
 dependencies = [
  "bitflags 2.13.2",
  "fallible-iterator",
@@ -4542,6 +4552,7 @@ dependencies = [
  "hashlink",
  "libsqlite3-sys",
  "smallvec",
+ "sqlite-wasm-rs",
 ]
 
 [[package]]
@@ -5045,6 +5056,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9571ea910ebd84c86af4b3ed27f9dbdc6ad06f17c5f96146b2b671e2976744f"
 dependencies = [
  "bitflags 2.13.2",
+]
+
+[[package]]
+name = "sqlite-wasm-rs"
+version = "0.6.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6cd504cecbfe7eef649988840f9a6cb768d11085efec138f8e99f160632d867"
+dependencies = [
+ "cc",
+ "rsqlite-vfs",
 ]
 
 [[package]]

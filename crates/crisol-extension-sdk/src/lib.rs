@@ -31,6 +31,9 @@ pub fn log(message: &str) -> i32 {
 /// # Safety
 /// `pointer` and `length` must describe the buffer supplied by the host.
 pub unsafe fn read_command(pointer: usize, length: usize) -> String {
+    if pointer == 0 || length == 0 {
+        return String::new();
+    }
     let bytes = unsafe { std::slice::from_raw_parts(pointer as *const u8, length) };
     String::from_utf8_lossy(bytes).into_owned()
 }

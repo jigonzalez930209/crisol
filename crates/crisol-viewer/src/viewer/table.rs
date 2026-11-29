@@ -89,11 +89,33 @@ impl Cell {
 }
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "TableRepr"))]
 /// A rectangular sheet of cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Table {
     rows: Vec<Vec<Cell>>,
     columns: usize,
+}
+
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+#[allow(dead_code)]
+struct TableRepr {
+    #[serde(default)]
+    rows: Vec<Vec<Cell>>,
+    #[serde(default)]
+    columns: usize,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<TableRepr> for Table {
+    type Error = String;
+
+    fn try_from(repr: TableRepr) -> Result<Self, Self::Error> {
+        // `columns` sizes the header row and column widths; a forged 10^9 width was a
+        // multi-GB allocation on the first paint.
+        Ok(Self::new(repr.rows))
+    }
 }
 
 impl Table {
@@ -266,5 +288,18 @@ impl Workbook {
     /// Whether the first sheet's first row looks like a header.
     pub fn looks_like_header(&self) -> bool {
         self.sheets.first().is_some_and(|sheet| sheet.table.looks_like_header())
+    }
+}
+
+#[cfg(all(test, feature = "serde"))]
+mod serde_tests {
+    use super::*;
+
+    #[test]
+    fn a_forged_column_count_is_recomputed() {
+        let table: Table =
+            serde_json::from_str(r#"{"rows":[[{"text":"x","kind":"text"}]],"columns":1000000000}"#).expect("table");
+        assert_eq!(table.width(), 1);
+        assert_eq!(table.height(), 1);
     }
 }

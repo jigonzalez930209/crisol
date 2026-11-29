@@ -236,8 +236,9 @@ impl<'a> Parser<'a> {
         loop {
             self.skip_whitespace();
             if self.take("||") {
-                let right = self.term()?;
-                expression = Expression::Or(Box::new(expression), Box::new(right));
+                self.enter()?;
+                let right = self.term();
+                expression = Expression::Or(Box::new(expression), Box::new(right?));
             } else {
                 return Ok(expression);
             }
@@ -249,8 +250,9 @@ impl<'a> Parser<'a> {
         loop {
             self.skip_whitespace();
             if self.take("&&") {
-                let right = self.unary()?;
-                expression = Expression::And(Box::new(expression), Box::new(right));
+                self.enter()?;
+                let right = self.unary();
+                expression = Expression::And(Box::new(expression), Box::new(right?));
             } else {
                 return Ok(expression);
             }
@@ -359,6 +361,12 @@ mod serde_impl {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_boolean_chain_is_rejected_instead_of_overflowing_the_stack() {
+        let text = vec!["key"; 10_000].join(" && ");
+        assert!(When::parse(&text).is_err());
+    }
 
     fn context(keys: &[&str]) -> WhenContext {
         let mut context = WhenContext::new();

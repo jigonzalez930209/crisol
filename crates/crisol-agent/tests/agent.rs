@@ -196,7 +196,77 @@ fn automation_replays_commands_and_patches() {
         ],
     };
     let mut host = Host::new(spec()).expect("host");
-    let events = automation.replay(&mut host).expect("replay");
+    let events = automation
+        .replay(&mut host, &Permissions::read_write())
+        .expect("replay");
     assert!(events.iter().any(|event| format!("{event:?}").contains("save")));
     assert_eq!(host.json()["widgets"][0]["text"], "replayed");
+}
+
+#[test]
+fn an_oversized_stdio_line_is_rejected_without_buffering_it_all() {
+    let mut line = vec![b'x'; 4 * 1024 * 1024 + 2];
+    line.push(b'\n');
+    let mut output = Vec::new();
+    McpServer::new(Host::new(spec()).expect("host"))
+        .serve_reader(std::io::Cursor::new(line), &mut output)
+        .expect("serve");
+    let text = String::from_utf8(output).expect("utf8");
+    assert!(text.contains("-32600"), "{text}");
+    assert!(text.contains("request line is too large"), "{text}");
+}
+
+#[test]
+fn apply_patch_cannot_rewrite_commands_or_button_ids() {
+    let mut server = McpServer::new(Host::new(spec()).expect("host")).with_permissions(Permissions::read_write());
+    for patch in [
+        json!({"op":"set","path":"/commands","value":[]}),
+        json!({"op":"set","path":"/widgets/1/id","value":"delete"}),
+        json!({"op":"append","path":"/widgets","values":[]}),
+    ] {
+        let response = call(&mut server, 1, "apply_patch", json!({"patch": patch}));
+        assert_eq!(response["result"]["isError"], true, "{response}");
+    }
+    assert!(server.host().json()["window"].is_object());
+}
+
+#[cfg(feature = "replay")]
+#[test]
+fn replay_obeys_read_only_and_the_command_allow_list() {
+    let mut host = Host::new(spec()).expect("host");
+    let mut flow = Automation::new();
+    flow.command("save");
+    assert!(flow.replay(&mut host, &Permissions::default()).is_err());
+    let denied = Permissions::read_write().allow_commands(["delete"]);
+    assert!(flow.replay(&mut host, &denied).is_err());
+    let allowed = Permissions::read_write().allow_commands(["save"]);
+    assert!(flow.replay(&mut host, &allowed).is_ok());
+}
+
+#[test]
+fn duplicate_accessible_names_do_not_overwrite_each_other() {
+    let mut spec = spec();
+    spec.widgets.push(WidgetSpec::Label {
+        text: "save".to_owned(),
+        size: 13.0,
+        tone: "default".to_owned(),
+        strong: false,
+    });
+    let host = Host::new(spec).expect("host");
+    let map = crisol_agent::mcp::names(&accessibility_tree(host.spec()));
+    assert_eq!(map.get("Save"), Some(&"save".to_owned()));
+}
+
+#[test]
+fn a_disabled_button_command_is_denied() {
+    let mut spec = spec();
+    spec.widgets.push(WidgetSpec::Button {
+        id: "delete".to_owned(),
+        label: "Delete".to_owned(),
+        variant: "destructive".to_owned(),
+        enabled: false,
+    });
+    let mut server = McpServer::new(Host::new(spec).expect("host")).with_permissions(Permissions::read_write());
+    let response = call(&mut server, 1, "run_command", json!({"id":"delete"}));
+    assert_eq!(response["result"]["isError"], true, "{response}");
 }

@@ -12,7 +12,7 @@ into ordinary series.
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = { version = "1.14", features = ["geo"] }
+crisol = { version = "1.15", features = ["geo"] }
 ```
 
 ## Project a layer

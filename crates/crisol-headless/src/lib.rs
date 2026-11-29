@@ -103,7 +103,7 @@ fn chart_spec(widget: &WidgetSpec) -> Result<PlotSpec, ReportError> {
         return Err(ReportError::NoPlot);
     };
     let height = if height.is_finite() && *height > 0.0 {
-        *height as u32
+        (*height).clamp(1.0, 16_384.0) as u32
     } else {
         360
     };

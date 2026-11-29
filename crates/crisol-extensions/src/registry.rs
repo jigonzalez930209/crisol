@@ -56,6 +56,9 @@ impl ExtensionRegistry {
                     actual: "malformed sha256".to_owned(),
                 });
             }
+            if !entry.url.starts_with("https://") {
+                return Err(ExtensionError::Runtime("registry URLs must use https://".to_owned()));
+            }
         }
         Ok(registry)
     }
@@ -88,7 +91,11 @@ impl ExtensionRegistry {
     pub fn updates(&self, installed: &BTreeMap<String, String>) -> Vec<RegistryEntry> {
         self.entries
             .iter()
-            .filter(|entry| installed.get(&entry.id).is_none_or(|version| version != &entry.version))
+            .filter(|entry| match installed.get(&entry.id) {
+                None => true,
+                Some(version) => version_key(version)
+                    .is_none_or(|installed| version_key(&entry.version).is_some_and(|candidate| candidate > installed)),
+            })
             .cloned()
             .collect()
     }
@@ -97,6 +104,16 @@ impl ExtensionRegistry {
     pub fn get(&self, id: &str) -> Option<&RegistryEntry> {
         self.entries.iter().find(|entry| entry.id == id)
     }
+}
+
+fn version_key(version: &str) -> Option<(u64, u64, u64)> {
+    let core = version.split(['-', '+']).next()?;
+    let mut parts = core.split('.');
+    Some((
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ))
 }
 
 #[cfg(test)]
@@ -142,8 +159,24 @@ mod tests {
     }
 
     #[test]
-    fn a_malformed_hash_is_rejected() {
+    fn a_malformed_hash_or_cleartext_url_is_rejected() {
         let json = r#"{"version":1,"entries":[{"id":"x","name":"x","version":"1","url":"u","sha256":"nope"}]}"#;
         assert!(ExtensionRegistry::from_json(json).is_err());
+        let json = r#"{"version":1,"entries":[{"id":"x","name":"x","version":"1","url":"http://example/x","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}"#;
+        assert!(ExtensionRegistry::from_json(json).is_err());
+    }
+
+    #[test]
+    fn updates_do_not_downgrade_an_installed_version() {
+        let mut newer = entry();
+        newer.version = "2.0.0".to_owned();
+        let registry = ExtensionRegistry {
+            version: 1,
+            entries: vec![newer],
+        };
+        let installed = BTreeMap::from([("com.example.hello".to_owned(), "1.5.0".to_owned())]);
+        assert_eq!(registry.updates(&installed).len(), 1);
+        let installed = BTreeMap::from([("com.example.hello".to_owned(), "2.1.0".to_owned())]);
+        assert!(registry.updates(&installed).is_empty());
     }
 }

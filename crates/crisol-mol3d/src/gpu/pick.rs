@@ -36,6 +36,11 @@ pub(super) fn read_pick(
         return;
     }
     let (x, y) = (x as u32, y as u32);
+    let max = device.limits().max_texture_dimension_2d;
+    if width > max || height > max {
+        set_result(request, None);
+        return;
+    }
     let color = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("workbench_mol3d_pick_ids"),
         size: wgpu::Extent3d {
@@ -138,7 +143,10 @@ pub(super) fn read_pick(
     slice.map_async(wgpu::MapMode::Read, move |result| {
         let _ = sender.send(result);
     });
-    let _ = device.poll(wgpu::PollType::wait_indefinitely());
+    let _ = device.poll(wgpu::PollType::Wait {
+        submission_index: None,
+        timeout: Some(Duration::from_secs(2)),
+    });
     let mapped = receiver
         .recv_timeout(Duration::from_secs(2))
         .ok()

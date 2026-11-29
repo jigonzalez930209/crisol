@@ -126,6 +126,7 @@ pub enum HistoryError {
 /// ```
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "HistoryRepr<S>"))]
 pub struct History<S> {
     nodes: Vec<HistoryNode<S>>,
     current: NodeId,
@@ -137,6 +138,79 @@ pub struct History<S> {
     #[cfg_attr(feature = "serde", serde(skip))]
     redo_to: Option<NodeId>,
 }
+
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+struct HistoryRepr<S> {
+    nodes: Vec<HistoryNode<S>>,
+    current: NodeId,
+    #[serde(default)]
+    next_id: u64,
+    #[serde(default)]
+    next_group: u64,
+    #[serde(default)]
+    active_group: Option<GroupId>,
+}
+
+#[cfg(feature = "serde")]
+impl<S> TryFrom<HistoryRepr<S>> for History<S> {
+    type Error = String;
+
+    fn try_from(repr: HistoryRepr<S>) -> Result<Self, Self::Error> {
+        if repr.nodes.is_empty() {
+            return Err("a history needs at least one node".to_owned());
+        }
+        if repr.nodes.len() > 100_000 {
+            return Err("the history has too many nodes".to_owned());
+        }
+        let len = repr.nodes.len();
+        for (index, node) in repr.nodes.iter().enumerate() {
+            if node.id.0 != index as u64 {
+                return Err("history node ids must be dense and in order".to_owned());
+            }
+            if let Some(parent) = node.parent
+                && (parent.0 as usize >= len || parent.0 as usize == index)
+            {
+                return Err("a history parent points outside the tree".to_owned());
+            }
+            if node.children.iter().any(|child| child.0 as usize >= len) {
+                return Err("a history child points outside the tree".to_owned());
+            }
+        }
+        let current = repr.current.0 as usize;
+        if current >= len {
+            return Err("the current history node does not exist".to_owned());
+        }
+        // A cycle in `parent` made `path()` and the panel's depth calculation loop.
+        for node in &repr.nodes {
+            let mut seen = 0usize;
+            let mut cursor = node.parent;
+            while let Some(parent) = cursor {
+                seen += 1;
+                if seen > len {
+                    return Err("the history parent chain contains a cycle".to_owned());
+                }
+                cursor = repr.nodes.get(parent.0 as usize).and_then(|node| node.parent);
+            }
+        }
+        let next_id = repr.next_id.max(len as u64);
+        let next_group = repr
+            .next_group
+            .max(repr.nodes.iter().filter_map(|node| node.group).max().unwrap_or(0) + 1);
+        Ok(Self {
+            nodes: repr.nodes,
+            current: repr.current,
+            next_id,
+            next_group,
+            active_group: repr.active_group,
+            redo_to: None,
+        })
+    }
+}
+
+/// Most snapshots kept in one history; old branches are not silently deleted, so
+/// recording stops at the cap instead of growing without bound.
+const MAX_NODES: usize = 50_000;
 
 impl<S> History<S> {
     /// A history with one root node.
@@ -337,6 +411,9 @@ impl<S: Clone + PartialEq> History<S> {
     // internal ids are valid; the index is not user input.
     #[allow(clippy::indexing_slicing)]
     fn record_with_group(&mut self, label: String, state: S, group: Option<u64>, timestamp: f64) -> NodeId {
+        if self.nodes.len() >= MAX_NODES {
+            return self.current;
+        }
         let id = NodeId(self.next_id);
         self.next_id += 1;
         self.nodes.push(HistoryNode {
@@ -355,81 +432,4 @@ impl<S: Clone + PartialEq> History<S> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn undo_and_branch_keep_the_abandoned_path() {
-        let mut history = History::new("a".to_owned());
-        let second = history.record("b", "ab".to_owned());
-        let third = history.record("c", "abc".to_owned());
-        assert!(history.can_undo());
-        assert!(!history.can_redo());
-        history.undo();
-        assert_eq!(history.state(), "ab");
-        let branch = history.record("!", "a!".to_owned());
-        assert_eq!(history.node(third).map(|node| node.label.as_str()), Some("c"));
-        assert_eq!(history.node(second).map(|node| node.children.len()), Some(2));
-        assert_eq!(history.node(branch).map(|node| node.state.as_str()), Some("a!"));
-        assert_eq!(history.len(), 4);
-    }
-
-    #[test]
-    fn redo_follows_the_last_child_and_jump_time_travels() {
-        let mut history = History::new(0);
-        history.record("one", 1);
-        let two = history.record("two", 2);
-        history.undo();
-        history.undo();
-        assert_eq!(history.state(), &0);
-        history.redo();
-        assert_eq!(history.state(), &1);
-        history.jump_to(two).expect("node exists");
-        assert_eq!(history.state(), &2);
-        assert!(history.jump_to(NodeId(99)).is_err());
-    }
-
-    #[test]
-    fn undo_then_redo_returns_to_the_undone_node() {
-        let mut history = History::new(0);
-        let branch = history.record("a", 1);
-        history.undo();
-        assert_eq!(history.redo(), Some(&1));
-        assert_eq!(history.current(), branch);
-    }
-
-    #[test]
-    fn a_group_coalesces_typing() {
-        let mut history = History::new(String::new());
-        history.begin_group("typing").expect("group");
-        let first = history.record("t", "t".to_owned());
-        let second = history.record("typing", "typing".to_owned());
-        assert_eq!(first, second, "the open group updates the same node");
-        history.end_group().expect("end");
-        history.record("!", "typing!".to_owned());
-        assert_eq!(history.len(), 3);
-        assert!(history.end_group().is_err());
-    }
-
-    #[test]
-    fn no_op_records_do_not_add_nodes() {
-        let mut history = History::new(1);
-        history.record("same", 1);
-        assert_eq!(history.len(), 1);
-    }
-
-    #[cfg(feature = "serde")]
-    #[test]
-    fn the_undo_tree_survives_json() {
-        let mut history = History::new("a".to_owned());
-        history.record("b", "ab".to_owned());
-        history.record("c", "abc".to_owned());
-        history.undo();
-        history.record("!", "a!".to_owned());
-        let json = serde_json::to_string(&history).expect("serialize");
-        let back: History<String> = serde_json::from_str(&json).expect("deserialize");
-        assert_eq!(back.state(), "a!");
-        assert_eq!(back.len(), history.len());
-        assert_eq!(back.current(), history.current());
-    }
-}
+mod tests;

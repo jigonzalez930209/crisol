@@ -67,14 +67,27 @@ struct LineBuffer {
     vertices: u32,
 }
 
+/// Most viewport/layer buffers kept before the cache is reset.
+const MAX_LINE_BUFFERS: usize = 64;
+
 struct Resources {
     pipeline: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     lines: HashMap<u64, LineBuffer>,
 }
 
+/// Scrolling changes the key every frame. Clearing the cache bounds VRAM instead of
+/// keeping one buffer per historical viewport forever.
+fn insert_line(lines: &mut HashMap<u64, LineBuffer>, id: u64, line: LineBuffer) {
+    if lines.len() >= MAX_LINE_BUFFERS {
+        lines.clear();
+    }
+    lines.insert(id, line);
+}
+
 struct LineCallback {
     id: u64,
+    kind: u64,
     vertices: Vec<Vertex>,
     size: [f32; 2],
 }
@@ -95,6 +108,9 @@ impl egui_wgpu::CallbackTrait for LineCallback {
             return Vec::new();
         };
         let vertex_bytes: &[u8] = bytemuck::cast_slice(&self.vertices);
+        if vertex_bytes.len() as u64 > device.limits().max_buffer_size {
+            return Vec::new();
+        }
         let uniform = Uniform {
             size: self.size,
             _padding: [0.0; 2],
@@ -125,8 +141,9 @@ impl egui_wgpu::CallbackTrait for LineCallback {
                 }),
             }],
         });
-        resources.lines.insert(
-            self.id,
+        insert_line(
+            &mut resources.lines,
+            self.id ^ (self.kind << 61),
             LineBuffer {
                 vertex,
                 bind_group,
@@ -145,7 +162,7 @@ impl egui_wgpu::CallbackTrait for LineCallback {
         let Some(resources) = resources.get::<Resources>() else {
             return;
         };
-        let Some(line) = resources.lines.get(&self.id) else {
+        let Some(line) = resources.lines.get(&(self.id ^ (self.kind << 61))) else {
             return;
         };
         render_pass.set_pipeline(&resources.pipeline);
@@ -273,6 +290,7 @@ pub fn paint_lines(ui: &Ui, frame: Rect, lines: &[GpuLine], plot_id: egui::Id) {
     let id = plot_id.value() ^ (u64::from(frame.left().to_bits()) << 32) ^ u64::from(frame.top().to_bits());
     let callback = LineCallback {
         id,
+        kind: 1,
         vertices,
         size: [frame.width().max(1.0), frame.height().max(1.0)],
     };
@@ -348,6 +366,7 @@ pub fn paint_triangles(ui: &Ui, frame: Rect, triangles: &[GpuTriangle], plot_id:
     let id = plot_id.value() ^ (u64::from(frame.left().to_bits()) << 32) ^ u64::from(frame.top().to_bits());
     let callback = LineCallback {
         id,
+        kind: 2,
         vertices,
         size: [frame.width().max(1.0), frame.height().max(1.0)],
     };
@@ -454,38 +473,4 @@ fn fan(triangles: &mut Vec<GpuTriangle>, points: &[egui::Pos2], color: Color32) 
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::plot::axis::Transform;
-    use crate::plot::{Bounds, Plot, PlotState, Scale, Series};
-    use egui::{Rect, pos2};
-
-    #[test]
-    fn supported_formats_are_accepted() {
-        assert!(set_output_format(wgpu::TextureFormat::Bgra8UnormSrgb));
-        assert!(set_output_format(wgpu::TextureFormat::Rgba8Unorm));
-        assert!(!set_output_format(wgpu::TextureFormat::R32Float));
-        assert!(set_output_format(wgpu::TextureFormat::Bgra8UnormSrgb));
-    }
-
-    #[test]
-    fn a_line_series_collects_screen_points() {
-        let data = [[0.0, 0.0], [1.0, 1.0], [2.0, 0.5]];
-        let plot = Plot::new("gpu-test").series(Series::line("v", &data));
-        let transform = Transform {
-            frame: Rect::from_min_max(pos2(0.0, 0.0), pos2(200.0, 100.0)),
-            view: Bounds::from_corners([0.0, 0.0], [2.0, 1.0]),
-            x_scale: Scale::Linear,
-            y_scale: Scale::Linear,
-            y2: None,
-        };
-        let lines = collect(
-            &plot,
-            &transform,
-            &PlotState::default(),
-            &crisol_ui_kit::theme::Theme::dark(),
-        );
-        assert_eq!(lines.len(), 1);
-        assert!(lines[0].points.len() >= 2);
-    }
-}
+mod tests;

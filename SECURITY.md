@@ -8,48 +8,58 @@ Report vulnerabilities privately through GitHub Security Advisories on
 Include the affected crate/package and version, a minimal reproduction, and the impact.
 We aim to acknowledge within five working days.
 
+## Supported versions
+
+The current UI line is `crisol 1.15.0`, with `crisol-core 1.4.0`, `crisol-extension-sdk
+1.12.0`, and chemistry views `1.0.1`. Security fixes land on the latest 1.x line; the
+archived `legacy package 1.3.0` package receives no changes. The complete remediation
+record for the 2026 audit is `SECURITY_AUDIT.md` (section 10).
+
 ## Scope
 
-- `crisol`, `crisol-host`, Python wheels, npm package, C ABI, remote
-  server, agent MCP server, and extensions.
+- `crisol`, `crisol-host`, Python wheels, npm package, C ABI, remote server, agent MCP
+  server, and extensions.
 - The extension sandbox: no WASI, no ambient filesystem or network, capability-checked
-  imports.
-- The agent permission model: read-only default, command allow-lists, confirmation
-  tokens, activity log.
-- File parsers: CSV, workbook, Arrow/Parquet, SQLite, spec, and manifest readers, and the
-  chemistry readers (molfile and SDF, SMILES, CDXML, XYZ, PDB, mmCIF, CIF, POSCAR, cube).
+  imports, mandatory `alloc`, and fuel/memory/stack limits.
+- The agent permission model: read-only default, frozen command declarations,
+  allow-lists, one-use confirmation tokens, patch-path restrictions, and activity log.
+- File parsers: CSV, workbook/ZIP, Arrow/Parquet, SQLite, spec, and manifest readers, and
+  the chemistry readers (molfile and SDF, SMILES, CDXML, XYZ, PDB, mmCIF, CIF, POSCAR,
+  cube).
+- Graphics and exports: PlotSpec, PNG/PDF/SVG, GeoJSON tiles, GPU buffers, and viewer
+  caches.
 
 ## Practices
 
-- `cargo audit` runs in the manual CI job; the strict suite runs locally before a
-  release tag. The 1.0 checklist also records a manual `cargo deny` review.
-- The single tag workflow runs the basic tests, docs, npm, crates, and wheels from one
-  run; duplicate push and per-package workflows were removed.
-- Spec/protocol/extension API versions are checked and rejected when unsupported.
-- Extension checksums are verified on install and reload, against the bytes that are
-  loaded. A signed manifest is refused unless the application installs a verifier with
-  `ExtensionManager::with_signature_verifier`.
-- The remote server binds `127.0.0.1` by default and has no built-in authentication;
-  deploy it behind the application's own auth and TLS. It enforces handshake and write
-  timeouts, a 32-connection cap, and a 64 MiB frame cap that is read incrementally.
-- The SQLite connector is read-only; connectors and the viewer cap what they read into
-  memory (512 MiB per file, 5,000,000 SQLite rows); query and `when` parsers bound their
-  nesting; session files are written atomically through an exclusively created temporary.
-- Readers of untrusted files (molfile, CIF, mmCIF, cube, PDB, SMILES, CDXML) return an
-  error instead of panicking, and bound the memory a header can request.
-- MCP is stdio-only and opens no socket.
+- `cargo audit` covers the root, wasm, and web lockfiles in CI; `cargo deny check` runs
+  with `all-features = true`. Dependencies are reviewed for advisories and licences.
+- `cargo xtask check` runs fmt, docs, examples, the C ABI smoke test, `cargo deny`,
+  semver checks, and the Rust 1.95 check before a tag.
+- GitHub Actions are pinned to full commit SHAs, and workflow inputs pass through quoted
+  environment variables.
+- Spec, protocol, extension ABI, and package versions are checked and rejected when
+  unsupported.
+- Extension checksums and signatures are verified against the bytes that are loaded. A
+  configured verifier requires a signature; symlinks that escape the extension directory
+  are rejected.
+- The remote server binds `127.0.0.1` by default. A non-loopback bind requires a bearer
+  token (`--token` or `CRISOL_REMOTE_TOKEN`); handshakes validate the upgrade, `Host`,
+  version, duplicate headers, and `Origin`. TLS remains the deployer's responsibility.
+- The SQLite connector is read-only with a five-second query deadline; connectors and the
+  viewer cap what they read into memory (512 MiB per file, 5,000,000 SQLite rows, 5,000,000
+  workbook cells). Workbook ZIP members are checked for expansion before inflation.
+- Query, `When`, JSON-pointer, math-text, and chemistry parsers bound their recursion and
+  allocation. Session files use owner-only permissions and atomic writes.
+- MCP is stdio-only and opens no socket. Destructive commands require a single-use token
+  bound to the command id; prefer `CRISOL_CONFIRM_FILE` over the environment fallback.
 
 ## Known limitations
 
-- `calamine` expands a worksheet before this crate can check its size, so a crafted
-  `.xlsx` can use a lot of memory. Open untrusted workbooks in a separate process.
-
-- An extension that does not export `alloc` receives the command id at offset 1024 of its
-  memory, which can overwrite module data. Export `alloc(len) -> ptr`.
+- The remote server ships authentication but not TLS. Terminate TLS in front of it before
+  exposing it beyond a trusted network.
 - `ExtensionManager` does not ship a signature algorithm. The application chooses the
-  scheme and key and supplies the verifier.
-
-- The model-facing agent can propose harmful patches; approvals are the application's
+  scheme and key and supplies the verifier; a verifier makes signatures mandatory.
+- The model-facing agent can propose harmful patches; approvals remain the application's
   control. See `docs-site/reference/agent-threat-model.md`.
 - Screen-reader walkthroughs are manual and recorded in
   `docs-site/reference/accessibility-report.md`.

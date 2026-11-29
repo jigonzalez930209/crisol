@@ -249,7 +249,14 @@ impl Mol3dScene {
     }
 
     /// Infer single bonds from covalent radii when the file has no bond table.
+    ///
+    /// Bond inference is bounded: at most 200,000 atoms are considered, each spatial
+    /// cell contributes at most 64 candidates, and no more than 1,000,000 bonds are
+    /// added.
     pub fn infer_bonds(&mut self) {
+        const MAX_INFERRED_ATOMS: usize = 200_000;
+        const MAX_INFERRED_BONDS: usize = 1_000_000;
+        const MAX_CELL_ATOMS: usize = 64;
         let mut existing = self
             .bonds
             .iter()
@@ -271,13 +278,16 @@ impl Mol3dScene {
             (axis(position.x), axis(position.y), axis(position.z))
         };
         let mut cells = std::collections::HashMap::<(i64, i64, i64), Vec<usize>>::new();
-        for (index, atom) in self.atoms.iter().enumerate() {
+        for (index, atom) in self.atoms.iter().take(MAX_INFERRED_ATOMS).enumerate() {
             if atom.position.x.is_finite() && atom.position.y.is_finite() && atom.position.z.is_finite() {
-                cells.entry(key(atom.position)).or_default().push(index);
+                let bucket = cells.entry(key(atom.position)).or_default();
+                if bucket.len() < MAX_CELL_ATOMS {
+                    bucket.push(index);
+                }
             }
         }
         let mut found = Vec::new();
-        for (left, a) in self.atoms.iter().enumerate() {
+        for (left, a) in self.atoms.iter().take(MAX_INFERRED_ATOMS).enumerate() {
             if !(a.position.x.is_finite() && a.position.y.is_finite() && a.position.z.is_finite()) {
                 continue;
             }
@@ -285,7 +295,8 @@ impl Mol3dScene {
             for dx in -1..=1 {
                 for dy in -1..=1 {
                     for dz in -1..=1 {
-                        let Some(bucket) = cells.get(&(cx + dx, cy + dy, cz + dz)) else {
+                        let neighbor = (cx.saturating_add(dx), cy.saturating_add(dy), cz.saturating_add(dz));
+                        let Some(bucket) = cells.get(&neighbor) else {
                             continue;
                         };
                         for &right in bucket {
@@ -296,10 +307,25 @@ impl Mol3dScene {
                             let max = (a.element.covalent_radius() + b.element.covalent_radius()) * 1.25;
                             if (a.position - b.position).length() <= max {
                                 found.push((left, right));
+                                if found.len() >= MAX_INFERRED_BONDS {
+                                    break;
+                                }
                             }
                         }
+                        if found.len() >= MAX_INFERRED_BONDS {
+                            break;
+                        }
+                    }
+                    if found.len() >= MAX_INFERRED_BONDS {
+                        break;
                     }
                 }
+                if found.len() >= MAX_INFERRED_BONDS {
+                    break;
+                }
+            }
+            if found.len() >= MAX_INFERRED_BONDS {
+                break;
             }
         }
         // Keep the original order: by left atom, then right atom.

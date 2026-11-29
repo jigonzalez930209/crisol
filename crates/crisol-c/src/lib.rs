@@ -29,15 +29,23 @@ thread_local! {
 fn set_error(message: impl Into<String>) {
     // An interior NUL would make `CString::new` fail and drop the whole message.
     let text = message.into().replace('\0', "\u{FFFD}");
-    LAST_ERROR.with(|slot| {
-        *slot.borrow_mut() = CString::new(text).unwrap_or_default();
+    // A destructor may call this after the Rust TLS has been destroyed; never panic
+    // across the C boundary in that case.
+    let _ = LAST_ERROR.try_with(|slot| {
+        if let Ok(mut slot) = slot.try_borrow_mut() {
+            *slot = CString::new(text).unwrap_or_default();
+        }
     });
 }
 
 fn text(value: &str) -> *mut c_char {
-    CString::new(value)
-        .map(CString::into_raw)
-        .unwrap_or(std::ptr::null_mut())
+    match CString::new(value) {
+        Ok(value) => value.into_raw(),
+        Err(_) => {
+            set_error("the result contains an interior NUL");
+            std::ptr::null_mut()
+        }
+    }
 }
 
 fn panic_message(payload: &(dyn std::any::Any + Send)) -> String {
@@ -181,8 +189,22 @@ pub unsafe extern "C" fn crisol_host_set_dataset_arrow(
             set_error("Arrow array and schema are required");
             return -1;
         }
-        let array = unsafe { std::ptr::read(array) };
+        if !(array as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowArray>())
+            || !(schema as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowSchema>())
+        {
+            set_error("Arrow array or schema is not aligned");
+            return -1;
+        }
+        let array = unsafe { std::ptr::replace(array, FFI_ArrowArray::empty()) };
+        if array.release().is_none() {
+            set_error("Arrow array has no release callback");
+            return -1;
+        }
         let schema = unsafe { &*schema };
+        if schema.release().is_none() {
+            set_error("Arrow schema has no release callback");
+            return -1;
+        }
         let data = match unsafe { arrow::ffi::from_ffi(array, schema) } {
             Ok(data) => data,
             Err(error) => {
@@ -230,6 +252,12 @@ pub unsafe extern "C" fn crisol_host_dataset_arrow(
         };
         if array.is_null() || schema.is_null() {
             set_error("Arrow output pointers are required");
+            return -1;
+        }
+        if !(array as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowArray>())
+            || !(schema as usize).is_multiple_of(std::mem::align_of::<FFI_ArrowSchema>())
+        {
+            set_error("Arrow output pointers are not aligned");
             return -1;
         }
         let guard = host.host.lock().unwrap_or_else(|error| error.into_inner());
@@ -406,7 +434,10 @@ pub unsafe extern "C" fn crisol_string_free(text: *mut c_char) {
 /// The last error for this thread.
 #[unsafe(no_mangle)]
 pub extern "C" fn crisol_last_error() -> *const c_char {
-    LAST_ERROR.with(|slot| slot.borrow().as_ptr())
+    LAST_ERROR
+        .try_with(|slot| slot.try_borrow().map_or(std::ptr::null(), |slot| slot.as_ptr()))
+        .unwrap_or_else(|_| c"".as_ptr())
+        .cast_mut()
 }
 
 /// Trigger a panic through the C boundary. Test-only.
@@ -441,30 +472,4 @@ mod tests {
 }
 
 #[cfg(test)]
-mod arrow_tests {
-    use super::*;
-    use crisol_core::data::{Column, Dataset};
-
-    #[test]
-    fn an_arrow_dataset_round_trips_through_the_c_abi() {
-        let dataset = Dataset::from_columns([Column::ints("n", vec![1, 2, 3])]);
-        let batch = dataset_to_batch(&dataset).expect("batch");
-        let array = StructArray::new(batch.schema().fields().clone(), batch.columns().to_vec(), None);
-        let data = array.into_data();
-        let (arrow_array, arrow_schema) = arrow::ffi::to_ffi(&data).expect("ffi");
-        let spec = r#"{"version":1,"widgets":[]}"#;
-        let host = unsafe { crisol_host_new(std::ffi::CString::new(spec).expect("cstring").as_ptr()) };
-        assert!(!host.is_null());
-        let name = std::ffi::CString::new("numbers").expect("name");
-        let status = unsafe {
-            crisol_host_set_dataset_arrow(host, name.as_ptr(), Box::into_raw(Box::new(arrow_array)), &arrow_schema)
-        };
-        assert_eq!(status, 0, "set_dataset");
-        let mut out_array = std::mem::MaybeUninit::<FFI_ArrowArray>::uninit();
-        let mut out_schema = std::mem::MaybeUninit::<FFI_ArrowSchema>::uninit();
-        let status =
-            unsafe { crisol_host_dataset_arrow(host, name.as_ptr(), out_array.as_mut_ptr(), out_schema.as_mut_ptr()) };
-        assert_eq!(status, 0, "dataset_arrow");
-        unsafe { crisol_host_free(host) };
-    }
-}
+mod arrow_tests;

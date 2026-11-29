@@ -168,9 +168,12 @@ impl Project {
     #[cfg(feature = "threads")]
     pub fn load(path: impl AsRef<Path>) -> Result<Self, ProjectError> {
         let text = crate::storage::read_to_string(path).map_err(ProjectError::Storage)?;
-        let project: Self = serde_json::from_str(&text).map_err(ProjectError::Json)?;
+        let mut project: Self = serde_json::from_str(&text).map_err(ProjectError::Json)?;
         if project.version > Self::VERSION {
             return Err(ProjectError::Version(project.version));
+        }
+        if let Some(workspace) = project.workspace.as_mut() {
+            workspace.normalize();
         }
         Ok(project)
     }

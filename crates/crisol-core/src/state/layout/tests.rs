@@ -97,3 +97,22 @@ fn floating_panels_open_raise_and_close() {
     assert!(layout.close_floating("inspector"));
     assert!(!layout.close_floating("inspector"));
 }
+
+#[test]
+fn duplicate_group_ids_are_reassigned_on_normalize() {
+    let mut layout = Layout {
+        root: LayoutNode::Split {
+            direction: SplitDirection::Horizontal,
+            ratio: 0.5,
+            first: Box::new(LayoutNode::Group(EditorGroup::new(EditorGroupId(0)))),
+            second: Box::new(LayoutNode::Group(EditorGroup::new(EditorGroupId(0)))),
+        },
+        ..Layout::default()
+    };
+    layout.normalize();
+    let ids = layout.groups();
+    assert_eq!(ids.len(), 2);
+    assert_ne!(ids[0], ids[1]);
+    assert!(layout.group(ids[0]).is_some());
+    assert!(layout.group(ids[1]).is_some());
+}

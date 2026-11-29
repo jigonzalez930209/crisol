@@ -9,6 +9,7 @@ use super::lineage::{Lineage, LineageStep};
 /// A typed table: columns of equal length with dataset metadata.
 #[derive(Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "DatasetRepr"))]
 /// # Example
 ///
 /// ```
@@ -20,6 +21,45 @@ pub struct Dataset {
     metadata: BTreeMap<String, String>,
     #[cfg_attr(feature = "serde", serde(default))]
     lineage: Lineage,
+}
+
+/// Most rows a dataset may claim without backing columns.
+const MAX_EMPTY_ROWS: usize = 10_000_000;
+
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+struct DatasetRepr {
+    #[serde(default)]
+    columns: Vec<Column>,
+    #[serde(default)]
+    len: usize,
+    #[serde(default)]
+    metadata: BTreeMap<String, String>,
+    #[serde(default)]
+    lineage: Lineage,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<DatasetRepr> for Dataset {
+    type Error = String;
+
+    fn try_from(repr: DatasetRepr) -> Result<Self, Self::Error> {
+        let computed = repr.columns.iter().map(Column::len).max().unwrap_or(0);
+        let len = if repr.columns.is_empty() {
+            if repr.len > MAX_EMPTY_ROWS {
+                return Err(format!("a dataset may not claim more than {MAX_EMPTY_ROWS} rows"));
+            }
+            repr.len
+        } else {
+            computed
+        };
+        Ok(Self {
+            columns: repr.columns,
+            len,
+            metadata: repr.metadata,
+            lineage: repr.lineage,
+        })
+    }
 }
 
 impl Dataset {
@@ -348,6 +388,16 @@ pub struct ColumnStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn a_forged_row_count_is_rejected_or_recomputed() {
+        let huge = r#"{"columns":[],"len":10000000000}"#;
+        assert!(serde_json::from_str::<Dataset>(huge).is_err());
+        let mismatched = r#"{"columns":[{"name":"a","values":{"Int":[1,2]},"validity":null,"unit":null,"metadata":{}}],"len":10000000000}"#;
+        let dataset: Dataset = serde_json::from_str(mismatched).expect("dataset");
+        assert_eq!(dataset.row_count(), 2);
+    }
 
     fn dataset() -> Dataset {
         Dataset::from_columns([

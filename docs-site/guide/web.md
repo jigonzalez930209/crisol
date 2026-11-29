@@ -95,17 +95,21 @@ remote.sendCommand("increment");
 
 The server sends `Hello`, the spec, and `Event` messages; the browser sends `Request`
 values (`get_spec`, `apply_patch`, `run_command`, `set_data`, `reload`). `RemoteServer`
-binds `127.0.0.1` by default. Put authentication and TLS in front of it before exposing
-it; the host does not invent either.
+binds `127.0.0.1` by default. A non-loopback bind requires a bearer token
+(`--token` or `CRISOL_REMOTE_TOKEN`); the browser must send it during the WebSocket
+handshake. TLS remains external: terminate it in front of the server before exposing it
+beyond a trusted network.
 
 The server protects itself against idle and oversized clients: a client has 10 seconds to
 finish the upgrade, writes time out after 30 seconds, at most 32 connections run at once,
-and a frame is capped at 64 MiB and read as it arrives. Client frames must be masked, and
-control frames carry at most 125 bytes. A patch the host rejects returns an error message
+and a frame is capped at 64 MiB and read as it arrives. Client frames must be masked,
+reserved bits and fragmented data frames are rejected, and control frames carry at most
+125 bytes. A patch the host rejects returns an error message
 and keeps the connection open.
 
 The binary `crisol-remote --spec app.json --addr 127.0.0.1:31337` serves a spec
-with no command handlers. Use the library when commands must change state.
+with no command handlers. Add `--token "$CRISOL_REMOTE_TOKEN"` before binding a public
+interface. Use the library when commands must change state.
 
 ## C ABI
 

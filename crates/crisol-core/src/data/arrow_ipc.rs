@@ -152,17 +152,22 @@ pub(crate) fn column_from_array(name: &str, array: &ArrayRef) -> Result<Column, 
             ))
         }
         DataType::UInt64 => {
-            let values = array
+            let array_values = array
                 .as_any()
                 .downcast_ref::<UInt64Array>()
                 .ok_or_else(|| DataError::Unsupported(format!("column `{name}` is not UInt64")))?;
-            Some(with_validity(
-                Column::ints(
-                    name,
-                    values.values().iter().map(|value| *value as i64).collect::<Vec<_>>(),
-                ),
-                values,
-            ))
+            let values = array_values
+                .values()
+                .iter()
+                .map(|value| {
+                    i64::try_from(*value).map_err(|_| {
+                        DataError::Unsupported(format!(
+                            "column `{name}` has a value above i64::MAX; cast it to a signed type first"
+                        ))
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            Some(with_validity(Column::ints(name, values), array_values))
         }
         DataType::UInt32 => {
             let values = array
@@ -394,6 +399,13 @@ mod tests {
     use crate::data::dataset_to_batch;
     use arrow::array::{Float64Array, Int64Array, StringArray};
     use arrow::datatypes::{DataType, Field, Schema};
+
+    #[test]
+    fn an_unsigned_value_above_i64_max_is_rejected() {
+        use arrow::array::ArrayRef;
+        let array: ArrayRef = Arc::new(UInt64Array::from(vec![i64::MAX as u64 + 1]));
+        assert!(column_from_array("big", &array).is_err());
+    }
 
     fn batch() -> RecordBatch {
         let schema = Arc::new(Schema::new(vec![

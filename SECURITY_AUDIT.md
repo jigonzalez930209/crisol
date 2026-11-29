@@ -345,3 +345,290 @@ flowchart LR
 - **Causa raíz:** `GpuResources.lines` clavea buffers con las coordenadas `f32` de `frame.left()/top()` sin evicción; al hacer scroll o redimensionar se filtran `wgpu::Buffer` en VRAM a 60 Hz, y líneas/triángulos comparten el mismo `id` sobrescribiéndose mutuamente. En `crisol-mol3d`, `read_pick` omite comprobar `max_texture_dimension_2d` (pánico de validación `wgpu` en ventanas HiDPI grandes) y bloquea con `PollType::wait_indefinitely()`; tampoco se verifica `max_buffer_size`.
 - **Impacto:** Agotamiento de memoria de GPU, corrupción visual y pánicos fatales del driver gráfico.
 - **Remediación:** Clavear por `(plot_id, layer_kind)` con recolección de entradas inactivas por frame, validar `device.limits()` antes de crear texturas/buffers y usar `PollType::Wait` con timeout.
+
+---
+
+## 6. Hallazgos de Severidad Media (`SEC-25` – `SEC-45`)
+
+### [SEC-25] Token de confirmación rejugable, botones destructivos omitidos y comandos deshabilitados ejecutables
+- **Ubicación:** `crates/crisol-agent/src/mcp.rs:258-317`, `crates/crisol-agent/src/bin/crisol-mcp.rs:50-62`, `crates/crisol-core/src/agent/permissions.rs:54-77`
+- **CWE:** CWE-294, CWE-863
+- **Causa raíz:** `confirmation_token` es un secreto estático compartido por todos los `sensitive_commands`; no se consume ni se liga al `id` del comando. `crisol-mcp` solo marca como sensibles los comandos con `category == "destructive"` de `spec.commands`, pero `declared_commands()` también habilita botones (incluso `variant: "destructive"`), sin confirmación. `run_command` ignora `CommandSpec.enabled`, `when` y `Button { enabled: false }`. `Permissions::confirm` reemplaza `sensitive_commands` en vez de extenderlo.
+- **Impacto:** Una vez que el token aparece en el contexto del agente, puede reutilizarse para cualquier comando sensible; comandos deshabilitados o destructivos pueden ejecutarse sin confirmación.
+- **Remediación:** Confirmación de un solo uso ligada a `(secuencia, command_id)`, incluir botones destructivos en el conjunto sensible, exigir `enabled == true`, y hacer que `confirm()` extienda el conjunto.
+
+### [SEC-26] Fuga de longitud del secreto por tiempo en `constant_time_eq`
+- **Ubicación:** `crates/crisol-agent/src/mcp.rs:365-373`
+- **CWE:** CWE-208
+- **Causa raíz:** el bucle itera `0..left.len().max(right.len())`; el tiempo crece solo cuando la entrada supera al secreto, revelando su longitud.
+- **Impacto:** un cliente con medición de tiempo puede inferir la longitud del token; entradas enormes amplifican CPU.
+- **Remediación:** comparar digests SHA-256 de longitud fija o usar `subtle::ConstantTimeEq` limitando antes la longitud de entrada.
+
+### [SEC-27] Handshake HTTP/WebSocket incompleto
+- **Ubicación:** `crates/crisol-remote/src/lib.rs:74-82, 318-386`, `src/bin/crisol-remote.rs:7-36`
+- **CWE:** CWE-346, CWE-350, CWE-436
+- **Causa raíz:** la línea de petición se omite sin validar (`lines == 1 → continue`); no se verifican `Upgrade`, `Connection`, `Sec-WebSocket-Version` ni `Host`; un `Origin` duplicado sobrescribe al anterior; `allow_origin("null")` se acepta; el binario no ofrece `--allow-origin`.
+- **Impacto:** DNS rebinding, secuestro de WebSocket entre sitios y confusión de proxies inversos.
+- **Remediación:** validar método, ruta y cabeceras obligatorias, rechazar cabeceras duplicadas, validar `Host`, rechazar `"null"` salvo opt-in explícito y añadir `--allow-origin`.
+
+### [SEC-28] Resolución relativa al CWD y ejecución de `CRISOL_SIDECAR` en el cliente Go
+- **Ubicación:** `clients/go/main.go:57-65, 84-97`
+- **CWE:** CWE-426, CWE-78, CWE-200
+- **Causa raíz:** `root` se calcula como `../..` respecto al directorio de trabajo; `CRISOL_SIDECAR` reemplaza el ejecutable sin validación y `exec.Command` hereda todo el entorno.
+- **Impacto:** ejecución de un binario plantado según el directorio de trabajo o `PATH`, y exposición de variables de entorno sensibles al proceso hijo.
+- **Remediación:** anclar rutas con `os.Executable`/`runtime.Caller`, exigir ruta absoluta validada y pasar un `Env` mínimo.
+
+### [SEC-29] Crecimiento ilimitado del spec, clonado cuadrático y bloqueo de protocolo > 64 MiB
+- **Ubicación:** `crates/crisol-host/src/runtime.rs:230-270`, `crates/crisol-core/src/protocol/mod.rs:218, 229-261`
+- **CWE:** CWE-400, CWE-770
+- **Causa raíz:** `Host::apply` limita la profundidad pero no bytes, nodos ni longitud de arrays; clona el JSON completo dos veces por parche ($O(N^2)$). `write_frame` admite hasta `u32::MAX` mientras `read_frame` rechaza más de 64 MiB.
+- **Impacto:** agotamiento de CPU/memoria y sesiones inutilizables cuando el spec serializado supera 64 MiB.
+- **Remediación:** `MAX_SPEC_NODES`/`MAX_SPEC_BYTES` por debajo de `MAX_FRAME_BYTES` y aplicar el mismo límite en `write_frame`.
+
+### [SEC-30] `NativeWorkbench::apply_patch` evade validaciones y desincroniza estado
+- **Ubicación:** `crates/crisol-python/src/lib.rs:63-83`
+- **CWE:** CWE-20, CWE-674
+- **Causa raíz:** parchea y guarda `spec_json` antes de `host.apply`, sin comprobar `MAX_SPEC_DEPTH` ni `SPEC_VERSION`; si `host.apply` falla, `spec_json` queda modificado y desfasado.
+- **Impacto:** objeto inutilizable (`recursion limit exceeded` permanente) o estado inconsistente.
+- **Remediación:** validar mediante `Host` y confirmar `spec_json` solo tras el éxito.
+
+### [SEC-31] Congelamiento del hilo UI por reentrancia en `drain_posts` y `step`
+- **Ubicación:** `crates/crisol-python/src/lib.rs:198-218, 256-269`
+- **CWE:** CWE-835, CWE-400
+- **Causa raíz:** `drain_posts` vacía la cola en un `loop` hasta que esté vacía, de modo que un callback que se reprograma con `post()` nunca termina; `step(frames)` no tiene tope ni llama a `py.check_signals()`.
+- **Impacto:** UI colgada y `step()` no interrumpible con Ctrl+C.
+- **Remediación:** drenar solo una instantánea por frame, acotar la cola y comprobar señales en cada iteración.
+
+### [SEC-32] Lecturas de archivo sin límite y carrera en `reload_if_changed`
+- **Ubicación:** `crates/crisol-host/src/runtime.rs:160-168, 289-326`, `crates/crisol-core/src/storage.rs:130-132`, `state/session.rs:299`, `state/recovery.rs:132`, `state/journal.rs:219`, `state/notebook.rs:107`, `state/project.rs:169`, `extensions/mod.rs:215`, `locale.rs:78`
+- **CWE:** CWE-400, CWE-367
+- **Causa raíz:** `read_to_string` sin tope ni `is_file()`; `reload_if_changed` actualiza `modified` antes de que `load` tenga éxito y consulta metadatos en cada frame.
+- **Impacto:** OOM o bloqueo con FIFOs/`/dev/zero`/archivos enormes (reteniendo el `Mutex<Host>` en `crisol-remote`); recargas perdidas en escrituras no atómicas.
+- **Remediación:** helper común acotado con `take(MAX + 1)`, verificar `is_file()` y actualizar `modified` solo tras parsear.
+
+### [SEC-33] Permisos `0o644`/`0o755` en datos de sesión
+- **Ubicación:** `crates/crisol-core/src/storage.rs:88-117, 228-230`
+- **CWE:** CWE-732, CWE-276
+- **Causa raíz:** directorios con `create_dir_all` y temporales con `create_new` usan permisos por defecto; `rename` reemplaza el inodo y revierte cualquier `chmod 0600` previo; el fallback deja el temporal si falla.
+- **Impacto:** búferos sin guardar, journal y rutas de trabajo legibles por otros usuarios locales.
+- **Remediación:** en Unix, `0o700` para directorios y `0o600` para archivos; limpiar el temporal en el fallback.
+
+### [SEC-34] División por cero y overflow en Zarr
+- **Ubicación:** `crates/crisol-core/src/data/scientific.rs:106-120, 149-156, 218-222`
+- **CWE:** CWE-369, CWE-190, CWE-789
+- **Causa raíz:** `chunks: [0]` produce `div_ceil(0)`; `shape.iter().product::<u64>()` sin `checked_mul` ni tope; `filter_map(as_u64)` descarta silenciosamente elementos inválidos.
+- **Impacto:** un `.zarray` de ~100 bytes provoca pánico u OOM.
+- **Remediación:** rechazar chunks cero y entradas no `u64`, usar `checked_mul` y limitar elementos totales.
+
+### [SEC-35] Pánico por corte UTF-8 en `Theme::from_vscode_json`
+- **Ubicación:** `crates/crisol-core/src/theme/studio.rs:179-197`
+- **CWE:** CWE-248
+- **Causa raíz:** `parse_color` comprueba `text.len()` (bytes) y corta `&text[0..2]`, etc.; un color con carácter no ASCII provoca pánico.
+- **Impacto:** caída de la UI al importar un tema manipulado.
+- **Remediación:** delegar en `Rgba::from_hex` (usa `get(..)`) y activar `clippy::string_slice`.
+
+### [SEC-36] Capacidades de extensión: prefijos inseguros, UI de permisos rota, hijacking de comandos y ABI `host_log`
+- **Ubicación:** `crates/crisol-core/src/extensions/mod.rs:158-167, 177-207, 266-269`, `crates/crisol-extensions/src/ui.rs:78-90`, `src/runtime.rs:286-291`, `src/runtime/host_api.rs:46-60`, `crates/crisol-extension-sdk/src/lib.rs:24-27, 42-57`
+- **CWE:** CWE-22, CWE-451, CWE-694, CWE-686
+- **Causa raíz:** `Capability::parse` acepta `filesystem:read:/`, `../..`, `.` y caracteres de control/Bidi; `module_path()` no aplica `entry_is_safe`; la UI compara con `.contains` el formato `Debug` contra el formato del manifiesto (falsos positivos entre capacidades); `host_register` acepta cualquier `id` sin espacio de nombres, y `invoke` atiende al primero por orden alfabético; el SDK declara `host_log` con retorno `i32` mientras el host lo registra sin retorno.
+- **Impacto:** concesiones de permisos engañosas o excesivas, intercepción de comandos entre extensiones y SDK incapaz de usar `log`.
+- **Remediación:** `Capability::as_str()`/`Display` canónico, igualdad exacta, validar prefijos y rechazar caracteres de control/Bidi, prefijar `id` con `manifest.id.` y alinear la firma de `host_log`.
+
+### [SEC-37] Cuelgue de CPU en SQLite y OOM en `hex(blob)`
+- **Ubicación:** `crates/crisol-core/src/data/sqlite.rs:109-151, 216-218`
+- **CWE:** CWE-400, CWE-770
+- **Causa raíz:** el tope `MAX_ROWS` solo se evalúa entre filas; sin `progress_handler` ni `SQLITE_DBCONFIG_DEFENSIVE`; `hex()` reserva un `String` por byte.
+- **Impacto:** CTE recursivas o `zeroblob()` bloquean el hilo u agotan memoria.
+- **Remediación:** `progress_handler` con deadline/cancelación, presupuesto total de bytes y `String::with_capacity` con `fmt::Write`.
+
+### [SEC-38] Bombas de descompresión y re-parseo por frame en conectores/visor
+- **Ubicación:** `crates/crisol-core/src/data/parquet_file.rs:21-37`, `arrow_ipc.rs:24-37`, `csv.rs:130-250`, `crates/crisol-viewer/src/viewer/registry.rs:214-460`, `registry/helpers.rs:42-75`, `crates/crisol-ui-kit/src/foundation/icons.rs:191-224`
+- **CWE:** CWE-409, CWE-776, CWE-400
+- **Causa raíz:** Parquet/Arrow/CSV se materializan sin tope de filas/bytes/celdas; `ViewerRegistry::show` reparsea CSV/JSON/YAML/TOML/Markdown en cada frame (YAML con alias expande de forma exponencial); `hex()` formatea hasta 512 MiB en un único label; `rasterize` acepta `.svgz` sin límite de descompresión, DTD, nodos ilimitados y `data:` anidados.
+- **Impacto:** congelamiento de UI u OOM al abrir archivos pequeños pero maliciosos.
+- **Remediación:** cachear el parseo por hash, limitar tamaño/alias/nodos, virtualizar `hex`/`logs`/`tree` y limitar descompresión SVG, DTD y nodos.
+
+### [SEC-39] Overflows aritméticos y de shift en geo, pirámides, consultas y gráficos
+- **Ubicación:** `crates/crisol-geo/src/lib.rs:258-271`, `crates/crisol-core/src/data/pyramid.rs:138-225`, `data/query_v2.rs:63-160`, `crates/crisol-plot-core/src/decimate.rs:67-88`, `crates/crisol-plot/src/plot/three/paint.rs:355-362`, `plot/three/series.rs:143-159`, `plot/families.rs:7-55, 153-193`, `src/components/icon_grid.rs:123-263`
+- **CWE:** CWE-190, CWE-369, CWE-789
+- **Causa raíz:** `1u32 << tile.zoom` y `tile.x + 1` sin comprobar; `block << level` sin `checked_shl`; `index + distance` en `Lead`; `join` sin tope; `one_per_cell` sin validar `cell`/frame (hasta ~1,25 TB); `Surface` reserva `columns * rows`; `hexbin`/`histogram` con `bins` sin tope; `IconGrid` suma `+ 1` sobre `usize` sin saturar.
+- **Impacto:** pánicos, datos corruptos en release u OOM.
+- **Remediación:** `checked_*`/`saturating_*`, validar entradas finitas y positivas, y limitar dimensiones y bins.
+
+### [SEC-40] Geometría extrema, `NaN` en `clamp()`, `SettingsSchema` invertido y exportaciones corruptas
+- **Ubicación:** `crates/crisol-host/src/view.rs:213-439`, `runtime.rs:408-413`, `runtime/native.rs:49-52`, `crates/crisol-plot/src/plot/config.rs:285-336`, `plot/three/config.rs:199-251`, `plot/annotations.rs:237-251`, `crates/crisol-ui-kit/src/components/settings_schema.rs:143-218`, `components/data_grid.rs:47-49`, `crates/crisol-plot-render/src/layout.rs:246`, `pdf.rs:55-141`, `svg.rs:135-141`, `crates/crisol-chem2d/src/molfile.rs:267-270`, `cdxml.rs:60-68`
+- **CWE:** CWE-20, CWE-116, CWE-682
+- **Causa raíz:** `HostSpec` acepta tamaños de ventana, fuentes, sliders y gaps arbitrarios; `f32::NAN.clamp(..)` devuelve `NaN` y llega a `FontId::proportional`; `SettingsSchema` toma `minimum=200` con `maximum=100` por defecto; los exportadores escriben `NaN`/`inf` en PDF/SVG y no eliminan caracteres de control prohibidos en XML 1.0; `PlotAnnotation::Ellipse` sombrea `center` (datos → píxeles) y luego pasa píxeles + radios de datos a `to_screen`.
+- **Impacto:** pánicos de renderizado, geometría inutilizable y archivos PDF/SVG/PNG inválidos.
+- **Remediación:** validar y acotar todos los campos numéricos, usar un `finite_clamp`, normalizar `min/max`, filtrar caracteres XML ilegales, dividir polilíneas en puntos no finitos y corregir `Ellipse`.
+
+### [SEC-41] Pánico por `charge = -128` y complejidad cuadrática en parsers químicos 2D
+- **Ubicación:** `crates/crisol-chem2d/src/smiles.rs:451-455`, `crates/crisol-chem-core/src/model.rs:135-158`, `crates/crisol-chem2d/src/molfile.rs:52-55, 217-220`, `cdxml.rs:22-25`, `layout.rs:678-845`
+- **CWE:** CWE-190, CWE-407
+- **Causa raíz:** `-entry.charge` con `i8::MIN` desborda; `add_bond` recorre átomos y enlaces en cada inserción; los exportadores usan `position(..)` por enlace; `next_direction`/`relocate_leaves` son $O(V^2)$; ningún parser limita átomos/enlaces.
+- **Impacto:** pánico en debug/fuzz o SMILES inválido; congelamiento con entradas de 50–100 KB.
+- **Remediación:** `unsigned_abs()`, limitar carga a `-15..=15`, mapas `AtomId → índice` y topes de átomos/enlaces.
+
+### [SEC-42] Inyección de fórmulas y delimitadores en `copy_tsv`/`copy_markdown`
+- **Ubicación:** `crates/crisol-ui-kit/src/components/data_grid.rs:89-144`
+- **CWE:** CWE-1236, CWE-116
+- **Causa raíz:** el texto de celdas y cabeceras se emite sin neutralizar `=`, `+`, `-`, `@` al inicio ni escapar `\t`, `\r`, `\n`, `|`.
+- **Impacto:** fórmulas ejecutadas al pegar en hojas de cálculo y forjado de filas/columnas.
+- **Remediación:** prefijar `'` a texto con disparadores, entrecomillar o sanear separadores y escapar `|` en Markdown.
+
+### [SEC-43] JS/WASM, demo web y scripts auxiliares
+- **Ubicación:** `crates/crisol-wasm/js/index.js:4-11, 59-94`, `docs-site/public/demo/index.html:98-118`, `crates/crisol-wasm/scripts/remote-browser-test.sh:18-27`, `crates/crisol-c/check.sh:1-13`, `examples/scenes/scenes.rs:364-370`
+- **CWE:** CWE-20, CWE-319, CWE-346, CWE-377
+- **Causa raíz:** `decode` no valida longitudes ni tipos; el timer de 100 ms no se limpia al cerrar y `send` ignora `readyState`; `moduleReady` cachea un rechazo; `ws://` sin advertencia; `postMessage(.., '*')` y listener sin comprobar `event.origin`; `python3 -m http.server 8011` sin `--bind`, logs en `/tmp` fijos y Chrome con `--no-sandbox`; `check.sh` compila a `/tmp/crisol-c-abi` y tiene el shebang en la línea 2; `save_to_temp` escribe `temp_dir().join(name)` sin sanear.
+- **Impacto:** excepciones no controladas, fuga de timers, exposición del servidor de prueba en red y carreras de symlink en `/tmp`.
+- **Remediación:** validar frames, limpiar timers, validar `origin`, usar `--bind 127.0.0.1` y `mktemp -d`, y sanear nombres con `file_name()` y `create_new`.
+
+### [SEC-44] Riesgo de UAF concurrente y punteros sin alinear en `crisol-c`
+- **Ubicación:** `crates/crisol-c/src/lib.rs:116-122, 173-186, 224-263, 351-371`
+- **CWE:** CWE-416, CWE-758
+- **Causa raíz:** `crisol_host_run` suelta el `Mutex` y se bloquea en el bucle nativo; llamar a `crisol_host_free` desde otro hilo libera `CrisolHost` en uso. Los punteros crudos se desreferencian sin `is_aligned()`.
+- **Impacto:** use-after-free y UB con structs empaquetados.
+- **Remediación:** documentar propiedad única en `crisol.h` o usar `Arc`, y comprobar alineación.
+
+### [SEC-45] Cobertura incompleta de auditoría de dependencias
+- **Ubicación:** `deny.toml:4-5, 13-15`, `.github/workflows/ci.yml:170-186`
+- **CWE:** CWE-1104
+- **Causa raíz:** `all-features = false` deja fuera dependencias opcionales (`rusqlite`, `arrow`, `parquet`, `wasmtime`); el job `security` solo audita el `Cargo.lock` raíz, no `crates/crisol-wasm/Cargo.lock` ni `web/Cargo.lock`; existe una excepción `RUSTSEC-2026-0543`; `cargo-audit` no estaba instalado localmente, por lo que no se pudo ejecutar durante esta auditoría.
+- **Impacto:** advisories en dependencias opcionales o en los lockfiles satélite pueden pasar inadvertidos.
+- **Remediación:** `all-features = true`, auditar los tres lockfiles y revisar periódicamente la excepción.
+
+---
+
+## 7. Hallazgos de Severidad Baja e Informativos (`SEC-46` – `SEC-58`)
+
+| ID | Ubicación | CWE | Descripción | Remediación |
+|---|---|---|---|---|
+| `SEC-46` | `clients/go/main.go:74-97, 140-143` | CWE-404 | `fail()` usa `os.Exit(1)` y omite los `defer`; quedan procesos `crisol` y `crisol-conformance-*.json` en `/tmp`. | Extraer `run() error`, comprobar `specFile.Close()` y llamar a `Wait()` tras `Kill()`. |
+| `SEC-47` | `crates/crisol-host/src/runtime/events.rs:41-50`, `runtime.rs:386-389`, `view.rs:344, 417`, `crates/crisol-mol3d/src/actions.rs:127-144`, `crates/crisol-chem2d/src/editor.rs:141` | CWE-770 | `ActionQueue` y `toasts` headless sin tope, `grid_states`/`plot_states` sin poda, `Mol3dViewer` acumula superficies/mediciones (`ToggleMillerPlane` siempre añade), `History::new()` sin límite. | Topes, poda al aplicar parches, alternar planos y `History::with_limit`. |
+| `SEC-48` | `crates/crisol-remote/src/lib.rs:210-236, 303-310, 405-415` | CWE-400 | Se ignoran `FIN`/`RSV` y la continuación; `payload.to_vec()` más copias de `read_frame` multiplican la memoria por frame (~5–6×); `Message::Data` de nivel superior se descarta. | Rechazar RSV, reensamblar fragmentos con tope y evitar clones. |
+| `SEC-49` | `crates/crisol-agent/src/mcp.rs:197-202, 249-292, 432-440`, `automation.rs:74-98`, `src/bin/crisol-mcp.rs:58-61`, `crates/crisol-core/src/agent/permissions.rs:6-22` | CWE-778, CWE-214, CWE-532 | `names` sobrescribe nombres duplicados; `Automation::replay` sin `Permissions`; auditoría sin `command_id`/ruta del parche; `CRISOL_CONFIRM` en el entorno; `Debug` imprime el token en claro. | Registrar id/ruta, leer el token de archivo, `Debug` redactado y desambiguar nombres. |
+| `SEC-50` | `crates/crisol-python/src/lib.rs:338-343`, `crates/crisol-core/src/data/arrow_ipc.rs:154-166` | CWE-195 | `u64 as i64` convierte valores `> i64::MAX` en negativos; `_register_dataset` captura `Exception` de forma amplia. | `i64::try_from`, error explícito y excepción acotada. |
+| `SEC-51` | `crates/crisol-geo/src/lib.rs:273-279` | CWE-319, CWE-918 | `TileGrid::url` no exige `https://` ni filtra esquemas/hosts. | Constructor validado y documentar bloqueo de loopback/link-local/privadas. |
+| `SEC-52` | `crates/crisol-core/src/jobs.rs:335-478` | CWE-400, CWE-772 | Un hilo del SO por trabajo, `JoinHandle`/tokens nunca podados y `Drop` bloqueante. | Pool acotado y poda en `drain()`. |
+| `SEC-53` | `crates/crisol-core/src/state/layout/mod.rs:284-346`, `state/project.rs:169-176`, `state/documents.rs:46-51, 146-192`, `crates/crisol-ui-kit/src/widgets/keyboard_menu.rs:28-37, 149-155` | CWE-502 | `EditorGroupId` duplicados duplican subárboles ($2^k$); `Project::load` no normaliza `workspace`; `Documents.active` y `KeyboardMenuState.group` pueden desbordar. | Reasignar IDs, normalizar y acotar índices. |
+| `SEC-54` | `crates/crisol-chem2d/src/molfile.rs:39-79, 194-199, 311-318` | CWE-93 | Saltos de línea en `name` desplazan la cabecera y permiten inyectar `$$$$`/propiedades SDF; con ≥1000 átomos/enlaces se rompen las columnas fijas V2000. | Sanear `name` y usar V3000 sobre 999. |
+| `SEC-55` | `crates/crisol-wasm/src/web.rs:157-163`, `web/src/lib.rs:41-57`, `crates/crisol-wasm/pkg/crisol-wasm-0.1.3.tgz`, `crates/crisol-platform-probe/src/main.rs:292-334` | CWE-248, CWE-362 | `borrow_mut` mantenido durante `host.show` puede entrar en pánico con reentrancia; `WebHandle::start` sin guarda; tarball obsoleto; la sonda cierra la ventana antes de guardar la captura. | `try_borrow*`, guarda de doble inicio, retirar el tarball y usar dos banderas. |
+| `SEC-56` | `fuzz/fuzz_targets/workbook.rs:11-18`, `crates/crisol-c/src/lib.rs:37-41` | CWE-377, CWE-391 | Directorio predecible `/tmp/crisol-fuzz-<pid>`; `text()` devuelve `NULL` sin `set_error`. | `tempfile::tempdir()` y registrar el error. |
+| `SEC-57` (Info) | `src/app/devtools/state_tree.rs:12-41`, `crates/crisol-viewer/src/viewer/registry.rs:284`, `src/components/agent.rs:243-285` | CWE-400, CWE-694, CWE-1007 | Con filtro vacío DevTools expande todo el árbol; la clave de textura `name:len` colisiona; los controles Bidi se muestran sin neutralizar y `Approve(usize)` usa índices posicionales. | Filtro no vacío, hash de contenido en la clave, marcar Bidi e IDs estables. |
+| `SEC-58` (Info) | `crates/crisol-c/Cargo.toml`, `crisol-extensions/Cargo.toml`, `crisol-platform-probe/Cargo.toml`, `crisol-wasm/Cargo.toml`, `web/Cargo.toml`, `crates/crisol-chem-core/src/element.rs:6-18`, `crates/crisol-mol3d/src/spatial.rs:38-41`, `crates/crisol-wasm/scripts/generate-types.mjs:22-52` | CWE-710, CWE-682 | Faltan `[lints] workspace = true`, `indexing_slicing` y `string_slice`; `Element(u8)` transparente acepta valores >118; `SpatialGrid::key` resta `origin.x` a `y` y `z`; `generate-types.mjs` no valida identificadores. | Heredar lints, validar `Element`, corregir `origin` y validar identificadores TS. |
+
+---
+
+## 8. Plan Priorizado de Mitigación
+
+### P0 — Bloqueantes (críticas e inyecciones)
+1. **`SEC-01`**: autenticación por token y política de permisos en `crisol-remote`; negar bind no loopback sin auth.
+2. **`SEC-02`, `SEC-03`, `SEC-12`, `SEC-44`**: corregir la propiedad Arrow (`ptr::replace` + `empty()`), validar alineación y `release`, y endurecer `crisol-c` con `try_with`.
+3. **`SEC-04`, `SEC-08`–`SEC-11`**: fuel, límites de memoria, firma obligatoria y límites en `host_read_file`/`host_log` del sandbox de extensiones.
+4. **`SEC-05`, `SEC-34`**: validar `.zarray` (`dimension_separator`, chunks, shape).
+5. **`SEC-06`**: pasar entradas por `env:` y fijar acciones a SHA completos.
+6. **`SEC-07`, `SEC-13`, `SEC-25`**: restringir `apply_patch` del agente, validar `CommandId` y escapar exportadores.
+
+### P1 — Sandbox, parsers y DoS
+- Límites de tamaño/recursión/memoria: `SEC-14`–`SEC-23`, `SEC-29`, `SEC-32`, `SEC-37`–`SEC-39`, `SEC-41`.
+- Validación en `Deserialize` con `try_from`: `SEC-21`, `SEC-53`.
+- Robustez del protocolo remoto: `SEC-16`, `SEC-17`, `SEC-27`, `SEC-48`.
+- Aritmética y bucles en gráficos/GPU: `SEC-22`, `SEC-24`, `SEC-39`, `SEC-40`.
+
+### P2 — Endurecimiento
+- Permisos de archivos y temporales: `SEC-33`, `SEC-43`, `SEC-56`.
+- Auditoría de dependencias: `SEC-45` (`all-features = true`, los tres lockfiles).
+- Exportaciones y UX segura: `SEC-35`, `SEC-36`, `SEC-42`, `SEC-54`.
+- Lints y fuzzing: `SEC-58`; ampliar `fuzz/fuzz_targets/plot.rs` a todas las `Scale` y valores extremos (`SEC-22`) y eliminar el artefacto de crash ya corregido.
+- Resto de hallazgos bajos e informativos: `SEC-26`, `SEC-28`–`SEC-31`, `SEC-46`, `SEC-47`, `SEC-49`–`SEC-52`, `SEC-55`, `SEC-57`.
+
+---
+
+## 9. Limitaciones de esta auditoría
+- Revisión **estática**: no se ejecutaron PoC ni fuzzing dinámico, por lo que los impactos son razonados sobre el código.
+- Los hallazgos se consolidaron a partir de cuatro revisiones independientes por área; los puntos más críticos (`SEC-01`, `SEC-02`, `SEC-03`, `SEC-04`, `SEC-05`, `SEC-07`, `SEC-13`, `SEC-14`, `SEC-15`, `SEC-22` en `axis.rs`) se contrastaron manualmente con el código fuente. El resto debe validarse antes de corregir.
+- `cargo-audit` no estaba disponible en el entorno, por lo que no se auditaron advisories de dependencias contra RustSec.
+- Las versiones de dependencias y la existencia de los commits citados (p. ej. `6711ac8`) se tomaron de los informes y de `Cargo.lock`; no se verificó el historial git.
+
+---
+
+## 10. Registro acumulado de remediación
+
+Estado por hallazgo tras la implementación y las pruebas de regresión. `Resuelto` significa
+que la mitigación está en el código y cubierta por una prueba o una comprobación
+reproducible; `Mitigado` reduce la superficie pero conserva una limitación conocida;
+`Parcial` cubre solo una parte del hallazgo.
+
+| ID | Estado | Evidencia y cambio principal |
+|---|---|---|
+| `SEC-01` | Resuelto | Token bearer, rechazo de bind no loopback sin auth, `Origin` duplicado y `null`, timeout de lectura; `cargo test -p crisol-remote` (7 pruebas de integración + frames). |
+| `SEC-02` | Resuelto | Propiedad/alineación/release de Arrow en el ABI C; `cargo test -p crisol-c --lib` (`an_arrow_dataset_round_trips_through_the_c_abi`). |
+| `SEC-03` | Resuelto | Límites de filas, lotes y bytes en el stream Arrow de Python; `cargo test -p crisol-python` y `cargo check -p crisol-python`. |
+| `SEC-04` | Resuelto | Fuel, pila acotada, `StoreLimits`, una memoria/tabla/instancia; pruebas de componentes de `crisol-extensions`. |
+| `SEC-05` | Resuelto | Validación de `dimension_separator`, chunks, overflow y topes de Zarr; `cargo test -p crisol-core zarr`. |
+| `SEC-06` | Resuelto | `inputs.theme` pasa por `env: THEME` citado y todas las acciones externas están fijadas a SHA completo en `.github/workflows`. |
+| `SEC-07` | Resuelto | `apply_patch` bloquea `/commands`, `/menus`, ids, raíz y hojas estructurales; `cargo test -p crisol-agent --test agent apply_patch_cannot_rewrite_commands_or_button_ids`. |
+| `SEC-08` | Resuelto | Firma obligatoria con verificador, rechazo de symlink que escapa, registro solo HTTPS y actualización semántica; `cargo test -p crisol-extensions`. |
+| `SEC-09` | Resuelto | Topes por string/JSON/log, fuel por byte y buffers acotados; pruebas de `crisol-extensions`. |
+| `SEC-10` | Resuelto | Permiso antes de `canonicalize`, validación de `out_ptr`/`out_cap`, límites de memoria y rechazo de prefijos vacíos; pruebas de extensiones. |
+| `SEC-11` | Resuelto | `alloc` obligatorio, puntero cero rechazado y `read_command` seguro; módulos C/Rust reconstruidos y pruebas de extensiones. |
+| `SEC-12` | Resuelto | `try_with`/`try_borrow` en TLS; `cargo test -p crisol-c --lib` (`a_panic_across_the_c_boundary_returns_an_error`). |
+| `SEC-13` | Resuelto | `CommandId` valida al deserializar y los exportadores usan literales escapados; `cargo test -p crisol-core journal` y `command`. |
+| `SEC-14` | Resuelto | `maxFrameBytes = 16 MiB` antes de reservar en Go. |
+| `SEC-15` | Resuelto | Lector MCP con tope de línea y prueba `an_oversized_stdio_line_is_rejected_without_buffering_it_all`. |
+| `SEC-16` | Resuelto | Deadline global de handshake, timeout de lectura de 60 s y de escritura; sin conexiones inactivas permanentes. |
+| `SEC-17` | Resuelto | `Host::try_set_dataset` con máximo de datasets y presupuesto de celdas; `datasets_are_bounded_by_count`. |
+| `SEC-18` | Resuelto | Límites de `PlotSpec`, píxeles totales, índice `usize` y altura headless acotada; pruebas de `crisol-plot-core`. |
+| `SEC-19` | Resuelto | Prevalidación de tamaños/ratio ZIP, tope global de celdas y bytes de libro; pruebas de `crisol-core` y `crisol-viewer`. |
+| `SEC-20` | Resuelto | Profundidad en consultas, `When`, punteros JSON, `math_text`, árboles y `History`; pruebas `deeply_nested_or_long_expressions_are_rejected`, `a_long_boolean_chain_is_rejected...`, `a_deep_pointer_is_rejected`. |
+| `SEC-21` | Resuelto | `try_from` valida `Dataset`, `TextFile`, `Table`, `History` y `FilterSettings`; índices densos en `cycle_basis`; pruebas `forged_*`. |
+| `SEC-22` | Resuelto | `axis.rs` rechaza spans no finitos y usa rangos comprobados; prueba de span extremo. |
+| `SEC-23` | Resuelto | Topes de simetría/átomos, deduplicación hash en CIF, celdas y enlaces acotados, grado/DFS/anillos limitados; `a_small_file_cannot_expand_to_unbounded_atoms`. |
+| `SEC-24` | Resuelto | Evicción de buffers GPU, clave por capa, límite `max_buffer_size`, límite de textura y `PollType::Wait` con timeout; pruebas reales `the_line_buffer_cache_is_bounded_on_a_real_device` y `a_pick_larger_than_the_texture_limit_returns_none`. |
+| `SEC-25` | Resuelto | Confirmación de un solo uso ligada al comando, botones destructivos sensibles, comandos deshabilitados y `confirm()` acumulativo; pruebas de agente. |
+| `SEC-26` | Resuelto | Comparación de digests SHA-256 de longitud fija; prueba de comandos y confirmación. |
+| `SEC-27` | Resuelto | Línea de petición, `Upgrade`, `Connection`, versión, `Host`, `Origin` duplicado y política `null`; pruebas de `crisol-remote`. |
+| `SEC-28` | Resuelto | Rutas ancladas con `runtime.Caller`, `CRISOL_SIDECAR` absoluto y entorno mínimo en el cliente Go. |
+| `SEC-29` | Resuelto | Presupuesto de bytes/nodos/profundidad del spec y tope de frame también al escribir; `cargo test -p crisol-host`. |
+| `SEC-30` | Resuelto | `NativeWorkbench::apply_patch` aplica al host y solo confirma el JSON tras el éxito. |
+| `SEC-31` | Resuelto | Drenaje por instantánea acotada, `check_signals` y máximo de frames por `step`. |
+| `SEC-32` | Resuelto | Lector común con `take(MAX+1)` y rechazo por tamaño; prueba `a_loader_rejects_a_file_over_the_read_limit`. |
+| `SEC-33` | Resuelto | Directorios `0o700` y archivos `0o600`; prueba Unix `atomic_writes_are_private_to_the_owner`. |
+| `SEC-34` | Resuelto | Chunks cero, overflow y elementos totales de Zarr rechazados; pruebas de `scientific.rs`. |
+| `SEC-35` | Resuelto | Parseo de color no ASCII sin cortes UTF-8; prueba de tema. |
+| `SEC-36` | Resuelto | Prefijos canónicos sin `..`, rutas absolutas, barras invertidas ni controles Bidi; comparación exacta de capacidades, ids prefijados y límites del ABI. Prueba `filesystem_prefixes_reject_traversal_root_and_controls`. |
+| `SEC-37` | Resuelto | `progress_handler` con deadline de 5 s y blobs limitados a 1 MiB; pruebas de SQLite. `rusqlite` sube a 0.41/libsqlite3-sys 0.39.1 para cubrir RUSTSEC-2026-0459. |
+| `SEC-38` | Resuelto | Caché por hash de contenido, dump hexadecimal acotado, SVG limitado y límites de imagen; pruebas de `crisol-viewer`. |
+| `SEC-39` | Resuelto | `TileGrid`/zoom, celdas de decimación, ventana de espectrograma, FFT y superficie acotadas; pruebas de `crisol-geo` y `crisol-plot-core`. |
+| `SEC-40` | Resuelto | `SettingsSchema` normaliza rangos y valores finitos; exportadores SVG/PDF omiten geometría no finita; controles usan `finite_clamp`/rangos ordenados. |
+| `SEC-41` | Resuelto | `charge.unsigned_abs()`, límite de átomos SMILES y `find` iterativo; pruebas `the_most_negative_charge_does_not_overflow`. |
+| `SEC-42` | Resuelto | `copy_tsv`/`copy_markdown` neutralizan fórmulas y separadores; prueba `copied_text_is_neutralized_for_spreadsheets_and_markdown`. |
+| `SEC-43` | Resuelto | `decode` valida longitud/tipo, timers y `readyState`, `origin` comprobado, `--bind 127.0.0.1`, `mktemp -d` y nombres saneados. |
+| `SEC-44` | Resuelto | Alineación de entrada/salida Arrow y contrato de propiedad única documentado en `crisol.h`; pruebas del ABI C. |
+| `SEC-45` | Resuelto | `deny.toml` con `all-features = true` y auditoría de los tres lockfiles en CI. |
+| `SEC-46` | Resuelto | Cliente Go con `run() error`, `defer` de limpieza, `Close` comprobado y `Kill`+`Wait`. |
+| `SEC-47` | Resuelto | Topes en `ActionQueue`, toasts, mediciones, poliedros, planos, poros, interacciones, superficies e `History`. |
+| `SEC-48` | Resuelto | Se rechazan RSV y frames fragmentados; `decode_message` lee el prefijo y el JSON directamente del payload, sin `to_vec` ni segunda reserva. Prueba `a_length_prefixed_payload_is_decoded_without_an_extra_copy`. |
+| `SEC-49` | Resuelto | Nombres duplicados desambiguados, replay con `Permissions`, token desde archivo y `Debug` redactado. |
+| `SEC-50` | Resuelto | `i64::try_from` en NumPy/Arrow y captura estrecha en `_register_dataset`; prueba `an_unsigned_value_above_i64_max_is_rejected`. |
+| `SEC-51` | Resuelto | `TileGrid::try_url` exige HTTPS y bloquea loopback/privadas; pruebas `tile_urls_require_https_and_a_public_host` y zoom extremo. |
+| `SEC-52` | Resuelto | Pool acotado a 8 workers, cola con tope y poda de `JoinHandle`; prueba `many_jobs_run_on_a_bounded_pool`. |
+| `SEC-53` | Resuelto | Ids de grupo duplicados reasignados, `Workspace::normalize` en carga y layouts nombrados normalizados; prueba `duplicate_group_ids_are_reassigned_on_normalize`. |
+| `SEC-54` | Resuelto | Nombre saneado, `$$$$` neutralizado y V3000 sobre 999 átomos/enlaces; prueba `a_record_name_cannot_inject_a_newline_or_an_sdf_delimiter`. |
+| `SEC-55` | Resuelto | `try_borrow*`, guarda de doble inicio, tarball obsoleto retirado y sonda con bandera `requested` separada de `finished`. |
+| `SEC-56` | Resuelto | `tempfile::tempdir()` en fuzz y `text()` registra el error antes de devolver `NULL`. |
+| `SEC-57` | Resuelto | Bidi neutralizado, DevTools no expande con filtro vacío y textura claveada por hash de contenido. |
+| `SEC-58` | Resuelto | `Element` valida `1..=118`, `SpatialGrid::key` resta el origen de cada eje y `generate-types.mjs` valida identificadores. `crisol-c`/`crisol-extensions` heredan `[workspace.lints]`; `platform-probe`, `wasm` y `web` declaran el mismo bloque con `[lints] workspace = true`, y el código compartido de galería tiene una exención local documentada. |
+
+### Verificación acumulada
+
+- `cargo test --workspace --all-targets` — pasa completo.
+- `cargo clippy --workspace --all-targets -- -D warnings` — pasa.
+- `cargo fmt --all` — aplicado.
+- `cargo test -p crisol --test line_limit` — pasa (límite de 500 líneas).
+- Pruebas específicas citadas en la tabla: `crisol-remote`, `crisol-extensions`, `crisol-agent`, `crisol-c`, `crisol-core`, `crisol-plot-core`, `crisol-viewer`, `crisol-geo`, `crisol-chem2d`, `crisol-mol3d` y `crisol-host`.
+- GPU real: `cargo test -p crisol-plot --features gpu` y `cargo test -p crisol-mol3d --features gpu` ejecutan sobre el adaptador headless disponible.
+- Lints satélite: `cargo clippy --manifest-path crates/crisol-platform-probe/Cargo.toml --all-targets -- -D warnings`, y los equivalentes wasm/web con `--target wasm32-unknown-unknown`.
+- `cargo xtask check --allow-missing` — pasa: fmt, docs, ejemplos, ABI C, `cargo deny`, semver y compilación con Rust 1.95; solo se omiten Python/Go/wasm por herramientas ausentes.
+- RUSTSEC-2026-0459 (SQLite page-cache) queda cubierto por `rusqlite 0.41` y `libsqlite3-sys 0.39.1`.
+- Versión de publicación: `crisol 1.15.0`, `crisol-core 1.4.0`, `crisol-extension-sdk 1.12.0`, y química `1.0.1`. El tag `v1.15.0` publica la línea UI, el SDK y los parches de química; `crisol-core-v1.4.0` sigue siendo válido para el core.

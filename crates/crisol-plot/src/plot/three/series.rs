@@ -140,8 +140,12 @@ impl<'a> Series3D<'a> {
         samples: [usize; 2],
         f: impl Fn(f64, f64) -> f64,
     ) -> Series3D<'static> {
-        let columns = samples[0].max(2);
-        let rows = samples[1].max(2);
+        // Bound the sample grid: a tiny request for a 10^9 x 10^9 surface used to
+        // reserve petabytes before the first point was evaluated.
+        const MAX_SAMPLES: usize = 4_096;
+        const MAX_POINTS: usize = 4_000_000;
+        let columns = samples[0].clamp(2, MAX_SAMPLES);
+        let rows = samples[1].clamp(2, MAX_POINTS / columns);
         let (x0, x1) = (*x_range.start(), *x_range.end());
         let (y0, y1) = (*y_range.start(), *y_range.end());
         let x: Vec<f64> = (0..columns)

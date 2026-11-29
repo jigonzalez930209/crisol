@@ -242,7 +242,7 @@ impl TileGrid {
 
     /// The tile containing `[longitude, latitude]`.
     pub fn tile_for(self, longitude: f64, latitude: f64) -> Tile {
-        let count = 1u32 << self.zoom;
+        let count = Self::tile_count(self.zoom);
         let x = ((longitude + 180.0) / 360.0 * f64::from(count)).floor() as i64;
         let lat = latitude.clamp(-85.051_128_78, 85.051_128_78).to_radians();
         let y =
@@ -256,26 +256,72 @@ impl TileGrid {
 
     /// The `[west, south, east, north]` bounds of `tile`, in degrees.
     pub fn bounds(self, tile: Tile) -> [f64; 4] {
-        let count = f64::from(1u32 << tile.zoom);
+        let count = f64::from(Self::tile_count(tile.zoom));
         let west = f64::from(tile.x) / count * 360.0 - 180.0;
-        let east = f64::from(tile.x + 1) / count * 360.0 - 180.0;
+        let east = f64::from(tile.x.saturating_add(1)) / count * 360.0 - 180.0;
         let north = (std::f64::consts::PI * (1.0 - 2.0 * f64::from(tile.y) / count))
             .sinh()
             .atan()
             .to_degrees();
-        let south = (std::f64::consts::PI * (1.0 - 2.0 * f64::from(tile.y + 1) / count))
+        let south = (std::f64::consts::PI * (1.0 - 2.0 * f64::from(tile.y.saturating_add(1)) / count))
             .sinh()
             .atan()
             .to_degrees();
         [west, south, east, north]
     }
 
+    fn tile_count(zoom: u8) -> u32 {
+        1u32.checked_shl(u32::from(zoom.min(22))).unwrap_or(1 << 22)
+    }
+
     /// Fill `{z}`, `{x}`, and `{y}` in a tile URL template.
+    ///
+    /// Only `https://` templates are accepted. Unsafe schemes, loopback, link-local,
+    /// and private-network hosts return an empty string; use [`Self::try_url`] to see
+    /// the reason.
     pub fn url(self, template: &str, tile: Tile) -> String {
-        template
+        self.try_url(template, tile).unwrap_or_default()
+    }
+
+    /// Fill a tile URL after validating the scheme and host.
+    ///
+    /// # Errors
+    /// When the template is not an absolute `https://` URL or points at a loopback,
+    /// link-local, or private host.
+    pub fn try_url(self, template: &str, tile: Tile) -> Result<String, GeoError> {
+        let Some(rest) = template.strip_prefix("https://") else {
+            return Err(GeoError::Url("tile URLs must use https://".to_owned()));
+        };
+        let host = rest
+            .split(['/', '?', '#'])
+            .next()
+            .unwrap_or_default()
+            .split('@')
+            .next_back()
+            .unwrap_or_default()
+            .split(':')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let blocked = host.is_empty()
+            || host == "localhost"
+            || host == "::1"
+            || host.starts_with("127.")
+            || host.starts_with("10.")
+            || host.starts_with("192.168.")
+            || host.starts_with("169.254.")
+            || host
+                .strip_prefix("172.")
+                .and_then(|rest| rest.split('.').next())
+                .and_then(|octet| octet.parse::<u8>().ok())
+                .is_some_and(|octet| (16..=31).contains(&octet));
+        if blocked {
+            return Err(GeoError::Url("tile URL host is local or private".to_owned()));
+        }
+        Ok(template
             .replace("{z}", &tile.zoom.to_string())
             .replace("{x}", &tile.x.to_string())
-            .replace("{y}", &tile.y.to_string())
+            .replace("{y}", &tile.y.to_string()))
     }
 }
 
@@ -287,6 +333,8 @@ pub enum GeoError {
     Json(String),
     /// A geometry type this crate does not understand.
     Unsupported(String),
+    /// A tile URL is not an acceptable absolute HTTPS URL.
+    Url(String),
 }
 
 impl fmt::Display for GeoError {
@@ -294,6 +342,7 @@ impl fmt::Display for GeoError {
         match self {
             Self::Json(error) => write!(formatter, "GeoJSON error: {error}"),
             Self::Unsupported(kind) => write!(formatter, "unsupported GeoJSON geometry `{kind}`"),
+            Self::Url(error) => formatter.write_str(error),
         }
     }
 }
@@ -334,6 +383,25 @@ mod tests {
         assert!(bounds[0] <= 2.17 && 2.17 <= bounds[2]);
         assert!(bounds[1] <= 41.38 && 41.38 <= bounds[3]);
         assert!(grid.url("https://t/{z}/{x}/{y}.png", tile).contains("/6/32/23.png"));
+    }
+
+    #[test]
+    fn tile_urls_require_https_and_a_public_host() {
+        let grid = TileGrid::new(4);
+        let tile = grid.tile_for(0.0, 0.0);
+        assert!(grid.try_url("http://tiles.example/{z}/{x}/{y}.png", tile).is_err());
+        assert!(grid.try_url("https://127.0.0.1/{z}/{x}/{y}.png", tile).is_err());
+        assert!(grid.try_url("https://tiles.example/{z}/{x}/{y}.png", tile).is_ok());
+        assert!(grid.url("file:///tmp/{z}", tile).is_empty());
+    }
+
+    #[test]
+    fn an_out_of_range_zoom_does_not_overflow_the_tile_count() {
+        let grid = TileGrid { zoom: 255 };
+        let tile = grid.tile_for(0.0, 0.0);
+        assert_eq!(tile.zoom, 255);
+        let bounds = grid.bounds(tile);
+        assert!(bounds.iter().all(|value| value.is_finite()));
     }
 
     #[test]

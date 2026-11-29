@@ -253,7 +253,12 @@ fn cepstrum(values: &[f64], sample_rate: f64) -> Vec<[f64; 2]> {
 }
 
 fn next_power_of_two(value: usize) -> usize {
-    value.max(2).next_power_of_two()
+    /// Cap every FFT allocation; the correlation helpers only need a bounded prefix.
+    const MAX_LENGTH: usize = 1 << 20;
+    value
+        .clamp(2, MAX_LENGTH)
+        .checked_next_power_of_two()
+        .unwrap_or(MAX_LENGTH)
 }
 
 #[cfg(test)]

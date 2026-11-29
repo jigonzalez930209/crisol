@@ -175,3 +175,13 @@ fn a_newer_spec_version_is_rejected() {
         Err(crisol_host::HostError::UnsupportedVersion(_))
     ));
 }
+
+#[test]
+fn datasets_are_bounded_by_count() {
+    let mut host = Host::new(HostSpec::default()).expect("host");
+    for index in 0..64 {
+        host.try_set_dataset(format!("d{index}"), Dataset::new())
+            .expect("dataset");
+    }
+    assert!(host.try_set_dataset("overflow", Dataset::new()).is_err());
+}

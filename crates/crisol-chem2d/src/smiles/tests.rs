@@ -49,3 +49,12 @@ fn written_smiles_parses_back() {
         assert_eq!(reparsed.bonds.len(), graph.bonds.len(), "{source} -> {written}");
     }
 }
+
+#[test]
+fn the_most_negative_charge_does_not_overflow() {
+    let mut molecule = Molecule::new();
+    let id = molecule.add_atom(Element::from_symbol("N").expect("N"), [0.0, 0.0, 0.0]);
+    molecule.atom_mut(id).expect("atom").charge = i8::MIN;
+    let written = to_smiles(&molecule);
+    assert!(written.contains("-128"), "{written}");
+}

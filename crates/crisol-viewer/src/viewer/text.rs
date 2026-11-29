@@ -6,11 +6,35 @@ use super::ViewerError;
 
 /// A UTF-8 text file, split into line starts for cheap virtualized painting.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "TextFileRepr"))]
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TextFile {
     text: String,
     starts: Vec<usize>,
     max_columns: usize,
+}
+
+#[cfg(feature = "serde")]
+#[derive(serde::Deserialize)]
+#[allow(dead_code)]
+struct TextFileRepr {
+    #[serde(default)]
+    text: String,
+    #[serde(default)]
+    starts: Vec<usize>,
+    #[serde(default)]
+    max_columns: usize,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<TextFileRepr> for TextFile {
+    type Error = String;
+
+    fn try_from(repr: TextFileRepr) -> Result<Self, Self::Error> {
+        // `starts` and `max_columns` are derived indexes; trusting them let a small JSON
+        // file point a line start past the text and panic `show`.
+        Ok(Self::new(repr.text))
+    }
 }
 
 impl TextFile {
@@ -121,5 +145,19 @@ impl TextFile {
                     });
                 }
             });
+    }
+}
+
+#[cfg(all(test, feature = "serde"))]
+mod serde_tests {
+    use super::*;
+
+    #[test]
+    fn forged_line_starts_are_recomputed() {
+        let file: TextFile =
+            serde_json::from_str(r#"{"text":"a\nb","starts":[999999],"max_columns":999999}"#).expect("text file");
+        assert_eq!(file.len(), 2);
+        assert_eq!(file.line(0), "a");
+        assert_eq!(file.line(1), "b");
     }
 }

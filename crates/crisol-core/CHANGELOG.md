@@ -1,5 +1,30 @@
 # Changelog: crisol-core
 
+## 1.4.0
+
+Security hardening. The full audit matrix lives in `SECURITY_AUDIT.md`.
+
+- **Breaking:** `History`, `Dataset`, `TextFile`, `Table`, and `FilterSettings` now
+  validate untrusted deserialization; forged indices, cycles, impossible row counts, and
+  oversized filter parameters are rejected or recomputed.
+- **Breaking:** `CommandId` validates on deserialize; journal exports escape ids and
+  arguments with JSON/Rust literals.
+- **Breaking:** agent `Permissions` confirms are single-use and bound to the command id;
+  `Debug` redacts the token.
+- Query, `When`, JSON-pointer, and math-text parsers bound recursion; query chains and
+  bracket lists cannot overflow the stack.
+- `Patch::apply` rejects pointers deeper than 128 segments.
+- `atomic_write` uses `0o600` files and `StoragePaths::create` uses `0o700` directories;
+  the shared loader rejects files above 64 MiB.
+- Zarr validation rejects separators, empty chunks, overflow, and oversized metadata.
+- `JobQueue` runs at most eight workers and bounds its pending queue.
+- `Layout::normalize` reassigns duplicate editor-group ids; `Workspace::normalize`
+  normalizes named layouts.
+- `History` stops at 50,000 nodes and rejects cyclic or out-of-range serialized trees.
+- `FilterSettings` clamps Gaussian/window/order parameters before applying a filter.
+- SQLite uses a five-second progress deadline and caps blob rendering at 1 MiB.
+- `Element` deserialization accepts only 0 or 1..=118.
+
 ## 1.2.0
 
 Track B data fabric:

@@ -30,22 +30,28 @@ binary.
 
 1. **Read-only by default.** `apply_patch` and `run_command` fail with `read-only` unless
    the embedding application calls `Permissions::read_write()` or passes `--read-write`.
-2. **Command allow-list.** When set, a command id outside the list is denied before the
-   host sees it. An empty allow-list denies every command. Without an allow-list, only
-   commands the spec declares (`commands`, menu rows, button ids) can run; an invented id
-   is denied.
-3. **Confirmation for sensitive commands.** Commands marked `destructive` can require a
-   value that the client must supply in `arguments.confirmation`. The value is compared
-   to the configured token in constant time and is not logged. An empty token never
-   matches.
-4. **Audit log.** Every tool call, allowed or denied, is appended with a sequence number,
+2. **Command allow-list and frozen declarations.** When set, a command id outside the
+   list is denied before the host sees it. An empty allow-list denies every command.
+   Without an allow-list, only commands declared at startup (`commands`, menu rows, button
+   ids) can run; a patch cannot add a command and then invoke it. Disabled commands and
+   buttons are denied, and `apply_patch` cannot rewrite commands, menus, ids, tabs, or
+   structural paths.
+3. **Single-use confirmation for sensitive commands.** Destructive commands and
+   destructive buttons can require a value that the client supplies in
+   `arguments.confirmation`. The value is compared to the configured token in constant
+   time, is not logged, and is consumed on first use. An empty token never matches. The
+   token may be supplied with `CRISOL_CONFIRM_FILE`; the legacy `CRISOL_CONFIRM`
+   environment variable remains a fallback.
+4. **Replay policy.** `Automation::replay` requires an explicit `Permissions` value and
+   applies the same read-only, allow-list, and sensitive-command checks as MCP.
+5. **Audit log.** Every tool call, allowed or denied, is appended with a sequence number,
    the tool name, and a detail of at most 240 characters. The log keeps the last 10,000
    entries. `list_activity` returns it.
-5. **Local-only transport.** stdio; no listening socket, no network discovery.
-6. **Accessible names, not pixels.** The automation and MCP surfaces use the spec's roles
+6. **Local-only transport.** stdio; no listening socket, no network discovery.
+7. **Accessible names, not pixels.** The automation and MCP surfaces use the spec's roles
    and names. A model cannot click arbitrary screen coordinates through this interface.
-7. **Text rendering.** Agent messages render Markdown as text and code; the panel does not
-   execute links, HTML, or commands.
+8. **Text rendering.** Agent messages render Markdown as text and code; the panel does not
+   execute links, HTML, or commands, and bidi controls are shown as escapes.
 
 ## Known limits
 

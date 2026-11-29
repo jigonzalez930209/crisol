@@ -42,6 +42,9 @@ impl ActionQueue {
     pub fn push(&self, action: HostAction) {
         {
             let mut actions = self.actions.lock().unwrap_or_else(|error| error.into_inner());
+            if actions.len() >= 1024 {
+                actions.pop_front();
+            }
             actions.push_back(action);
         }
         if let Some(waker) = self.waker.lock().unwrap_or_else(|error| error.into_inner()).as_ref() {

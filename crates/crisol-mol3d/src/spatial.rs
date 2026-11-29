@@ -36,8 +36,11 @@ impl SpatialGrid {
 
     /// The cell key for a world position.
     pub fn key(&self, position: Vec3) -> (i32, i32, i32) {
-        let coordinate = |value: f64| ((value - self.origin.x) / self.cell_size).floor() as i32;
-        (coordinate(position.x), coordinate(position.y), coordinate(position.z))
+        (
+            ((position.x - self.origin.x) / self.cell_size).floor() as i32,
+            ((position.y - self.origin.y) / self.cell_size).floor() as i32,
+            ((position.z - self.origin.z) / self.cell_size).floor() as i32,
+        )
     }
 
     /// Atom indices whose cells intersect the camera frustum and viewport.
@@ -84,6 +87,16 @@ mod tests {
     use super::*;
     use crisol_chem_core::Element;
     use egui::pos2;
+
+    #[test]
+    fn the_cell_key_subtracts_each_axis_origin() {
+        let grid = SpatialGrid {
+            cell_size: 2.0,
+            origin: Vec3::new(10.0, 20.0, 30.0),
+            cells: BTreeMap::new(),
+        };
+        assert_eq!(grid.key(Vec3::new(12.0, 24.0, 36.0)), (1, 2, 3));
+    }
 
     #[test]
     fn culling_keeps_front_atoms_and_drops_atoms_behind_the_camera() {

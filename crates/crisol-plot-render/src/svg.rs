@@ -16,6 +16,9 @@ pub(crate) fn render(scene: &crate::layout::Scene, width: u32, height: u32) -> S
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\">"
     );
     for prim in &scene.prims {
+        if !prim_is_finite(prim) {
+            continue;
+        }
         match prim {
             Prim::Rect { rect, fill, stroke } => {
                 out.push_str("<rect ");
@@ -88,6 +91,20 @@ pub(crate) fn render(scene: &crate::layout::Scene, width: u32, height: u32) -> S
     }
     out.push_str("</svg>\n");
     out
+}
+
+fn prim_is_finite(prim: &Prim) -> bool {
+    match prim {
+        Prim::Rect { rect, .. } => [rect.left(), rect.top(), rect.width(), rect.height()]
+            .iter()
+            .all(|value| value.is_finite()),
+        Prim::Line { points, width, .. } => {
+            width.is_finite() && points.iter().all(|point| point.x.is_finite() && point.y.is_finite())
+        }
+        Prim::Polygon { points, .. } => points.iter().all(|point| point.x.is_finite() && point.y.is_finite()),
+        Prim::Circle { center, radius, .. } => center.x.is_finite() && center.y.is_finite() && radius.is_finite(),
+        Prim::Text { pos, size, .. } => pos.x.is_finite() && pos.y.is_finite() && size.is_finite(),
+    }
 }
 
 fn rect_attrs(out: &mut String, rect: ScreenRect) {

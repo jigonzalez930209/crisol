@@ -5,6 +5,13 @@ use crisol_chem_core::{Element, UnitCell};
 use crate::formats::FormatError;
 use crate::scene::Mol3dScene;
 
+/// Most symmetry operators expanded for one structure.
+const MAX_SYMMETRY_OPERATIONS: usize = 192;
+/// Most atom-site rows read from one file.
+const MAX_CIF_ROWS: usize = 100_000;
+/// Most atoms one expanded structure may contain.
+const MAX_CIF_ATOMS: usize = 200_000;
+
 /// Read a CIF, expanding the asymmetric unit through its symmetry operations.
 ///
 /// Supports the `_atom_site` loop with fractional or Cartesian coordinates and
@@ -14,30 +21,47 @@ use crate::scene::Mol3dScene;
 /// When the cell or the atom-site loop is missing or malformed.
 pub fn parse_cif(text: &str) -> Result<Mol3dScene, FormatError> {
     let cell = read_cell(text)?;
-    let operations = read_operations(text);
+    let mut operations = read_operations(text);
+    if operations.len() > MAX_SYMMETRY_OPERATIONS {
+        operations.truncate(MAX_SYMMETRY_OPERATIONS);
+    }
+    if operations.is_empty() {
+        operations.push(SymmetryOperation {
+            coefficients: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            translation: [0.0; 3],
+        });
+    }
     let rows = atom_rows(text)?;
+    if rows.len() > MAX_CIF_ROWS {
+        return Err(error("the CIF has too many atom rows"));
+    }
+    if rows.len().saturating_mul(operations.len()) > MAX_CIF_ATOMS {
+        return Err(error("the CIF expands to too many atoms"));
+    }
     let mut scene = Mol3dScene::default().with_cell(cell);
+    // Quantized positions make duplicate detection O(1); the nested scan was O(M^2)
+    // when a small file expanded to many equivalent sites.
+    let mut seen = std::collections::HashSet::new();
     for row in rows {
         let base = row.position;
-        let generated = if operations.is_empty() {
-            vec![base]
-        } else {
-            operations
-                .iter()
-                .map(|operation| apply_operation(operation, base))
-                .collect()
-        };
-        for fractional in generated {
+        for operation in &operations {
+            let fractional = apply_operation(operation, base);
+            if !fractional.iter().all(|value| value.is_finite()) {
+                continue;
+            }
             let fractional = fractional.map(|value| value.rem_euclid(1.0));
             let cartesian = cell.fractional_to_cartesian(fractional);
-            let duplicate = scene.atoms.iter().any(|atom| {
-                (atom.position.x - cartesian[0]).abs() < 1.0e-3
-                    && (atom.position.y - cartesian[1]).abs() < 1.0e-3
-                    && (atom.position.z - cartesian[2]).abs() < 1.0e-3
-                    && atom.element == row.element
-            });
-            if duplicate {
+            let key = (
+                (cartesian[0] * 1000.0).round() as i64,
+                (cartesian[1] * 1000.0).round() as i64,
+                (cartesian[2] * 1000.0).round() as i64,
+                row.element.atomic_number(),
+            );
+            if !seen.insert(key) {
                 continue;
+            }
+            if scene.atoms.len() >= MAX_CIF_ATOMS {
+                return Err(error("the CIF expands to too many atoms"));
             }
             let id = scene.push_atom(row.element, cartesian);
             if let Some(atom) = scene.atoms.iter_mut().rev().find(|atom| atom.id == id) {
@@ -344,6 +368,21 @@ mod tests {
         let text = "_cell_length_a 5\n_cell_length_b 5\n_cell_length_c 5\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\nloop_\n_symmetry_equiv_pos_as_xyz\n  'x, y, z'\n  '-x, -y, -z'\nloop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\nC1 C 0.25 0.25 0.25\n";
         let scene = parse_cif(text).expect("cif loop");
         assert_eq!(scene.atoms.len(), 2);
+    }
+
+    #[test]
+    fn a_small_file_cannot_expand_to_unbounded_atoms() {
+        let mut text = String::from(
+            "_cell_length_a 10\n_cell_length_b 10\n_cell_length_c 10\n_cell_angle_alpha 90\n_cell_angle_beta 90\n_cell_angle_gamma 90\nloop_\n_symmetry_equiv_pos_as_xyz\n",
+        );
+        for index in 0..1000 {
+            text.push_str(&format!("  'x+{index}/2000,y,z'\n"));
+        }
+        text.push_str("loop_\n_atom_site_label\n_atom_site_type_symbol\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n");
+        for index in 0..1100 {
+            text.push_str(&format!("C{index} C 0.1 0.1 0.1\n"));
+        }
+        assert!(parse_cif(&text).is_err());
     }
 
     #[test]

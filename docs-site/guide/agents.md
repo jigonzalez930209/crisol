@@ -43,8 +43,11 @@ The server speaks MCP over stdio: newline-delimited JSON-RPC 2.0, `initialize`,
 | `run_command` | write + allow-list | Command id and resulting events |
 
 Read-only is the default. `--read-write` enables mutations, `--allow save` limits the
-commands, and `--confirm token` requires `arguments.confirmation == "token"` for commands
-whose category is `destructive`.
+commands, and destructive commands or buttons require `arguments.confirmation` to match
+the configured single-use token. The token is consumed on first use; prefer
+`CRISOL_CONFIRM_FILE` over the legacy `CRISOL_CONFIRM` environment variable. Commands are
+frozen when the server starts, disabled controls are denied, and `apply_patch` cannot
+rewrite commands, menus, widget ids, or structural paths.
 
 ```rust
 use crisol_agent::{McpServer, Permissions};
@@ -101,13 +104,14 @@ let flow = Automation {
         },
     ],
 };
-let events = flow.replay(&mut host)?;
+let events = flow.replay(&mut host, &Permissions::read_write())?;
 assert!(events.iter().any(|event| format!("{event:?}").contains("save")));
 ```
 
-`replay` runs headless against a `Host`, so it works in CI without a display. Flows are
-serializable (`serde`); record them from the journal and check the spec or a screenshot
-after each step.
+`replay` runs headless against a `Host`, so it works in CI without a display. It takes
+the same `Permissions` policy as MCP: trusted local flows pass `Permissions::read_write()`
+and untrusted recordings need a command allow-list. Flows are serializable (`serde`);
+record them from the journal and check the spec or a screenshot after each step.
 
 ## Agent panel
 

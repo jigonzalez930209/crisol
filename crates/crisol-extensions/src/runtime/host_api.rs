@@ -10,6 +10,11 @@ use super::{
 };
 use crate::manifest::Capability;
 
+const MAX_JSON_BYTES: usize = 16 * 1024;
+const MAX_LOG_MESSAGE_BYTES: usize = 4 * 1024;
+const MAX_PATH_BYTES: usize = 4 * 1024;
+const MAX_FILE_READ_BYTES: usize = 64 * 1024 * 1024;
+
 /// Register every `workbench.*` import on `linker`.
 pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError> {
     linker
@@ -20,7 +25,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 let Some(memory) = memory(&caller) else {
                     return -1;
                 };
-                let Some(text) = read_string(&memory, &caller, ptr, len) else {
+                let Some(text) = read_string_limited(&memory, &caller, ptr, len, MAX_JSON_BYTES) else {
                     return -2;
                 };
                 let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
@@ -87,7 +92,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 let Some(memory) = memory(&caller) else {
                     return;
                 };
-                let Some(message) = read_string(&memory, &caller, ptr, len) else {
+                let Some(message) = read_string_limited(&memory, &caller, ptr, len, MAX_LOG_MESSAGE_BYTES) else {
                     return;
                 };
                 let extension = caller.data().extension.clone();
@@ -106,7 +111,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 let Some(memory) = memory(&caller) else {
                     return -1;
                 };
-                let Some(path) = read_string(&memory, &caller, path_ptr, path_len) else {
+                let Some(path) = read_string_limited(&memory, &caller, path_ptr, path_len, MAX_PATH_BYTES) else {
                     return -2;
                 };
                 let granted = caller
@@ -118,6 +123,18 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                         _ => None,
                     })
                     .collect::<Vec<_>>();
+                if granted.is_empty() {
+                    return -3;
+                }
+                if out_ptr < 0 || out_cap < 0 {
+                    return -6;
+                }
+                let start = out_ptr as usize;
+                let memory_size = memory.data_size(&caller);
+                if start >= memory_size {
+                    return -6;
+                }
+                let capacity = (out_cap as usize).min(memory_size - start).min(MAX_FILE_READ_BYTES);
                 let Ok(path) = std::fs::canonicalize(&path) else {
                     return -4;
                 };
@@ -137,7 +154,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 if !metadata.is_file() {
                     return -4;
                 }
-                let capacity = out_cap.max(0) as u64;
+                let capacity = capacity as u64;
                 if metadata.len() > capacity {
                     return -5;
                 }
@@ -168,7 +185,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 let Some(memory) = memory(&caller) else {
                     return -1;
                 };
-                let Some(name) = read_string(&memory, &caller, ptr, len) else {
+                let Some(name) = read_string_limited(&memory, &caller, ptr, len, MAX_PATH_BYTES) else {
                     return -2;
                 };
                 if !caller.data().granted.contains(&Capability::Data) {
@@ -191,7 +208,7 @@ pub(super) fn link(linker: &mut Linker<HostState>) -> Result<(), ExtensionError>
                 let Some(memory) = memory(&caller) else {
                     return;
                 };
-                let Some(value) = read_string(&memory, &caller, ptr, len) else {
+                let Some(value) = read_string_limited(&memory, &caller, ptr, len, MAX_JSON_BYTES) else {
                     return;
                 };
                 if caller.data().granted.contains(&Capability::Selection) {
@@ -212,13 +229,19 @@ fn memory(caller: &Caller<'_, HostState>) -> Option<Memory> {
     }
 }
 
-fn read_string(memory: &Memory, caller: &Caller<'_, HostState>, ptr: i32, len: i32) -> Option<String> {
+fn read_string_limited(
+    memory: &Memory,
+    caller: &Caller<'_, HostState>,
+    ptr: i32,
+    len: i32,
+    limit: usize,
+) -> Option<String> {
     if ptr < 0 || len < 0 {
         return None;
     }
     let (start, length) = (ptr as usize, len as usize);
     // Check the range before allocating: `len` comes from the module and can be 2 GiB.
-    if start.checked_add(length)? > memory.data_size(caller) {
+    if length > limit || start.checked_add(length)? > memory.data_size(caller) {
         return None;
     }
     let mut buffer = vec![0u8; length];

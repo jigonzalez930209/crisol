@@ -8,6 +8,9 @@
 use crisol::{ThemeId, eframe};
 use wasm_bindgen::prelude::*;
 
+// The shared gallery is example code with hand-checked indices; the lints stay on for
+// the web entry point itself.
+#[allow(clippy::indexing_slicing, clippy::string_slice)]
 #[path = "../../examples/scenes/scenes.rs"]
 mod scenes;
 
@@ -16,6 +19,7 @@ mod scenes;
 pub struct WebHandle {
     runner: eframe::WebRunner,
     inbox: std::cell::RefCell<Option<scenes::SharedInbox>>,
+    started: std::cell::Cell<bool>,
 }
 
 impl Default for WebHandle {
@@ -33,12 +37,16 @@ impl WebHandle {
         Self {
             runner: eframe::WebRunner::new(),
             inbox: std::cell::RefCell::new(None),
+            started: std::cell::Cell::new(false),
         }
     }
 
     /// Start the scene described by `query` on `canvas`. Called once from JavaScript.
     #[wasm_bindgen]
     pub async fn start(&self, canvas: web_sys::HtmlCanvasElement, query: String) -> Result<(), JsValue> {
+        if self.started.replace(true) {
+            return Err(JsValue::from_str("the scene has already started"));
+        }
         let params = scenes::Params::parse(&query);
         let embedded = params.embedded;
         let app = scenes::SceneApp::new(params).with_saver(Box::new(download));
@@ -51,9 +59,14 @@ impl WebHandle {
                 _ => true,
             });
         }
-        self.runner
+        let result = self
+            .runner
             .start(canvas, options, Box::new(move |_| Ok(Box::new(app))))
-            .await
+            .await;
+        if result.is_err() {
+            self.started.set(false);
+        }
+        result
     }
 
     /// Switch the theme (a setting string such as `github-dark`) without losing state.

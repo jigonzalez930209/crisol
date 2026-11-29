@@ -134,6 +134,39 @@ fn the_id_pass_picks_a_bond_and_reports_background() {
 }
 
 #[test]
+fn a_pick_larger_than_the_texture_limit_returns_none() {
+    let Some((device, queue)) = test_device() else {
+        return;
+    };
+    let mut resources = Resources::new(&device);
+    let atom = AtomId::new(1, 1);
+    let camera = Camera3D::default();
+    let viewport = Rect::from_min_size(Pos2::ZERO, egui::vec2(200.0, 150.0));
+    resources.upload(
+        &device,
+        &queue,
+        9,
+        &[Instance {
+            center: [0.0, 0.0, 0.0],
+            radius: 1.0,
+            color: [1.0, 0.5, 0.0, 1.0],
+            pick: 1,
+            _pad: [0; 3],
+        }],
+        &[],
+        &test_uniform(camera, viewport),
+    );
+    let limit = device.limits().max_texture_dimension_2d;
+    let huge = Rect::from_min_size(Pos2::ZERO, egui::vec2(limit as f32 + 1.0, 10.0));
+    let request = PickRequest {
+        pointer: Pos2::new(1.0, 1.0),
+        result: Arc::new(Mutex::new(None)),
+    };
+    pick::read_pick(&device, &queue, &resources, &request, 9, huge, 1.0, &[atom], &[]);
+    assert_eq!(request.result.lock().expect("lock").as_ref().copied(), Some(None));
+}
+
+#[test]
 fn the_wgsl_parses_and_validates() {
     let module = naga::front::wgsl::parse_str(shader::WGSL).expect("wgsl parses");
     let mut validator = naga::valid::Validator::new(

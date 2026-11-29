@@ -119,19 +119,19 @@ of that split, already extracted.
 Default inner size **980 × 720**, minimum **640 × 420**, decorations **off**.
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│ [M] File Edit View Go Help  ‹ ›        Document.md •        ▥ 🔍 ⌘ ⚙ │ – ▢ ✕ │ 34  title bar
-├──────────────────┬───────────────────────────────────────────────────────────────┤
-│ WORKSPACE  ⊕ ⊞ ↻ ⌃│ ⓜ README.md  ⓜ Document.md ×         ◉│✎│◫  +  ⋯  ⟲ │ 34  tab strip
-│ › 📁 assets       ├───────────────────────────────────────────────────────────────┤
-│ ⌄ 📂 docs         │ (banner: conflict / missing file, optional)                    │
-│     ⓜ guide.md    │                                                               │
-│ ▍ⓜ Document.md   │                  central panel (editor / preview / split)      │
-│   ⓘ README.md     │                                                               │
-│ 260 (resizable)   │                                                               │
-│                   ├───────────────────────────────────────────────────────────────┤
-│                   │ …/docs/Document.md │ Saved │ Ln 1, Col 1   Markdown│Spaces: 4│LF│UTF-8 │ 24 status
-└──────────────────┴───────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ [M] File Edit View Go Help  ‹ ›        Document.md •        ▥ 🔍 ⌘ ⚙ │ – ▢ ✕ │ 34  title bar         │ 
+├─────────────────────┬─────────────────────────────────────────────────────────────────────────────────┤
+│ WORKSPACE  ⊕ ⊞ ↻ ⌃  │ ⓜ README.md  ⓜ Document.md ×         ◉│✎│◫  +  ⋯  ⟲ │ 34  tab strip
+│ › 📁 assets         ├─────────────────────────────────────────────────────────────────────────────────┤
+│ ⌄ 📂 docs           │ (banner: conflict / missing file, optional)                                     │
+│     ⓜ guide.md     │                                                                                 │
+│ ▍ⓜ Document.md     │                  central panel (editor / preview / split)                       │
+│   ⓘ README.md      │                                                                                 │
+│ 260 (resizable)     │                                                                                 │
+│                     ├─────────────────────────────────────────────────────────────────────────────────┤
+│                     │ …/docs/Document.md │ Saved │ Ln 1, Col 1   Markdown│Spaces: 4│LF│UTF-8│24 status│
+└─────────────────────┴─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 **Panel order in `ui()` is fixed.** egui lays panels out in the order they are shown:

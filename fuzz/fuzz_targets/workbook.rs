@@ -8,10 +8,11 @@ use crisol_core::data::WorkbookSource;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|bytes: &[u8]| {
-    let directory = std::env::temp_dir().join(format!("crisol-fuzz-{}", std::process::id()));
-    let _ = std::fs::create_dir_all(&directory);
+    let Ok(directory) = tempfile::Builder::new().prefix("crisol-fuzz-").tempdir() else {
+        return;
+    };
     for extension in ["xlsx", "xls", "ods"] {
-        let path = directory.join(format!("input.{extension}"));
+        let path = directory.path().join(format!("input.{extension}"));
         if std::fs::write(&path, bytes).is_ok() {
             let _ = WorkbookSource::open(&path);
         }

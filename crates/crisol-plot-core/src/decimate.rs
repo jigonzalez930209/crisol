@@ -65,10 +65,15 @@ pub fn simplify(points: Vec<ScreenPoint>, tolerance: f32) -> Vec<ScreenPoint> {
 /// Unlike [`thin`], a curve that retraces itself (the cycles of a voltammogram) draws
 /// its markers once. Points outside the frame (plus a cell) are skipped.
 pub fn one_per_cell(transform: &Transform, data: &[[f64; 2]], cell: f32) -> Vec<usize> {
+    // At most 4096 x 4096 cells: a forged frame or a tiny `cell` used to multiply out to
+    // an arbitrarily large bit vector.
+    const MAX_CELLS: f32 = 4096.0;
+    let cell = if cell.is_finite() && cell > 0.0 { cell } else { 1.0 };
     let frame = transform.frame.expand(cell);
-    let columns = (frame.width() / cell).ceil() as usize + 1;
-    let rows = (frame.height() / cell).ceil() as usize + 1;
-    let mut seen = vec![0u64; (columns * rows).div_ceil(64)];
+    let cell = cell.max(frame.width() / MAX_CELLS).max(frame.height() / MAX_CELLS);
+    let columns = ((frame.width() / cell).ceil() as usize).saturating_add(1).min(4097);
+    let rows = ((frame.height() / cell).ceil() as usize).saturating_add(1).min(4097);
+    let mut seen = vec![0u64; columns.saturating_mul(rows).div_ceil(64)];
     let mut indices = Vec::new();
     for (index, point) in data.iter().enumerate() {
         let position = transform.to_screen(*point);
@@ -77,10 +82,12 @@ pub fn one_per_cell(transform: &Transform, data: &[[f64; 2]], cell: f32) -> Vec<
         }
         let column = ((position.x - frame.left()) / cell) as usize;
         let row = ((position.y - frame.top()) / cell) as usize;
-        let bit = row.min(rows - 1) * columns + column.min(columns - 1);
+        let bit = row.min(rows.saturating_sub(1)).saturating_mul(columns) + column.min(columns.saturating_sub(1));
         let (word, mask) = (bit / 64, 1u64 << (bit % 64));
-        if seen[word] & mask == 0 {
-            seen[word] |= mask;
+        if let Some(slot) = seen.get_mut(word)
+            && *slot & mask == 0
+        {
+            *slot |= mask;
             indices.push(index);
         }
     }
@@ -115,6 +122,20 @@ pub fn thin(transform: &Transform, data: &[[f64; 2]], spacing: f32) -> Vec<usize
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_huge_frame_does_not_allocate_an_unbounded_cell_grid() {
+        let transform = Transform {
+            frame: ScreenRect::from_min_size(ScreenPoint::ZERO, 1.0e30, 1.0e30),
+            view: Bounds::from_corners([-1.0, -1.0], [1.0, 1.0]),
+            x_scale: Scale::Linear,
+            y_scale: Scale::Linear,
+            y2: None,
+        };
+        let data = [[0.0, 0.0], [1.0, 1.0]];
+        let indices = one_per_cell(&transform, &data, 0.000_001);
+        assert!(indices.len() <= data.len());
+    }
     use crate::axis::Scale;
     use crate::transform::ScreenRect;
     use crisol_core::data::Bounds;

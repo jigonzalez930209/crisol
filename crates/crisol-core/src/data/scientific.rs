@@ -11,7 +11,7 @@ use std::path::Path;
 
 use super::column::Column;
 use super::dataset::Dataset;
-use super::source::DataError;
+use super::source::{DataError, read_limited};
 
 #[cfg(all(feature = "hdf5", feature = "threads"))]
 /// Read the numeric datasets of an HDF5 file.
@@ -86,6 +86,16 @@ pub fn read_netcdf(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
 }
 
 #[cfg(all(feature = "zarr", feature = "threads"))]
+/// Largest number of cells a Zarr array may materialize.
+const MAX_ZARR_ELEMENTS: u64 = 50_000_000;
+/// Largest number of chunks the reader will iterate.
+const MAX_ZARR_CHUNKS: u64 = 100_000;
+/// Largest decompressed chunk accepted from disk.
+const MAX_ZARR_CHUNK_BYTES: u64 = 64 * 1024 * 1024;
+/// Largest `.zarray` metadata document accepted.
+const MAX_ZARR_METADATA_BYTES: u64 = 1024 * 1024;
+
+#[cfg(all(feature = "zarr", feature = "threads"))]
 /// Read a Zarr v2 array directory.
 ///
 /// Supports C-order `<f8`, `<f4`, `<i8`, and `<i4` arrays with no compressor.
@@ -108,15 +118,23 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
         .and_then(serde_json::Value::as_array)
         .ok_or_else(|| DataError::Unsupported("Zarr metadata has no shape".to_owned()))?
         .iter()
-        .filter_map(serde_json::Value::as_u64)
-        .collect::<Vec<_>>();
+        .map(|entry| {
+            entry
+                .as_u64()
+                .ok_or_else(|| DataError::Unsupported("Zarr shape entries must be unsigned integers".to_owned()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let chunks = value
         .get("chunks")
         .and_then(serde_json::Value::as_array)
         .ok_or_else(|| DataError::Unsupported("Zarr metadata has no chunks".to_owned()))?
         .iter()
-        .filter_map(serde_json::Value::as_u64)
-        .collect::<Vec<_>>();
+        .map(|entry| {
+            entry
+                .as_u64()
+                .ok_or_else(|| DataError::Unsupported("Zarr chunk entries must be unsigned integers".to_owned()))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
     let dtype = value
         .get("dtype")
         .and_then(serde_json::Value::as_str)
@@ -130,11 +148,43 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
         .get("dimension_separator")
         .and_then(serde_json::Value::as_str)
         .unwrap_or(".");
+    if separator != "." && separator != "/" {
+        return Err(DataError::Unsupported(
+            "Zarr dimension_separator must be `.` or `/`".to_owned(),
+        ));
+    }
     if shape.len() != chunks.len() || !matches!(shape.len(), 1 | 2) {
         return Err(DataError::Unsupported(
             "only 1D and 2D Zarr arrays are supported".to_owned(),
         ));
     }
+    if chunks.iter().any(|chunk| *chunk == 0) {
+        return Err(DataError::Unsupported(
+            "Zarr chunks must be greater than zero".to_owned(),
+        ));
+    }
+    let elements = shape
+        .iter()
+        .try_fold(1u64, |total, dimension| total.checked_mul(*dimension))
+        .ok_or_else(|| DataError::Unsupported("Zarr shape overflows".to_owned()))?;
+    if elements > MAX_ZARR_ELEMENTS {
+        return Err(DataError::Unsupported(format!(
+            "Zarr array has {elements} elements; the limit is {MAX_ZARR_ELEMENTS}"
+        )));
+    }
+    let chunk_count = chunks
+        .iter()
+        .zip(&shape)
+        .try_fold(1u64, |total, (chunk, dimension)| {
+            total.checked_mul(dimension.div_ceil(*chunk))
+        })
+        .ok_or_else(|| DataError::Unsupported("Zarr chunk count overflows".to_owned()))?;
+    if chunk_count > MAX_ZARR_CHUNKS {
+        return Err(DataError::Unsupported(format!(
+            "Zarr array has {chunk_count} chunks; the limit is {MAX_ZARR_CHUNKS}"
+        )));
+    }
+    let root = std::fs::canonicalize(path).map_err(|error| DataError::Connector(error.to_string()))?;
     let fill = value
         .get("fill_value")
         .and_then(serde_json::Value::as_f64)
@@ -146,7 +196,7 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
             return Err(DataError::Unsupported(format!("unsupported Zarr dtype `{other}`")));
         }
     };
-    let mut values = vec![fill; shape.iter().product::<u64>() as usize];
+    let mut values = vec![fill; elements as usize];
     let width = shape.last().copied().unwrap_or(1) as usize;
     let chunk_width = chunks.last().copied().unwrap_or(1) as usize;
     let rows = shape.first().copied().unwrap_or(1) as usize;
@@ -160,7 +210,7 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
             } else {
                 format!("{chunk_y}{separator}{chunk_x}")
             };
-            let Some(bytes) = read_chunk(&path.join(key)) else {
+            let Some(bytes) = read_chunk(&root, &key) else {
                 continue;
             };
             let start_x = chunk_x * chunk_width;
@@ -201,12 +251,25 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
 
 #[cfg(feature = "threads")]
 fn read_text(path: &Path) -> Result<String, DataError> {
-    std::fs::read_to_string(path).map_err(|error| DataError::Connector(error.to_string()))
+    let bytes = read_limited(path)?;
+    if bytes.len() as u64 > MAX_ZARR_METADATA_BYTES {
+        return Err(DataError::Connector("Zarr metadata is too large".to_owned()));
+    }
+    String::from_utf8(bytes).map_err(|error| DataError::Connector(error.to_string()))
 }
 
 #[cfg(feature = "threads")]
-fn read_chunk(path: &Path) -> Option<Vec<u8>> {
-    std::fs::read(path).ok()
+fn read_chunk(root: &Path, key: &str) -> Option<Vec<u8>> {
+    let candidate = root.join(key);
+    let path = std::fs::canonicalize(candidate).ok()?;
+    if !path.starts_with(root) || !path.is_file() {
+        return None;
+    }
+    let metadata = std::fs::metadata(&path).ok()?;
+    if metadata.len() > MAX_ZARR_CHUNK_BYTES {
+        return None;
+    }
+    read_limited(path).ok()
 }
 
 /// Turn a row-major numeric block into columns. Rank 1 is one column; rank 2 is one
@@ -249,5 +312,33 @@ mod tests {
         assert_eq!(two[1].name, "m[1]");
         assert!(columns_from_flat("bad", &[2], vec![]).is_ok());
         assert!(columns_from_flat("bad", &[1, 2, 3], vec![1.0]).is_err());
+    }
+
+    #[cfg(all(feature = "zarr", feature = "threads", not(target_family = "wasm")))]
+    #[test]
+    fn zarr_metadata_rejects_separator_traversal_zero_chunks_and_overflow() {
+        use std::path::PathBuf;
+
+        let root = std::env::temp_dir().join(format!("crisol-zarr-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).expect("temp zarr");
+        let write = |shape: &str, chunks: &str, separator: &str| {
+            std::fs::write(
+                root.join(".zarray"),
+                format!(
+                    r#"{{"dtype":"<f8","shape":{shape},"chunks":{chunks},"compressor":null,"fill_value":0,"dimension_separator":"{separator}"}}"#
+                ),
+            )
+            .expect("metadata");
+        };
+
+        write("[2]", "[1]", "../outside");
+        assert!(read_zarr(&root).is_err(), "traversal separator must be rejected");
+        write("[2]", "[0]", ".");
+        assert!(read_zarr(&root).is_err(), "zero chunks must be rejected");
+        write("[18446744073709551615]", "[1]", ".");
+        assert!(read_zarr(&root).is_err(), "shape overflow must be rejected");
+
+        let _ = std::fs::remove_dir_all(PathBuf::from(root));
     }
 }

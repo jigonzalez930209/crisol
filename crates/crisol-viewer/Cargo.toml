@@ -1,6 +1,6 @@
 [package]
 name = "crisol-viewer"
-version = "1.14.0"
+version = "1.15.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -22,7 +22,7 @@ default = ["formats", "workbook"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG.
 formats = ["dep:serde_json", "dep:serde_norway", "dep:toml", "dep:pulldown-cmark", "dep:image"]
 # Spreadsheet files through `calamine`.
-workbook = ["formats", "dep:calamine"]
+workbook = ["formats", "dep:calamine", "dep:zip"]
 # Delimited files render in the data grid.
 csv = ["crisol-core/csv"]
 # Serializable viewer types.
@@ -30,9 +30,10 @@ serde = ["dep:serde", "crisol-core/serde"]
 
 [dependencies]
 egui = { version = "0.37", features = ["default_fonts"] }
-crisol-core = { path = "../crisol-core", version = "=1.3.0", default-features = false, features = ["data", "threads"] }
-crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.14.0", default-features = false, features = ["lucide-icons"] }
+crisol-core = { path = "../crisol-core", version = "=1.4.0", default-features = false, features = ["data", "threads"] }
+crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.15.0", default-features = false, features = ["lucide-icons"] }
 calamine = { version = "0.38", default-features = false, optional = true }
+zip = { version = "9", default-features = false, optional = true }
 serde_json = { version = "1", optional = true }
 serde_norway = { version = "0.9", optional = true }
 toml = { version = "0.8", optional = true }

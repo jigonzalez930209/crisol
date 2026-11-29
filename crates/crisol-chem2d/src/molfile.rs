@@ -37,6 +37,10 @@ impl From<crisol_chem_core::ChemError> for MolfileError {
 
 /// Write a V2000 molfile.
 pub fn to_v2000(molecule: &Molecule2D, name: &str) -> String {
+    if molecule.atoms.len() > 999 || molecule.bonds.len() > 999 {
+        return to_v3000(molecule, name);
+    }
+    let name = sanitize_name(name);
     let mut output = format!(
         "{name}\n  crisol\n\n{:>3}{:>3}  0  0  0  0  0  0  0  0999 V2000\n",
         molecule.atoms.len(),
@@ -192,6 +196,7 @@ pub fn from_molfile(text: &str) -> Result<Molecule2D, MolfileError> {
 
 /// Write a V3000 molfile.
 pub fn to_v3000(molecule: &Molecule2D, name: &str) -> String {
+    let name = sanitize_name(name);
     let mut output = format!(
         "{name}\n  crisol\n\n  0  0  0  0  0  0  0  0  0  0999 V3000\nM  V30 BEGIN CTAB\nM  V30 COUNTS {} {} 0 0 0\nM  V30 BEGIN ATOM\n",
         molecule.atoms.len(),
@@ -307,6 +312,10 @@ pub fn from_v3000(text: &str) -> Result<Molecule2D, MolfileError> {
     Ok(molecule)
 }
 
+fn sanitize_name(name: &str) -> String {
+    name.replace(['\n', '\r'], " ").replace("$$$$", "$ $ $ $")
+}
+
 /// Write an SDF with one molecule per record.
 pub fn to_sdf(documents: &[crate::document::ChemDocument]) -> String {
     let mut output = String::new();
@@ -418,6 +427,19 @@ mod tests {
                 .iter()
                 .all(|record| record.as_ref().is_ok_and(|molecule| molecule.atoms.len() == 3))
         );
+    }
+
+    #[test]
+    fn a_record_name_cannot_inject_a_newline_or_an_sdf_delimiter() {
+        let text = to_sdf(&[crate::document::ChemDocument {
+            id: crisol_chem_core::DocumentId::new(1),
+            name: "bad\n$$$$\nM  END".to_owned(),
+            molecule: water(),
+            superatoms: Vec::new(),
+            annotations: Vec::new(),
+        }]);
+        assert_eq!(text.matches("$$$$").count(), 1);
+        assert!(!text.contains("bad\n"), "{text}");
     }
 
     #[test]

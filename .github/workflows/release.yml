@@ -54,7 +54,7 @@ jobs:
       # `cargo metadata` needs no particular toolchain; skip the rust-toolchain.toml download.
       RUSTUP_TOOLCHAIN: stable
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Version, changelog, skill
         run: |
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
@@ -83,7 +83,7 @@ jobs:
     name: checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: System dependencies
         run: |
           sudo apt-get update
@@ -91,11 +91,11 @@ jobs:
             libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
             libxcursor-dev libxrandr-dev libgl1-mesa-dev \
             mesa-vulkan-drivers libvulkan1 xvfb
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: checks
           save-if: ${{ env.SAVE_CACHE }}
@@ -111,20 +111,20 @@ jobs:
     name: npm package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: npm
           save-if: ${{ env.SAVE_CACHE }}
           workspaces: crates/crisol-wasm -> target
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         with:
           tool: wasm-pack
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
       - name: Build npm package
@@ -133,7 +133,7 @@ jobs:
           npm run build
           npm run types:check
           npm pack
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: npm
           path: crates/crisol-wasm/crisol-*.tgz
@@ -156,17 +156,17 @@ jobs:
     needs: [versions, checks]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
             libxcursor-dev libxrandr-dev libgl1-mesa-dev
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: crates
           save-if: false
@@ -198,9 +198,10 @@ jobs:
             return 1
           }
           # spec: REL-01
-          # The core is published first because the split crates pin it exactly; the
-          # chemistry plugins still have their own tags.
+          # The core and chemistry base are published first because the split crates and
+          # the chemistry views pin them. The chemistry views also accept their own tags.
           publish -p crisol-core
+          publish -p crisol-chem-core
           publish -p crisol-plot-core
           publish -p crisol-ui-kit
           publish -p crisol-plot-render
@@ -210,6 +211,8 @@ jobs:
           publish
           publish -p crisol-host
           publish -p crisol-chem-model
+          publish -p crisol-chem2d
+          publish -p crisol-mol3d
           publish -p crisol-extension-sdk
           publish -p crisol-extensions
           publish -p crisol-agent
@@ -228,21 +231,21 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
             libxcursor-dev libxrandr-dev libgl1-mesa-dev
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: wheels-linux-${{ matrix.arch }}
           save-if: ${{ env.SAVE_CACHE }}
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@423a6347767a8b16e65c2a7a7042e4a921528da8 # v1
         with:
           command: build
           target: ${{ matrix.arch }}
@@ -250,7 +253,7 @@ jobs:
           args: --release --locked --out dist --manifest-path crates/crisol-python/Cargo.toml
       - name: Source distribution
         if: matrix.arch == 'x86_64'
-        uses: PyO3/maturin-action@v1
+        uses: PyO3/maturin-action@423a6347767a8b16e65c2a7a7042e4a921528da8 # v1
         with:
           command: sdist
           args: --out dist --manifest-path crates/crisol-python/Cargo.toml
@@ -261,7 +264,7 @@ jobs:
           cp crates/crisol-c/include/crisol.h c-abi/include/
           cp target/release/libcrisol_c.so c-abi/
           zip -qr dist/crisol-c-linux-${{ matrix.arch }}.zip c-abi
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: linux-${{ matrix.arch }}
           path: dist/*
@@ -282,15 +285,15 @@ jobs:
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: wheels-macos-${{ matrix.arch }}
           save-if: ${{ env.SAVE_CACHE }}
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@423a6347767a8b16e65c2a7a7042e4a921528da8 # v1
         with:
           command: build
           target: ${{ matrix.target }}
@@ -302,7 +305,7 @@ jobs:
           cp crates/crisol-c/include/crisol.h c-abi/include/
           cp target/release/libcrisol_c.dylib target/release/libcrisol_c.a c-abi/
           zip -qr dist/crisol-c-macos-${{ matrix.arch }}.zip c-abi
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-${{ matrix.arch }}
           path: dist/*
@@ -311,15 +314,15 @@ jobs:
     name: wheels windows amd64
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           shared-key: wheels-windows
           save-if: ${{ env.SAVE_CACHE }}
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@423a6347767a8b16e65c2a7a7042e4a921528da8 # v1
         with:
           command: build
           target: x86_64-pc-windows-msvc
@@ -333,7 +336,7 @@ jobs:
           cp target/release/crisol_c.dll target/release/crisol_c.dll.lib \
             target/release/crisol_c.lib c-abi/
           7z a -tzip -bd dist/crisol-c-windows-x86_64.zip c-abi > /dev/null
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows
           path: dist/*
@@ -351,11 +354,11 @@ jobs:
             os: ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: linux-x86_64
           path: dist
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
       - name: Import the installed wheel
@@ -376,12 +379,12 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: dist
           merge-multiple: true
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
@@ -391,7 +394,7 @@ jobs:
           mv dist/*.whl dist/*.tar.gz python/
       - name: Publish Python wheels
         # spec: REL-02
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
           packages-dir: python
@@ -425,13 +428,13 @@ jobs:
     needs: [publish]
     runs-on: ubuntu-latest
     steps:
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: "22"
       - name: Install from crates.io, PyPI, and npm

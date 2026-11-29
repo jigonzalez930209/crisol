@@ -159,6 +159,7 @@ export default defineConfig({
           items: [
             { text: 'API map', link: '/reference/api-map' },
             { text: 'Agent threat model', link: '/reference/agent-threat-model' },
+            { text: 'Security hardening 1.15.0', link: '/reference/security-hardening' },
             { text: 'Accessibility report', link: '/reference/accessibility-report' },
             { text: 'Design rules', link: '/reference/design-rules' },
             { text: 'UI kit design system', link: '/reference/design-system' },

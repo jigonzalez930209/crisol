@@ -11,6 +11,12 @@ extern void host_selection(const char *ptr, int len);
 static const char command[] = "{\"id\":\"hello.run\",\"title\":\"Hello from C\"}";
 static const char panel[] = "{\"id\":\"hello.panel\",\"title\":\"Hello panel\"}";
 static const char viewer[] = "{\"id\":\"hello.viewer\",\"extensions\":[\"hello\"]}";
+static char inbox[256];
+
+__attribute__((export_name("alloc"))) int alloc(int len) {
+    if (len < 0 || len > (int)sizeof(inbox)) return -1;
+    return (int)(unsigned long)inbox;
+}
 
 __attribute__((export_name("init"))) int init(void) {
     host_register(0, command, sizeof(command) - 1);

@@ -18,6 +18,9 @@ of the published wasm bundle and the headless plot decimation benchmark. The old
 
 <!-- perf:end -->
 
+`1.15.0` is a security release and does not change the rendering pipeline; the `1.14.0`
+rows remain the reference until the release workflow records the next baseline.
+
 ## What is measured
 
 - **Wasm** is the browser bundle produced by the docs build (`docs-site/public/demo/pkg`), in kilobytes.

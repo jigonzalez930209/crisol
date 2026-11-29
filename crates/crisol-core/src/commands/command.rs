@@ -30,7 +30,11 @@ impl CommandId {
 
     /// Whether the identifier is non-empty and has no whitespace.
     pub fn is_valid(&self) -> bool {
-        !self.0.is_empty() && !self.0.chars().any(char::is_whitespace)
+        !self.0.is_empty()
+            && !self
+                .0
+                .chars()
+                .any(|character| character.is_whitespace() || character.is_control())
     }
 
     /// Whether the identifier is in `category.action` form.
@@ -79,7 +83,15 @@ impl serde::Serialize for CommandId {
 #[cfg(feature = "serde")]
 impl<'de> serde::Deserialize<'de> for CommandId {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        <String as serde::Deserialize>::deserialize(deserializer).map(Self)
+        let id = <String as serde::Deserialize>::deserialize(deserializer)?;
+        let command = Self(id);
+        if command.is_valid() {
+            Ok(command)
+        } else {
+            Err(serde::de::Error::custom(
+                "a command id must be non-empty and contain no whitespace or control characters",
+            ))
+        }
     }
 }
 
@@ -335,4 +347,16 @@ pub enum BindingError {
         /// The command that owns it.
         existing: CommandId,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CommandId;
+
+    #[test]
+    fn command_ids_reject_control_characters_when_deserialized() {
+        let bad = "\"bad\\nprint(1)\"";
+        assert!(serde_json::from_str::<CommandId>(bad).is_err());
+        assert!(serde_json::from_str::<CommandId>("\"file.save\"").is_ok());
+    }
 }

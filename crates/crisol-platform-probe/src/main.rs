@@ -13,7 +13,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use eframe;
 use crisol::app::ThemeState;
 use crisol::egui;
 use crisol::{Icons, ThemeId, TitleBar, WindowAction, show_title_bar};
@@ -165,6 +164,7 @@ struct Probe {
     icons: Icons,
     screenshot: Option<PathBuf>,
     frames: u32,
+    requested: bool,
     finished: Arc<AtomicBool>,
     pointer: Option<egui::Pos2>,
     clicks: Vec<(String, egui::Pos2)>,
@@ -178,6 +178,7 @@ impl Probe {
             icons: Icons::new(),
             screenshot,
             frames: 0,
+            requested: false,
             finished: Arc::new(AtomicBool::new(false)),
             pointer: None,
             clicks: Vec::new(),
@@ -289,8 +290,8 @@ impl eframe::App for Probe {
             ui.label(format!("hovered: {}", self.hovered));
         });
 
-        if self.frames > 20 && self.screenshot.is_some() && !self.finished.load(Ordering::Relaxed) {
-            self.finished.store(true, Ordering::Relaxed);
+        if self.frames > 20 && self.screenshot.is_some() && !self.requested {
+            self.requested = true;
             let finished = Arc::clone(&self.finished);
             let Some(path) = self.screenshot.clone() else {
                 return;

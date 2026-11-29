@@ -135,3 +135,10 @@ fn readouts_are_short() {
     assert_eq!(format_readout(0.0), "0");
     assert_eq!(format_readout(2.5e-7), "2.500e-7");
 }
+
+#[test]
+fn an_infinite_or_extreme_span_does_not_iterate_two_to_the_sixty_four() {
+    assert!(ticks(Scale::Linear, -1.0e308, 1.0e308, 900.0, 70.0, TickRules::default()).is_empty());
+    assert!(ticks(Scale::Time, -1.0e308, 1.0e308, 900.0, 70.0, TickRules::default()).is_empty());
+    assert!(ticks(Scale::Log10, -1.0e308, 1.0e308, 900.0, 70.0, TickRules::default()).is_empty());
+}

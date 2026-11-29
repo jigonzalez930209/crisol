@@ -263,11 +263,19 @@ impl Mol3dView {
         }
     }
 
+    fn push_measurement(&mut self, measurement: Measurement) {
+        const MAX_MEASUREMENTS: usize = 1_000;
+        if self.measurements.len() >= MAX_MEASUREMENTS {
+            self.measurements.remove(0);
+        }
+        self.measurements.push(measurement);
+    }
+
     /// Measure the distance between two atoms and draw it.
     pub fn measure_distance(&mut self, a: AtomId, b: AtomId) -> Option<f64> {
         let measurement = Measurement::Distance { a, b };
         let value = measurement.evaluate(&self.scene)?;
-        self.measurements.push(measurement);
+        self.push_measurement(measurement);
         Some(value.value)
     }
 
@@ -275,7 +283,7 @@ impl Mol3dView {
     pub fn measure_angle(&mut self, a: AtomId, b: AtomId, c: AtomId) -> Option<f64> {
         let measurement = Measurement::Angle { a, b, c };
         let value = measurement.evaluate(&self.scene)?;
-        self.measurements.push(measurement);
+        self.push_measurement(measurement);
         Some(value.value)
     }
 
@@ -283,14 +291,14 @@ impl Mol3dView {
     pub fn measure_dihedral(&mut self, a: AtomId, b: AtomId, c: AtomId, d: AtomId) -> Option<f64> {
         let measurement = Measurement::Dihedral { a, b, c, d };
         let value = measurement.evaluate(&self.scene)?;
-        self.measurements.push(measurement);
+        self.push_measurement(measurement);
         Some(value.value)
     }
 
     /// The mean plane of the selected atoms, or `None` when they are missing.
     pub fn add_plane(&mut self, atoms: Vec<AtomId>) -> Option<()> {
         let value = Measurement::Plane { atoms: atoms.clone() }.evaluate(&self.scene)?;
-        self.measurements.push(Measurement::Plane { atoms });
+        self.push_measurement(Measurement::Plane { atoms });
         let _ = value;
         Some(())
     }
@@ -304,21 +312,29 @@ impl Mol3dView {
 
     /// Detect coordination polyhedra around the given metal symbols.
     pub fn toggle_polyhedra(&mut self, metals: &[&str], cutoff: f64) {
+        const MAX_POLYHEDRA: usize = 10_000;
         self.polyhedra = self.scene.coordination_polyhedra(metals, cutoff);
+        self.polyhedra.truncate(MAX_POLYHEDRA);
     }
 
     /// Add a Miller plane, or remove it when it is already shown.
     pub fn toggle_miller_plane(&mut self, h: i32, k: i32, l: i32) {
+        const MAX_PLANES: usize = 64;
         if let Some(index) = self.miller_planes.iter().position(|plane| *plane == (h, k, l)) {
             self.miller_planes.remove(index);
         } else {
+            if self.miller_planes.len() >= MAX_PLANES {
+                self.miller_planes.remove(0);
+            }
             self.miller_planes.push((h, k, l));
         }
     }
 
     /// Sample accessible pore points with a probe radius and grid spacing.
     pub fn highlight_pores(&mut self, probe_radius: f64, spacing: f64) {
+        const MAX_PORE_POINTS: usize = 1_000_000;
         self.pore_points = self.scene.pore_points(probe_radius, spacing);
+        self.pore_points.truncate(MAX_PORE_POINTS);
     }
 
     /// Build cartoon ribbons from the current CA traces.
@@ -328,11 +344,17 @@ impl Mol3dView {
 
     /// Detect and draw non-covalent interactions.
     pub fn show_interactions(&mut self) {
+        const MAX_INTERACTIONS: usize = 100_000;
         self.interactions = crate::biomol::detect_interactions(&self.scene);
+        self.interactions.truncate(MAX_INTERACTIONS);
     }
 
     /// Add a translucent surface layer.
     pub fn add_surface(&mut self, mesh: SurfaceMesh, color: [u8; 4]) {
+        const MAX_SURFACES: usize = 16;
+        if self.surfaces.len() >= MAX_SURFACES {
+            self.surfaces.remove(0);
+        }
         self.surfaces.push(SurfaceLayer { mesh, color });
     }
 

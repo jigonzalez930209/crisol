@@ -2,7 +2,7 @@
 # workspace. Run with `cargo deny check`; the manual CI smoke job runs it too.
 
 [graph]
-all-features = false
+all-features = true
 
 [advisories]
 version = 2

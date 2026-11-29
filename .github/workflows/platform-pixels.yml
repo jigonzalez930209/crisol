@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Never interpolate a dispatch string directly into a shell script.
+  THEME: ${{ inputs.theme }}
+
 jobs:
   windows:
     name: windows (${{ matrix.os }})
@@ -31,11 +35,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: crates/crisol-platform-probe -> target
       - name: Probe
@@ -43,9 +47,9 @@ jobs:
         run: |
           mkdir -p artifacts
           cargo run --manifest-path crates/crisol-platform-probe/Cargo.toml \
-            --features "wgpu headless" -- --headless --theme "${{ inputs.theme }}" \
+            --features "wgpu headless" -- --headless --theme "$THEME" \
             --screenshot artifacts/windows-${{ matrix.os }}.png
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: probe-windows-${{ matrix.os }}
           path: artifacts/*
@@ -61,20 +65,20 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: crates/crisol-platform-probe -> target
       - name: Probe
         run: |
           mkdir -p artifacts
           cargo run --manifest-path crates/crisol-platform-probe/Cargo.toml \
-            --features "wgpu headless" -- --headless --theme "${{ inputs.theme }}" \
+            --features "wgpu headless" -- --headless --theme "$THEME" \
             --screenshot artifacts/macos-${{ matrix.os }}.png
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: probe-macos-${{ matrix.os }}
           path: artifacts/*
@@ -90,16 +94,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
             libxcursor-dev libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev mesa-utils xvfb
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: crates/crisol-platform-probe -> target
       - name: Probe
@@ -107,8 +111,8 @@ jobs:
           mkdir -p artifacts
           xvfb-run -a -s "-screen 0 1280x900x24" \
             cargo run --manifest-path crates/crisol-platform-probe/Cargo.toml \
-              -- --theme "${{ inputs.theme }}" --screenshot artifacts/linux-x11-${{ matrix.os }}.png
-      - uses: actions/upload-artifact@v7
+              -- --theme "$THEME" --screenshot artifacts/linux-x11-${{ matrix.os }}.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: probe-linux-x11-${{ matrix.os }}
           path: artifacts/*
@@ -119,17 +123,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: System dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
             libxcursor-dev libxrandr-dev libgl1-mesa-dev libegl1-mesa-dev \
             libwayland-egl1 mesa-utils weston
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: crates/crisol-platform-probe -> target
       - name: Probe
@@ -141,8 +145,8 @@ jobs:
           sleep 2
           WAYLAND_DISPLAY=wayland-probe LIBGL_ALWAYS_SOFTWARE=1 \
             cargo run --manifest-path crates/crisol-platform-probe/Cargo.toml \
-              -- --theme "${{ inputs.theme }}" --screenshot artifacts/linux-wayland-weston.png
-      - uses: actions/upload-artifact@v7
+              -- --theme "$THEME" --screenshot artifacts/linux-wayland-weston.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: probe-linux-wayland-weston
@@ -154,7 +158,7 @@ jobs:
     if: needs.windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: probe-windows-*
           path: pixels
@@ -177,7 +181,7 @@ jobs:
     if: needs.macos.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: probe-macos-*
           path: pixels
@@ -200,7 +204,7 @@ jobs:
     if: needs.linux-x11.result == 'success'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: probe-linux-x11-*
           path: pixels
@@ -254,11 +258,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: crates/crisol-platform-probe -> target
       - name: Probe
@@ -266,8 +270,8 @@ jobs:
         run: |
           mkdir -p artifacts
           cargo run --manifest-path crates/crisol-platform-probe/Cargo.toml \
-            -- --theme "${{ inputs.theme }}" --screenshot "artifacts/${{ matrix.label }}.png"
-      - uses: actions/upload-artifact@v7
+            -- --theme "$THEME" --screenshot "artifacts/${{ matrix.label }}.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: probe-${{ matrix.label }}
           path: artifacts/*
@@ -283,11 +287,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
         with:
           workspaces: . -> target
       - name: Relax the reference tolerance (0.6 and 0.1% of a 1000x700 frame)
@@ -298,7 +302,7 @@ jobs:
         id: tests
         continue-on-error: true
         run: cargo test --test snapshots --test snapshots_components --test snapshots_plot --test doc_scenes
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: snapshot-diffs-${{ matrix.os }}

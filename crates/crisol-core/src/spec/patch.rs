@@ -91,7 +91,13 @@ pub enum PatchError {
     /// An array index is out of range or not numeric.
     #[error("bad array index in `{0}`")]
     BadIndex(String),
+    /// The JSON pointer has too many segments.
+    #[error("JSON pointer `{0}` is nested too deeply")]
+    TooDeep(String),
 }
+
+/// Most segments one JSON pointer may have; `apply` walks them iteratively.
+const MAX_POINTER_SEGMENTS: usize = 128;
 
 fn tokens(path: &str) -> Result<Vec<String>, PatchError> {
     if path.is_empty() {
@@ -100,11 +106,15 @@ fn tokens(path: &str) -> Result<Vec<String>, PatchError> {
     if !path.starts_with('/') {
         return Err(PatchError::InvalidPointer(path.to_owned()));
     }
-    Ok(path
+    let tokens: Vec<String> = path
         .split('/')
         .skip(1)
         .map(|token| token.replace("~1", "/").replace("~0", "~"))
-        .collect())
+        .collect();
+    if tokens.len() > MAX_POINTER_SEGMENTS {
+        return Err(PatchError::TooDeep(path.to_owned()));
+    }
+    Ok(tokens)
 }
 
 fn set(root: &mut Value, path: &str, value: Value) -> Result<(), PatchError> {
@@ -198,6 +208,16 @@ fn child_mut<'a>(current: &'a mut Value, token: &str, path: &str) -> Result<&'a 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_deep_pointer_is_rejected() {
+        let path = format!("/{}x", "a/".repeat(10_000));
+        let mut value = json!({});
+        let error = Patch::Set { path, value: json!(1) }
+            .apply(&mut value)
+            .expect_err("deep");
+        assert!(matches!(error, PatchError::TooDeep(_)));
+    }
     use serde_json::json;
 
     #[test]

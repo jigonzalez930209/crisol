@@ -89,6 +89,8 @@ struct Installed {
 pub type SignatureVerifier = Box<dyn Fn(&[u8], &ExtensionManifest) -> bool + Send + Sync>;
 
 /// The extension manager and its installed set.
+mod module;
+
 pub struct ExtensionManager {
     verifier: Option<SignatureVerifier>,
     root: PathBuf,
@@ -331,8 +333,15 @@ impl ExtensionManager {
                     usize::try_from(pointer)
                         .map_err(|_| ExtensionError::Runtime("alloc returned a negative pointer".to_owned()))?
                 }
-                Err(_) => 1024usize,
+                Err(_) => {
+                    return Err(ExtensionError::Runtime(
+                        "the module must export alloc for command ids".to_owned(),
+                    ));
+                }
             };
+            if offset == 0 {
+                return Err(ExtensionError::Runtime("alloc returned a null pointer".to_owned()));
+            }
             if memory.data_size(&runtime.store) < offset.saturating_add(bytes.len()) {
                 return Err(ExtensionError::Runtime("the module memory is too small".to_owned()));
             }
@@ -347,6 +356,14 @@ impl ExtensionManager {
             // re-reported every earlier line on each invocation.
             self.logs.append(&mut runtime.store.data_mut().logs);
             self.denied.append(&mut runtime.store.data_mut().denied);
+            if self.logs.len() > MAX_LOGS {
+                let excess = self.logs.len() - MAX_LOGS;
+                self.logs.drain(..excess);
+            }
+            if self.denied.len() > MAX_LOGS {
+                let excess = self.denied.len() - MAX_LOGS;
+                self.denied.drain(..excess);
+            }
             return Ok(Some(code));
         }
         Ok(None)
@@ -401,35 +418,6 @@ impl ExtensionManager {
             .ok_or_else(|| ExtensionError::Unknown(id.to_owned()))?;
         extension.runtime = Some(runtime);
         Ok(())
-    }
-
-    fn verify_checksum(&self, manifest: &ExtensionManifest, directory: &Path) -> Result<(), ExtensionError> {
-        self.module_bytes(manifest, directory).map(|_| ())
-    }
-
-    /// Read the module and verify the manifest checksum against those exact bytes.
-    fn module_bytes(&self, manifest: &ExtensionManifest, directory: &Path) -> Result<Vec<u8>, ExtensionError> {
-        let path = manifest.module_path(directory);
-        let bytes = std::fs::read(&path).map_err(|error| ExtensionError::Io(error.to_string()))?;
-        if let Some(expected) = &manifest.checksum {
-            let actual = format!("sha256:{}", hex(&Sha256::digest(&bytes)));
-            if !actual.eq_ignore_ascii_case(expected.trim()) {
-                return Err(ExtensionError::Checksum {
-                    expected: expected.clone(),
-                    actual,
-                });
-            }
-        }
-        if manifest.signature.is_some() {
-            match &self.verifier {
-                None => return Err(ExtensionError::Signature("no verifier is configured".to_owned())),
-                Some(verify) if !verify(&bytes, manifest) => {
-                    return Err(ExtensionError::Signature("the signature was rejected".to_owned()));
-                }
-                Some(_) => {}
-            }
-        }
-        Ok(bytes)
     }
 }
 

@@ -5,7 +5,12 @@ let moduleReady;
 
 async function load(wasmUrl) {
   if (!moduleReady) {
-    moduleReady = init(wasmUrl);
+    // A rejected init must not be cached forever: a transient network error would
+    // otherwise brick every later attempt.
+    moduleReady = init(wasmUrl).catch((error) => {
+      moduleReady = undefined;
+      throw error;
+    });
   }
   return moduleReady;
 }
@@ -57,8 +62,17 @@ function encode(message) {
 }
 
 function decode(buffer) {
+  if (!(buffer instanceof ArrayBuffer)) {
+    throw new TypeError("a WebSocket frame must be an ArrayBuffer");
+  }
+  if (buffer.byteLength < 4) {
+    throw new RangeError("a frame is shorter than its length prefix");
+  }
   const bytes = new Uint8Array(buffer);
   const length = new DataView(buffer).getUint32(0);
+  if (length > bytes.byteLength - 4) {
+    throw new RangeError("a frame announces more bytes than it carries");
+  }
   return JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length)));
 }
 
@@ -72,11 +86,23 @@ export async function connectRemote({ url, canvas, spec, wasmUrl, onEvent }) {
   const socket = new WebSocket(url);
   socket.binaryType = "arraybuffer";
   let nextId = 0;
-  const send = (request) => socket.send(encode({ type: "request", id: ++nextId, request }));
+  const send = (request) => {
+    if (socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+    socket.send(encode({ type: "request", id: ++nextId, request }));
+  };
 
   socket.addEventListener("open", () => send({ op: "get_spec" }));
+  socket.addEventListener("error", () => onEvent?.({ event: "transport", state: "error" }));
   socket.addEventListener("message", (message) => {
-    const decoded = decode(message.data);
+    let decoded;
+    try {
+      decoded = decode(message.data);
+    } catch (error) {
+      onEvent?.({ event: "transport", state: "invalid_frame", message: String(error) });
+      return;
+    }
     if (decoded.type === "response" && decoded.response.result === "spec") {
       workbench.setSpec(decoded.response.spec);
     } else if (decoded.type === "event") {

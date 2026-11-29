@@ -173,3 +173,10 @@ fn hovering_a_3d_point_and_the_legend_reports_it() {
     harness.run_steps(3);
     assert_eq!(harness.state().state.hovered_series(), Some(0));
 }
+
+#[test]
+fn an_oversized_surface_is_capped() {
+    let series = Series3D::surface_fn("huge", 0.0..=1.0, 0.0..=1.0, [usize::MAX, usize::MAX], |x, y| x + y);
+    let surface = series.surface_grid().expect("surface");
+    assert!(surface.z.len() <= 4_000_000);
+}

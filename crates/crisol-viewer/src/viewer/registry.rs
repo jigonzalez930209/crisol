@@ -142,6 +142,22 @@ pub struct ViewerRegistry {
     log_level: LogLevel,
     texture: Option<TextureHandle>,
     texture_key: String,
+    #[cfg_attr(not(feature = "csv"), allow(dead_code))]
+    table_key: u64,
+    #[cfg_attr(not(feature = "csv"), allow(dead_code))]
+    table_cache: Option<Result<crisol_core::data::Dataset, String>>,
+    tree_key: u64,
+    tree_cache: Option<Result<serde_json::Value, String>>,
+}
+
+/// Hash the file name and every byte, so a same-length edit cannot reuse a stale parse.
+fn content_key(name: &str, bytes: &[u8], salt: u64) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    name.hash(&mut hasher);
+    bytes.hash(&mut hasher);
+    salt.hash(&mut hasher);
+    hasher.finish()
 }
 
 impl Default for ViewerRegistry {
@@ -149,6 +165,8 @@ impl Default for ViewerRegistry {
         Self::new()
     }
 }
+
+mod text_views;
 
 impl ViewerRegistry {
     /// A registry that detects on every `show`.
@@ -159,6 +177,10 @@ impl ViewerRegistry {
             log_level: LogLevel::All,
             texture: None,
             texture_key: String::new(),
+            table_key: 0,
+            table_cache: None,
+            tree_key: 0,
+            tree_cache: None,
         }
     }
 
@@ -241,16 +263,26 @@ impl ViewerRegistry {
             } else {
                 crisol_core::data::CsvOptions::csv()
             };
-            match crisol_core::data::CsvSource::parse(&file.name, file.text().unwrap_or_default(), options) {
-                Ok(source) => {
-                    let event = DataGrid::new(source.data(), &mut self.grid).height(420.0).show(ui);
+            let key = content_key(&file.name, &file.bytes, 0);
+            if self.table_key != key {
+                self.table_key = key;
+                self.table_cache = Some(
+                    crisol_core::data::CsvSource::parse(&file.name, file.text().unwrap_or_default(), options)
+                        .map(|source| source.data().clone())
+                        .map_err(|error| error.to_string()),
+                );
+            }
+            let cache = self.table_cache.as_ref()?;
+            match cache {
+                Ok(dataset) => {
+                    let event = DataGrid::new(dataset, &mut self.grid).height(420.0).show(ui);
                     match event {
                         Some(DataGridEvent::Copy { text, format }) => Some(ViewerEvent::Copy { text, format }),
                         _ => None,
                     }
                 }
                 Err(error) => {
-                    ui.label(RichText::new(error.to_string()).color(ui.visuals().error_fg_color));
+                    ui.label(RichText::new(error.clone()).color(ui.visuals().error_fg_color));
                     None
                 }
             }
@@ -264,24 +296,39 @@ impl ViewerRegistry {
 
     fn tree(&mut self, ui: &mut Ui, file: &ViewerFile, format: TreeFormat) -> Option<ViewerEvent> {
         let text = file.text().unwrap_or_default();
-        let value: Result<serde_json::Value, String> = match format {
-            TreeFormat::Json => serde_json::from_str::<serde_json::Value>(text).map_err(|error| error.to_string()),
-            TreeFormat::Yaml => serde_norway::from_str::<serde_json::Value>(text).map_err(|error| error.to_string()),
-            TreeFormat::Toml => toml::from_str::<serde_json::Value>(text).map_err(|error| error.to_string()),
-        };
-        match value {
+        let key = content_key(
+            &file.name,
+            &file.bytes,
+            match format {
+                TreeFormat::Json => 1,
+                TreeFormat::Yaml => 2,
+                TreeFormat::Toml => 3,
+            },
+        );
+        if self.tree_key != key {
+            self.tree_key = key;
+            self.tree_cache = Some(match format {
+                TreeFormat::Json => serde_json::from_str::<serde_json::Value>(text).map_err(|error| error.to_string()),
+                TreeFormat::Yaml => {
+                    serde_norway::from_str::<serde_json::Value>(text).map_err(|error| error.to_string())
+                }
+                TreeFormat::Toml => toml::from_str::<serde_json::Value>(text).map_err(|error| error.to_string()),
+            });
+        }
+        let cache = self.tree_cache.as_ref()?;
+        match cache {
             Ok(value) => {
-                ScrollArea::both().show(ui, |ui| show_value(ui, "", &value));
+                ScrollArea::both().show(ui, |ui| show_value(ui, "", value));
             }
             Err(error) => {
-                ui.label(RichText::new(error.to_string()).color(ui.visuals().error_fg_color));
+                ui.label(RichText::new(error.clone()).color(ui.visuals().error_fg_color));
             }
         }
         None
     }
 
     fn image(&mut self, ui: &mut Ui, file: &ViewerFile, svg: bool) -> Option<ViewerEvent> {
-        let key = format!("{}:{}", file.name, file.bytes.len());
+        let key = format!("{}:{:016x}", file.name, content_key(&file.name, &file.bytes, 4));
         if self.texture.is_none() || self.texture_key != key {
             let image = if svg {
                 crisol_ui_kit::foundation::icons::rasterize(&file.bytes, 512)
@@ -311,150 +358,6 @@ impl ViewerRegistry {
                 ui.label(RichText::new("Could not decode this image").color(ui.visuals().error_fg_color));
             }
         }
-        None
-    }
-
-    fn hex(&mut self, ui: &mut Ui, file: &ViewerFile) -> Option<ViewerEvent> {
-        let mut text = String::new();
-        for (index, chunk) in file.bytes.chunks(16).enumerate() {
-            text.push_str(&format!("{:08x}  ", index * 16));
-            for byte in chunk {
-                text.push_str(&format!("{byte:02x} "));
-            }
-            for _ in chunk.len()..16 {
-                text.push_str("   ");
-            }
-            text.push_str(" |");
-            for byte in chunk {
-                text.push(if byte.is_ascii_graphic() || *byte == b' ' {
-                    char::from(*byte)
-                } else {
-                    '.'
-                });
-            }
-            text.push_str("|\n");
-        }
-        ScrollArea::both().show(ui, |ui| {
-            ui.label(
-                RichText::new(text)
-                    .monospace()
-                    .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.0)),
-            );
-        });
-        None
-    }
-
-    fn markdown(&mut self, ui: &mut Ui, file: &ViewerFile) -> Option<ViewerEvent> {
-        let text = file.text().unwrap_or_default();
-        let mut heading = None::<u8>;
-        let mut paragraph = String::new();
-        let mut code = false;
-        let flush = |ui: &mut Ui, heading: Option<u8>, paragraph: &mut String, code: bool| {
-            if paragraph.trim().is_empty() {
-                paragraph.clear();
-                return;
-            }
-            let text = std::mem::take(paragraph);
-            if code {
-                ui.label(
-                    RichText::new(text)
-                        .monospace()
-                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.5)),
-                );
-            } else {
-                let mut rich = RichText::new(text);
-                if let Some(level) = heading {
-                    rich = rich
-                        .strong()
-                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(match level {
-                            1 => 20.0,
-                            2 => 17.0,
-                            _ => 15.0,
-                        }));
-                }
-                ui.label(rich);
-            }
-        };
-        for event in pulldown_cmark::Parser::new(text) {
-            match event {
-                pulldown_cmark::Event::Start(pulldown_cmark::Tag::Heading { level, .. }) => {
-                    flush(ui, heading, &mut paragraph, code);
-                    heading = Some(level as u8);
-                }
-                pulldown_cmark::Event::End(pulldown_cmark::TagEnd::Heading(_)) => {
-                    flush(ui, heading, &mut paragraph, code);
-                    heading = None;
-                }
-                pulldown_cmark::Event::Start(pulldown_cmark::Tag::CodeBlock(_)) => {
-                    flush(ui, heading, &mut paragraph, code);
-                    code = true;
-                }
-                pulldown_cmark::Event::End(pulldown_cmark::TagEnd::CodeBlock) => {
-                    flush(ui, heading, &mut paragraph, code);
-                    code = false;
-                }
-                pulldown_cmark::Event::Text(text) => paragraph.push_str(&text),
-                pulldown_cmark::Event::Code(text) => {
-                    paragraph.push('`');
-                    paragraph.push_str(&text);
-                    paragraph.push('`');
-                }
-                pulldown_cmark::Event::SoftBreak | pulldown_cmark::Event::HardBreak => {
-                    flush(ui, heading, &mut paragraph, code);
-                }
-                pulldown_cmark::Event::End(pulldown_cmark::TagEnd::Paragraph) => {
-                    flush(ui, heading, &mut paragraph, code);
-                }
-                _ => {}
-            }
-        }
-        flush(ui, heading, &mut paragraph, code);
-        None
-    }
-
-    fn logs(&mut self, ui: &mut Ui, file: &ViewerFile) -> Option<ViewerEvent> {
-        ui.horizontal(|ui| {
-            ui.selectable_value(&mut self.log_level, LogLevel::All, "All");
-            ui.selectable_value(&mut self.log_level, LogLevel::Warning, "Warnings");
-            ui.selectable_value(&mut self.log_level, LogLevel::Error, "Errors");
-        });
-        let text = file.text().unwrap_or_default();
-        ScrollArea::both().show(ui, |ui| {
-            for line in text.lines() {
-                let level = line_level(line);
-                let visible = match self.log_level {
-                    LogLevel::All => true,
-                    LogLevel::Warning => matches!(level, Some(LogLevel::Warning | LogLevel::Error)),
-                    LogLevel::Error => level == Some(LogLevel::Error),
-                };
-                if !visible {
-                    continue;
-                }
-                let color = match level {
-                    Some(LogLevel::Error) => ui.visuals().error_fg_color,
-                    Some(LogLevel::Warning) => ui.visuals().warn_fg_color,
-                    _ => ui.visuals().text_color(),
-                };
-                ui.label(
-                    RichText::new(line)
-                        .monospace()
-                        .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.0))
-                        .color(color),
-                );
-            }
-        });
-        None
-    }
-
-    fn mono(&mut self, ui: &mut Ui, file: &ViewerFile) -> Option<ViewerEvent> {
-        let text = file.text().unwrap_or_default();
-        ScrollArea::both().show(ui, |ui| {
-            ui.label(
-                RichText::new(text)
-                    .monospace()
-                    .size(crisol_ui_kit::style::get(ui.ctx()).font_size(11.5)),
-            );
-        });
         None
     }
 }

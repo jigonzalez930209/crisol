@@ -13,6 +13,16 @@
 /// assert_eq!(to_unicode_math(r"\frac{V}{s}"), "V/s");
 /// ```
 pub fn to_unicode_math(input: &str) -> String {
+    render(input, 0)
+}
+
+/// Deepest `{...}`/command nesting rendered; the renderer recurses.
+const MAX_DEPTH: usize = 32;
+
+fn render(input: &str, depth: usize) -> String {
+    if depth > MAX_DEPTH {
+        return String::new();
+    }
     let mut out = String::with_capacity(input.len());
     let mut chars = input.chars().peekable();
     while let Some(character) = chars.next() {
@@ -75,24 +85,24 @@ pub fn to_unicode_math(input: &str) -> String {
                     "infty" => out.push('∞'),
                     "degree" => out.push('°'),
                     "sqrt" => {
-                        let group = group(&mut chars);
+                        let group = group(&mut chars, depth + 1);
                         out.push('√');
                         out.push_str(&group);
                     }
                     "frac" => {
-                        let numerator = group(&mut chars);
-                        let denominator = group(&mut chars);
+                        let numerator = group(&mut chars, depth + 1);
+                        let denominator = group(&mut chars, depth + 1);
                         out.push_str(&numerator);
                         out.push('/');
                         out.push_str(&denominator);
                     }
-                    "text" | "mathrm" | "operatorname" => out.push_str(&group(&mut chars)),
-                    "si" => out.push_str(&group(&mut chars)),
+                    "text" | "mathrm" | "operatorname" => out.push_str(&group(&mut chars, depth + 1)),
+                    "si" => out.push_str(&group(&mut chars, depth + 1)),
                     _ => out.push_str(&command),
                 }
             }
-            '^' => out.push_str(&script(&mut chars, true)),
-            '_' => out.push_str(&script(&mut chars, false)),
+            '^' => out.push_str(&script(&mut chars, true, depth + 1)),
+            '_' => out.push_str(&script(&mut chars, false, depth + 1)),
             '{' | '}' => {}
             other => out.push(other),
         }
@@ -100,7 +110,7 @@ pub fn to_unicode_math(input: &str) -> String {
     out
 }
 
-fn group(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
+fn group(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, level: usize) -> String {
     while chars.peek().is_some_and(|character| character.is_whitespace()) {
         chars.next();
     }
@@ -124,14 +134,14 @@ fn group(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
                 _ => value.push(character),
             }
         }
-        to_unicode_math(&value)
+        render(&value, level)
     } else {
         chars.next().map_or_else(String::new, |character| character.to_string())
     }
 }
 
-fn script(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, superscript: bool) -> String {
-    let raw = group(chars);
+fn script(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, superscript: bool, depth: usize) -> String {
+    let raw = group(chars, depth);
     raw.chars()
         .map(|character| {
             let map: &[(char, char)] = if superscript { &SUPERSCRIPT } else { &SUBSCRIPT };
@@ -220,5 +230,17 @@ mod tests {
         assert_eq!(to_unicode_math(r"\sqrt{x}"), "√x");
         assert_eq!(to_unicode_math(r"25\pm3\degree"), "25±3°");
         assert_eq!(to_unicode_math(r"a \cdot b \times c"), "a · b × c");
+    }
+}
+
+#[cfg(test)]
+mod depth_tests {
+    #[test]
+    fn deeply_nested_math_does_not_overflow_the_stack() {
+        let input = format!("{}x{}", "\\frac{".repeat(10_000), "}{y}".repeat(10_000));
+        let output = super::to_unicode_math(&input);
+        assert!(output.len() < input.len());
+        let braces = format!("{}{}", "{".repeat(100_000), "}".repeat(100_000));
+        assert!(super::to_unicode_math(&braces).is_empty());
     }
 }

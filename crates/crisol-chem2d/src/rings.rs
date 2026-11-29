@@ -68,18 +68,21 @@ pub fn cycle_basis(molecule: &Molecule) -> Vec<Ring> {
     let expected = expected_rank(molecule);
     let mut selected = Vec::new();
     let mut basis = Vec::<Vec<u64>>::new();
-    let max_bond = molecule
+    // Index bond slots densely over the molecule, not up to `u32::MAX`: a forged
+    // `BondId::slot` used to size every row at 512 MiB.
+    let slots = molecule
         .bonds
         .iter()
-        .map(|bond| bond.id.slot() as usize)
-        .max()
-        .unwrap_or(0)
-        + 1;
+        .enumerate()
+        .map(|(index, bond)| (bond.id.slot(), index))
+        .collect::<std::collections::HashMap<_, _>>();
+    let max_bond = molecule.bonds.len().max(1);
     for mut ring in candidates {
         let mut row = vec![0u64; max_bond.div_ceil(64)];
         for bond in &ring.bonds {
-            let slot = bond.slot() as usize;
-            row[slot / 64] |= 1 << (slot % 64);
+            if let Some(slot) = slots.get(&bond.slot()).copied() {
+                row[slot / 64] |= 1 << (slot % 64);
+            }
         }
         for pivot in &basis {
             let Some((word, bit)) = pivot
@@ -172,11 +175,18 @@ fn expected_rank(molecule: &Molecule) -> usize {
 
 fn component_count(molecule: &Molecule) -> usize {
     let mut parent = (0..molecule.atoms.len()).collect::<Vec<_>>();
-    fn find(parent: &mut [usize], index: usize) -> usize {
-        if parent[index] != index {
-            parent[index] = find(parent, parent[index]);
+    fn find(parent: &mut [usize], mut index: usize) -> usize {
+        // Iterative path compression: a long chain used to overflow the stack.
+        let mut root = index;
+        while parent[root] != root {
+            root = parent[root];
         }
-        parent[index]
+        while parent[index] != index {
+            let next = parent[index];
+            parent[index] = root;
+            index = next;
+        }
+        root
     }
     let index = molecule
         .atoms
@@ -293,6 +303,14 @@ mod tests {
         assert_eq!(rings.len(), 1);
         assert_eq!(rings[0].atoms.len(), 6);
         assert_eq!(rings[0].bonds.len(), 6);
+    }
+
+    #[test]
+    fn a_forged_bond_slot_does_not_allocate_a_huge_row() {
+        let (mut molecule, _) = ring(6);
+        molecule.bonds[0].id = BondId::new(u32::MAX, 1);
+        let rings = cycle_basis(&molecule);
+        assert!(rings.len() <= 1);
     }
 
     #[test]

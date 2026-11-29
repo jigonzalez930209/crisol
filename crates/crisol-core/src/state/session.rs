@@ -223,6 +223,9 @@ impl Workspace {
         self.right_width = self.right_width.clamp(120.0, 800.0);
         self.bottom_height = self.bottom_height.clamp(80.0, 600.0);
         self.layout.normalize();
+        for layout in self.named_layouts.values_mut() {
+            layout.normalize();
+        }
         if self.active_layout.is_empty() {
             self.active_layout = "Default".to_owned();
         }
@@ -297,7 +300,7 @@ impl Workspace {
     /// When the file cannot be read or parsed.
     #[cfg(feature = "threads")]
     pub fn load(path: impl AsRef<Path>) -> Result<Self, SessionError> {
-        let text = std::fs::read_to_string(path).map_err(|error| SessionError::Io(error.to_string()))?;
+        let text = crate::storage::read_to_string(path).map_err(|error| SessionError::Io(error.to_string()))?;
         Self::from_json(&text)
     }
 }

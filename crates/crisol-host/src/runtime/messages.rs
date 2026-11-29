@@ -37,8 +37,12 @@ impl Host {
                         Response::Ok
                     }
                     Request::SetData { name, columns } => {
-                        self.set_dataset(name, dataset_from_columns(columns));
-                        Response::Ok
+                        match self.try_set_dataset(name, dataset_from_columns(columns)) {
+                            Ok(()) => Response::Ok,
+                            Err(error) => Response::Error {
+                                message: error.to_string(),
+                            },
+                        }
                     }
                     Request::Reload => {
                         if self.source.is_some() && self.reload_if_changed() {
@@ -64,13 +68,15 @@ impl Host {
                     message: error.to_string(),
                 },
             },
-            Message::Data { name, columns } => {
-                self.set_dataset(name, dataset_from_columns(columns));
-                Message::Response {
+            Message::Data { name, columns } => match self.try_set_dataset(name, dataset_from_columns(columns)) {
+                Ok(()) => Message::Response {
                     id: 0,
                     response: Response::Ok,
-                }
-            }
+                },
+                Err(error) => Message::Error {
+                    message: error.to_string(),
+                },
+            },
             Message::Response { .. } | Message::Event { .. } | Message::Error { .. } => Message::Error {
                 message: "the host cannot consume this message".to_owned(),
             },

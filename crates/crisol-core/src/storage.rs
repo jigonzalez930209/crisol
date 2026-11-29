@@ -96,6 +96,12 @@ fn atomic_write_with(
             .create_new(true)
             .open(&temp)
             .map_err(|error| StorageError::Create(error.to_string()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .map_err(|error| StorageError::Write(error.to_string()))?;
+        }
         file.write_all(bytes)
             .map_err(|error| StorageError::Write(error.to_string()))?;
         sync(&file).map_err(|error| StorageError::Sync(error.to_string()))
@@ -128,7 +134,33 @@ fn atomic_write_with(
 /// use crisol_core::storage::read_to_string;
 /// ```
 pub fn read_to_string(path: impl AsRef<Path>) -> Result<String, StorageError> {
-    std::fs::read_to_string(path).map_err(|error| StorageError::Read(error.to_string()))
+    use std::io::Read as _;
+    /// Largest text file one loader accepts.
+    const MAX_READ_BYTES: u64 = 64 * 1024 * 1024;
+    let path = path.as_ref();
+    let file = std::fs::File::open(path).map_err(|error| StorageError::Read(error.to_string()))?;
+    let length = file
+        .metadata()
+        .map_err(|error| StorageError::Read(error.to_string()))?
+        .len();
+    if length > MAX_READ_BYTES {
+        return Err(StorageError::Read(format!(
+            "`{}` is larger than {MAX_READ_BYTES} bytes",
+            path.display()
+        )));
+    }
+    let mut text = String::new();
+    let mut reader = std::io::Read::take(file, MAX_READ_BYTES + 1);
+    reader
+        .read_to_string(&mut text)
+        .map_err(|error| StorageError::Read(error.to_string()))?;
+    if text.len() as u64 > MAX_READ_BYTES {
+        return Err(StorageError::Read(format!(
+            "`{}` is larger than {MAX_READ_BYTES} bytes",
+            path.display()
+        )));
+    }
+    Ok(text)
 }
 
 /// A version envelope around a serializable payload.
@@ -226,7 +258,14 @@ impl SessionPaths {
     /// When the directory cannot be created.
     #[cfg(feature = "threads")]
     pub fn create(&self) -> Result<(), StorageError> {
-        std::fs::create_dir_all(&self.directory).map_err(|error| StorageError::Write(error.to_string()))
+        std::fs::create_dir_all(&self.directory).map_err(|error| StorageError::Write(error.to_string()))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&self.directory, std::fs::Permissions::from_mode(0o700))
+                .map_err(|error| StorageError::Write(error.to_string()))?;
+        }
+        Ok(())
     }
 }
 
@@ -261,6 +300,32 @@ mod tests {
         atomic_write(&path, b"two").expect("second");
         assert_eq!(std::fs::read(&path).expect("read"), b"two");
         assert_eq!(std::fs::read_dir(&directory).expect("dir").count(), 1);
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn a_loader_rejects_a_file_over_the_read_limit() {
+        let directory = directory("crisol-storage-read-limit");
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("create");
+        let path = directory.join("huge.json");
+        let file = std::fs::File::create(&path).expect("create");
+        file.set_len(64 * 1024 * 1024 + 1).expect("grow");
+        assert!(read_to_string(&path).is_err());
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn atomic_writes_are_private_to_the_owner() {
+        use std::os::unix::fs::PermissionsExt;
+        let directory = directory("crisol-storage-mode");
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).expect("create");
+        let path = directory.join("state.json");
+        atomic_write(&path, b"{}").expect("write");
+        let mode = std::fs::metadata(&path).expect("metadata").permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
         let _ = std::fs::remove_dir_all(directory);
     }
 

@@ -1,6 +1,6 @@
 [package]
 name = "crisol-web"
-version = "1.3.0"
+version = "1.15.0"
 edition = "2024"
 rust-version = "1.95"
 description = "WebAssembly entry point for the crisol documentation scenes and catalog."
@@ -41,3 +41,10 @@ lto = true
 # already optimizes and strips the module; skip the extra pass.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
+
+[workspace.lints.clippy]
+indexing_slicing = "deny"
+string_slice = "deny"
+
+[lints]
+workspace = true

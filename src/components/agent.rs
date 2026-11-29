@@ -205,6 +205,19 @@ pub fn show_agent_panel(ui: &mut Ui, state: &mut AgentPanelState) -> Option<Agen
     action
 }
 
+/// Replace Unicode bidi overrides with a visible escape: an assistant message must not
+/// be able to reverse the rendered order of the surrounding UI.
+fn display(text: &str) -> String {
+    text.chars()
+        .map(|character| match character {
+            '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' => {
+                format!("\\u{{{:04X}}}", character as u32)
+            }
+            other => other.to_string(),
+        })
+        .collect()
+}
+
 fn message_ui(ui: &mut Ui, message: &ChatMessage) {
     let (label, color) = match message.role {
         AgentRole::User => ("You", ui.visuals().text_color()),
@@ -222,6 +235,8 @@ fn message_ui(ui: &mut Ui, message: &ChatMessage) {
 fn markdown(ui: &mut Ui, text: &str) {
     let mut code = false;
     for line in text.lines() {
+        let line = display(line);
+        let line = line.as_str();
         if line.trim_start().starts_with("```") {
             code = !code;
             continue;
@@ -244,17 +259,19 @@ fn tool_call_ui(ui: &mut Ui, index: usize, call: &ToolCall) -> Option<AgentActio
     let mut action = None;
     egui::Frame::group(ui.style()).show(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&call.name).monospace().strong());
+            ui.label(RichText::new(display(&call.name)).monospace().strong());
             match call.state {
                 ToolCallState::Pending => ui.label(RichText::new("pending").weak()),
                 ToolCallState::Approved => ui.label(RichText::new("approved").color(ui.visuals().hyperlink_color)),
                 ToolCallState::Rejected => ui.label(RichText::new("rejected").weak()),
             };
         });
-        ui.label(&call.summary);
+        ui.label(display(&call.summary));
         if let Some(diff) = &call.diff {
             egui::ScrollArea::horizontal().show(ui, |ui| {
                 for line in diff.lines() {
+                    let line = display(line);
+                    let line = line.as_str();
                     let color = if line.starts_with('+') {
                         ui.visuals().hyperlink_color
                     } else if line.starts_with('-') {

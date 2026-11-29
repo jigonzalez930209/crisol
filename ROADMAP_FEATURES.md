@@ -150,6 +150,7 @@ tests and gates green; the tag for that track is pushed immediately afterwards.
 | `1.12.0` | G — Chemistry and domain plugins | G1, G2, G3, G4 | `chem-core`, `chem-model`, `chem2d`, `mol3d`, `host`, `python`, `plot`, `templates` | published |
 | `1.13.0` | H — Quality, performance, and tooling | H1, H2, H3, H4, H5, H6 | `.github`, `xtask`, `fuzz`, `plot-core`, docs site | published |
 | `1.14.0` | Post-track — plot analysis polish | icon-grid analysis, text parameters, integration arrow, compact icon menus | `plot`, `ui-kit`, `crisol`, `templates` | published |
+| `1.15.0` | Security hardening | 58 audit findings, sandbox/auth/serialization/limits, release docs | all crates | published |
 
 ### Excluded from this sprint
 

@@ -17,6 +17,12 @@ impl Resources {
         uniform: &Uniform,
     ) {
         let sphere_bytes: &[u8] = bytemuck::cast_slice(spheres);
+        let bond_bytes: &[u8] = bytemuck::cast_slice(bonds);
+        if sphere_bytes.len() as u64 > device.limits().max_buffer_size
+            || bond_bytes.len() as u64 > device.limits().max_buffer_size
+        {
+            return;
+        }
         let sphere_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("workbench_mol3d_spheres"),
             size: sphere_bytes.len().max(4) as u64,
@@ -24,7 +30,6 @@ impl Resources {
             mapped_at_creation: false,
         });
         queue.write_buffer(&sphere_buffer, 0, sphere_bytes);
-        let bond_bytes: &[u8] = bytemuck::cast_slice(bonds);
         let bond_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("workbench_mol3d_bonds"),
             size: bond_bytes.len().max(4) as u64,

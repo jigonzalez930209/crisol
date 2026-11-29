@@ -51,6 +51,8 @@ pub struct SmilesGraph {
 /// # Errors
 /// When the string has an unknown atom, an unmatched branch/ring, or an invalid bond.
 pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
+    /// Most atoms one SMILES string may describe.
+    const MAX_ATOMS: usize = 100_000;
     let chars = text.chars().collect::<Vec<_>>();
     let mut atoms = Vec::<SmilesAtom>::new();
     let mut bonds = Vec::<(usize, usize, BondOrder)>::new();
@@ -169,6 +171,9 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
             }
             other => return Err(error(&format!("unexpected `{other}`"))),
         }
+    }
+    if atoms.len() > MAX_ATOMS {
+        return Err(error("the SMILES has too many atoms"));
     }
     if !branches.is_empty() {
         return Err(error("unclosed branch"));
@@ -451,7 +456,7 @@ fn write_component(
         } else if entry.charge < 0 {
             output.push('-');
             if entry.charge < -1 {
-                output.push_str(&(-entry.charge).to_string());
+                output.push_str(&entry.charge.unsigned_abs().to_string());
             }
         }
         output.push(']');

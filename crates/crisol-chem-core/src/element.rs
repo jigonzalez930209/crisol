@@ -3,9 +3,21 @@
 use serde::{Deserialize, Serialize};
 
 /// A chemical element, stored as its atomic number (`0` means unknown).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct Element(u8);
+
+impl<'de> Deserialize<'de> for Element {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let atomic_number = u8::deserialize(deserializer)?;
+        if atomic_number == 0 {
+            Ok(Self::UNKNOWN)
+        } else {
+            Self::new(atomic_number)
+                .ok_or_else(|| serde::de::Error::custom(format!("atomic number {atomic_number} is outside 1..=118")))
+        }
+    }
+}
 
 impl Element {
     /// The unknown element (`X`).
@@ -209,6 +221,13 @@ const ELEMENTS: [Entry; 118] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deserialization_rejects_an_unknown_atomic_number() {
+        assert_eq!(serde_json::from_str::<Element>("0").expect("unknown"), Element::UNKNOWN);
+        assert_eq!(serde_json::from_str::<Element>("6").expect("carbon").symbol(), "C");
+        assert!(serde_json::from_str::<Element>("119").is_err());
+    }
 
     #[test]
     fn symbols_round_trip_and_are_case_insensitive() {

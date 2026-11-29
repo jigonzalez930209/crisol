@@ -1,7 +1,7 @@
 //! The MCP stdio server and its permission model.
 
 use std::collections::{BTreeMap, HashSet};
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, Read, Write};
 use std::sync::Arc;
 
 use base64::Engine;
@@ -14,6 +14,9 @@ use crate::access::{AccessNode, accessibility_tree, to_json};
 use crate::automation::Automation;
 pub use crate::permissions::Permissions;
 
+mod policy;
+use policy::{declared_commands, disabled_commands, patch_path_is_allowed, patch_paths};
+
 fn queue_command(host: &mut Host, id: &str) {
     let _ = host.handle(Message::Request {
         id: 0,
@@ -23,6 +26,8 @@ fn queue_command(host: &mut Host, id: &str) {
 
 /// The MCP protocol version this server implements.
 pub const MCP_VERSION: &str = "2024-11-05";
+/// Largest JSON-RPC line accepted from a client.
+const MAX_MCP_LINE_BYTES: usize = 4 * 1024 * 1024;
 
 /// One audited tool decision.
 #[derive(Clone, Debug, PartialEq, serde::Serialize)]
@@ -82,11 +87,16 @@ pub struct McpServer {
     sequence: u64,
     command_handler: Option<CommandHandler>,
     screenshot: Option<ScreenshotProvider>,
+    declared: HashSet<String>,
+    disabled: HashSet<String>,
+    confirmed: HashSet<String>,
 }
 
 impl McpServer {
     /// A read-only server.
     pub fn new(host: Host) -> Self {
+        let declared = declared_commands(host.spec());
+        let disabled = disabled_commands(host.spec());
         Self {
             host,
             permissions: Permissions::default(),
@@ -94,6 +104,9 @@ impl McpServer {
             sequence: 0,
             command_handler: None,
             screenshot: None,
+            declared,
+            disabled,
+            confirmed: HashSet::new(),
         }
     }
 
@@ -165,29 +178,59 @@ impl McpServer {
     ///
     /// # Errors
     /// When stdin or stdout fails.
-    pub fn serve_stdio(mut self) -> io::Result<()> {
-        let stdin = io::stdin();
-        let mut stdout = io::stdout();
-        for line in stdin.lock().lines() {
-            let line = line?;
-            if line.trim().is_empty() {
+    pub fn serve_stdio(self) -> io::Result<()> {
+        self.serve_reader(io::stdin().lock(), io::stdout())
+    }
+
+    /// Run the transport over arbitrary streams. Used by tests and embedders.
+    ///
+    /// # Errors
+    /// When reading or writing fails.
+    pub fn serve_reader(mut self, mut reader: impl BufRead, mut writer: impl Write) -> io::Result<()> {
+        loop {
+            let mut line = Vec::new();
+            let read = reader
+                .by_ref()
+                .take(MAX_MCP_LINE_BYTES as u64 + 1)
+                .read_until(b'\n', &mut line)?;
+            if read == 0 {
+                return Ok(());
+            }
+            if line.len() > MAX_MCP_LINE_BYTES {
+                writeln!(
+                    writer,
+                    "{}",
+                    json!({"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"request line is too large"}})
+                )?;
+                writer.flush()?;
                 continue;
             }
-            let Ok(request) = serde_json::from_str::<Value>(&line) else {
+            let Ok(text) = std::str::from_utf8(&line) else {
                 writeln!(
-                    stdout,
+                    writer,
                     "{}",
                     json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"parse error"}})
                 )?;
-                stdout.flush()?;
+                writer.flush()?;
+                continue;
+            };
+            if text.trim().is_empty() {
+                continue;
+            }
+            let Ok(request) = serde_json::from_str::<Value>(text) else {
+                writeln!(
+                    writer,
+                    "{}",
+                    json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"parse error"}})
+                )?;
+                writer.flush()?;
                 continue;
             };
             if let Some(response) = self.handle(request) {
-                writeln!(stdout, "{response}")?;
-                stdout.flush()?;
+                writeln!(writer, "{response}")?;
+                writer.flush()?;
             }
         }
-        Ok(())
     }
 
     fn call_tool(&mut self, params: Value) -> Result<Value, String> {
@@ -250,6 +293,13 @@ impl McpServer {
                 self.require_write()?;
                 let patch: Patch = serde_json::from_value(arguments.get("patch").cloned().unwrap_or(Value::Null))
                     .map_err(|error| ToolError::Arguments(error.to_string()))?;
+                for path in patch_paths(&patch) {
+                    if !patch_path_is_allowed(path) {
+                        return Err(ToolError::Arguments(format!(
+                            "patch path `{path}` may not change commands, menus, ids, or roots"
+                        )));
+                    }
+                }
                 self.host
                     .apply(&patch)
                     .map_err(|error| ToolError::Host(error.to_string()))?;
@@ -272,7 +322,8 @@ impl McpServer {
                             .as_deref()
                             .filter(|token| !token.is_empty()),
                     ) {
-                        (Some(provided), Some(expected)) if constant_time_eq(provided, expected) => {}
+                        (Some(provided), Some(expected))
+                            if constant_time_eq(provided, expected) && self.confirmed.insert(id.to_owned()) => {}
                         _ => return Err(ToolError::ConfirmationRequired(id.to_owned())),
                     }
                 }
@@ -293,29 +344,6 @@ impl McpServer {
         }
     }
 
-    /// Command ids the spec declares: commands, menu rows, and button widgets.
-    fn declared_commands(&self) -> HashSet<String> {
-        let spec = self.host.spec();
-        let mut ids: HashSet<String> = spec.commands.iter().map(|command| command.id.clone()).collect();
-        ids.extend(
-            spec.menus
-                .iter()
-                .flat_map(|menu| menu.items.iter().filter_map(|item| item.command.clone())),
-        );
-        let mut nodes = vec![accessibility_tree(spec)];
-        while let Some(level) = nodes.pop() {
-            for node in level {
-                if node.role == "button"
-                    && let Some(id) = node.id
-                {
-                    ids.insert(id);
-                }
-                nodes.push(node.children);
-            }
-        }
-        ids
-    }
-
     fn require_write(&self) -> Result<(), ToolError> {
         if self.permissions.read_only {
             Err(ToolError::ReadOnly)
@@ -331,9 +359,12 @@ impl McpServer {
             }
             return Ok(());
         }
-        // With no allow-list, only commands the spec declares may run; an agent must not
-        // invent ids for the embedding application's handler.
-        if self.declared_commands().contains(id) {
+        // The declaration set is frozen at startup: a patch cannot add a command and then
+        // invoke it in the same session.
+        if self.disabled.contains(id) {
+            return Err(ToolError::CommandDenied(id.to_owned()));
+        }
+        if self.declared.contains(id) {
             Ok(())
         } else {
             Err(ToolError::CommandDenied(id.to_owned()))
@@ -364,10 +395,12 @@ impl McpServer {
 
 /// Compare secrets without an early exit on the first differing byte.
 fn constant_time_eq(left: &str, right: &str) -> bool {
-    let (left, right) = (left.as_bytes(), right.as_bytes());
-    let mut difference = left.len() ^ right.len();
-    for index in 0..left.len().max(right.len()) {
-        difference |= usize::from(left.get(index).copied().unwrap_or(0) ^ right.get(index).copied().unwrap_or(0));
+    use sha2::{Digest, Sha256};
+    let left = Sha256::digest(left.as_bytes());
+    let right = Sha256::digest(right.as_bytes());
+    let mut difference = 0u8;
+    for (a, b) in left.iter().zip(right.iter()) {
+        difference |= a ^ b;
     }
     difference == 0
 }
@@ -434,7 +467,14 @@ pub fn names(nodes: &[AccessNode]) -> BTreeMap<String, String> {
     let mut map = BTreeMap::new();
     for node in nodes {
         if let Some(id) = &node.id {
-            map.insert(node.name.clone(), id.clone());
+            // Never let a later widget overwrite an earlier one with the same accessible
+            // name: the lookup would silently target the wrong control.
+            let key = if map.contains_key(&node.name) {
+                format!("{} [{id}]", node.name)
+            } else {
+                node.name.clone()
+            };
+            map.insert(key, id.clone());
         }
         map.extend(names(&node.children));
     }

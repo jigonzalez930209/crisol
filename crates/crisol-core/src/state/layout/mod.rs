@@ -282,6 +282,12 @@ impl Layout {
     /// Clamp active indices and the focused group after a load.
     #[allow(clippy::indexing_slicing)]
     pub fn normalize(&mut self) {
+        // Duplicate ids made `group`/`replace_group` act on the first subtree twice and
+        // left the rest unreachable. Reassign duplicates deterministically.
+        let mut seen = std::collections::HashSet::new();
+        let mut next = self.root.ids().into_iter().map(|id| id.0).max().unwrap_or(0) + 1;
+        dedupe_groups(&mut self.root, &mut seen, &mut next);
+        self.next_id = self.next_id.max(next);
         for id in self.groups() {
             if let Some(group) = self.group_mut(id) {
                 group.normalize();
@@ -324,6 +330,22 @@ impl Layout {
         }
         layout.normalize();
         Ok(layout)
+    }
+}
+
+fn dedupe_groups(node: &mut LayoutNode, seen: &mut std::collections::HashSet<u64>, next: &mut u64) {
+    match node {
+        LayoutNode::Group(group) => {
+            if !seen.insert(group.id.0) {
+                group.id = EditorGroupId(*next);
+                *next += 1;
+                seen.insert(group.id.0);
+            }
+        }
+        LayoutNode::Split { first, second, .. } => {
+            dedupe_groups(first, seen, next);
+            dedupe_groups(second, seen, next);
+        }
     }
 }
 

@@ -253,7 +253,9 @@ impl Parser {
     fn or(&mut self) -> Result<Expr, QueryError> {
         let mut expression = self.and()?;
         while self.take(&Token::Or) {
-            expression = Expr::Or(Box::new(expression), Box::new(self.and()?));
+            self.enter()?;
+            let right = self.and();
+            expression = Expr::Or(Box::new(expression), Box::new(right?));
         }
         Ok(expression)
     }
@@ -261,7 +263,9 @@ impl Parser {
     fn and(&mut self) -> Result<Expr, QueryError> {
         let mut expression = self.not()?;
         while self.take(&Token::And) {
-            expression = Expr::And(Box::new(expression), Box::new(self.not()?));
+            self.enter()?;
+            let right = self.not();
+            expression = Expr::And(Box::new(expression), Box::new(right?));
         }
         Ok(expression)
     }
@@ -365,6 +369,7 @@ impl Parser {
                 Ok(expression)
             }
             Token::LBracket => {
+                self.enter()?;
                 let mut values = Vec::new();
                 if !self.take(&Token::RBracket) {
                     loop {
@@ -373,10 +378,12 @@ impl Parser {
                             break;
                         }
                         if !self.take(&Token::Comma) {
+                            self.depth -= 1;
                             return Err(self.error("expected `,` or `]`", offset));
                         }
                     }
                 }
+                self.depth -= 1;
                 // A bracketed list is only meaningful on the right of `in`; the parser
                 // represents it as a literal list and the comparator rejects it.
                 Ok(Expr::InList {

@@ -46,3 +46,11 @@ fn text_and_ranges_compare_by_value() {
     let query = Query::parse("state in [\"run\"]").expect("query");
     assert_eq!(query.matching_rows(&data()), [1, 2]);
 }
+
+#[test]
+fn deeply_nested_or_long_expressions_are_rejected() {
+    let brackets = format!("x in {}1{}", "[".repeat(10_000), "]".repeat(10_000));
+    assert!(Query::parse(&brackets).is_err());
+    let chain = vec!["x == 1"; 10_000].join(" && ");
+    assert!(Query::parse(&chain).is_err());
+}

@@ -98,3 +98,10 @@ fn the_spectrogram_locates_a_tone() {
     assert!((gram.frequencies[index] - tone).abs() <= rate / 256.0);
     assert!(magnitude > 0.1, "{magnitude}");
 }
+
+#[test]
+fn an_oversized_spectrogram_window_is_capped() {
+    let values = vec![0.0; 128];
+    let result = super::spectrogram(&values, usize::MAX, 1, 1.0);
+    assert!(result.frequencies.len() <= 32_769);
+}

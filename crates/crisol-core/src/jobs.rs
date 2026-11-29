@@ -326,6 +326,13 @@ impl JobHandle {
 type ResultRow<O> = (JobId, Result<O, JobError>);
 type PendingJob<O> = (JobId, Arc<dyn Job<Output = O>>, JobContext, Arc<AtomicU8>);
 
+/// Most OS threads one queue runs at once.
+#[cfg(all(feature = "threads", not(target_family = "wasm")))]
+const MAX_WORKERS: usize = 8;
+/// Most jobs held after the workers are saturated.
+const MAX_PENDING_JOBS: usize = 1_024;
+mod pool;
+
 /// A queue of jobs and their results.
 /// # Example
 ///
@@ -384,23 +391,16 @@ impl<O: Send + 'static> JobQueue<O> {
         self.tokens.push(token.clone());
         #[cfg(all(feature = "threads", not(target_family = "wasm")))]
         {
-            let results = Arc::clone(&self.results);
-            let worker_status = Arc::clone(&status);
-            let worker_context = context.clone();
-            self.workers.push(std::thread::spawn(move || {
-                worker_status.store(JobStatus::Running.code(), Ordering::SeqCst);
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.run(&worker_context)))
-                    .unwrap_or_else(|payload| Err(JobError::Panicked(panic_message(&payload))));
-                let final_status = match &outcome {
-                    Ok(_) => JobStatus::Finished,
-                    Err(JobError::Cancelled) => JobStatus::Cancelled,
-                    Err(_) => JobStatus::Failed,
-                };
-                worker_status.store(final_status.code(), Ordering::SeqCst);
-                if let Ok(mut results) = results.lock() {
-                    results.push_back((id, outcome));
-                }
-            }));
+            self.prune_workers();
+            if self.workers.len() < MAX_WORKERS {
+                self.spawn_worker(id, job, context, Arc::clone(&status));
+            } else if self.pending.len() < MAX_PENDING_JOBS {
+                self.pending.push((id, job, context, Arc::clone(&status)));
+            } else {
+                // Refuse rather than grow without bound; the caller still gets a handle
+                // that reports the failure.
+                status.store(JobStatus::Failed.code(), Ordering::SeqCst);
+            }
         }
         #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
         {
@@ -435,8 +435,10 @@ impl<O: Send + 'static> JobQueue<O> {
         Some(id)
     }
 
-    /// Take every finished result.
-    pub fn drain(&self) -> Vec<ResultRow<O>> {
+    /// Take every finished result, starting queued jobs when a worker slot is free.
+    pub fn drain(&mut self) -> Vec<ResultRow<O>> {
+        #[cfg(all(feature = "threads", not(target_family = "wasm")))]
+        self.schedule_pending();
         self.results
             .lock()
             .map(|mut results| results.drain(..).collect())
@@ -446,9 +448,12 @@ impl<O: Send + 'static> JobQueue<O> {
     /// Wait for every worker and return all results. Requires the `threads` feature.
     #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     pub fn wait(&mut self) -> Vec<ResultRow<O>> {
-        let workers = std::mem::take(&mut self.workers);
-        for worker in workers {
-            let _ = worker.join();
+        while !self.pending.is_empty() || !self.workers.is_empty() {
+            self.schedule_pending();
+            let workers = std::mem::take(&mut self.workers);
+            for worker in workers {
+                let _ = worker.join();
+            }
         }
         self.drain()
     }

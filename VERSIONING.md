@@ -7,17 +7,18 @@ Crisol is on the **1.x** line; no major release is planned.
 
 | Surface | Version | Notes |
 |---|---|---|
-| `crisol` and the UI line | `1.14.0` | `crisol-host`, `crisol-python`, `crisol-remote`, `crisol-agent`, `crisol-extensions`, `crisol-c`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`, `crisol-geo`, `crisol-chem-model` |
-| `crisol-core` | `1.3.0` | Independent version; the UI uses an exact pin |
-| Chemistry views | `1.0.0` | `crisol-chem-core`, `crisol-chem2d`, `crisol-mol3d` |
-| `crisol-extension-sdk` | `1.11.0` | Guest crate; independent patch line |
+| `crisol` and the UI line | `1.15.0` | `crisol-host`, `crisol-python`, `crisol-remote`, `crisol-agent`, `crisol-extensions`, `crisol-c`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`, `crisol-geo`, `crisol-chem-model` |
+| `crisol-core` | `1.4.0` | Independent version; the UI uses an exact pin |
+| Chemistry views | `1.0.1` | `crisol-chem-core`, `crisol-chem2d`, `crisol-mol3d` |
+| `crisol-extension-sdk` | `1.12.0` | Guest crate; independent patch line |
 | Host spec | `1` | A newer spec is rejected |
 | Host protocol | `1` | A newer protocol is rejected |
 | Extension ABI | `0.15` | A manifest declares its supported range |
 | Python wheel | abi3 3.9+ | `pip install crisol-workbench` |
 | npm package | ESM | `npm install crisol` |
 
-`crisol-core` advances only when its API changes. The UI line advances when a track
+`crisol-core` advances when its API changes; 1.4.0 carries the security validation
+changes. The UI line advances when a track closes;
 closes; patches stay inside a track. A track that cannot close leaves the previous
 version published; it never skips a minor or opens a major.
 
@@ -31,13 +32,13 @@ version published; it never skips a minor or opens a major.
   guessing.
 - The extension ABI is versioned separately; the optional Component Model uses the
   `crisol:extension` WIT world.
-- The core and the UI version independently: `crisol 1.14.0` uses `crisol-core 1.3.0`.
-- The original package line is frozen at `1.3.0` and archived. It is not a
+- The core and the UI version independently: `crisol 1.15.0` uses `crisol-core 1.4.0`.
+- The original pre-rename package line is frozen at `1.3.0` and archived. It is not a
   compatibility target.
 
 ## egui and Rust
 
-`crisol 1.14.0` targets egui/eframe `0.37` and one following egui minor; egui patch
+`crisol 1.15.0` targets egui/eframe `0.37` and one following egui minor; egui patch
 releases are not pinned. The MSRV is Rust `1.95`, checked before a tag by
 `cargo xtask check` and `cargo xtask core-check`. Raising it requires a minor release and
 a changelog note. A new egui minor is its own release with a Migration section.
@@ -46,7 +47,9 @@ a changelog note. A new egui minor is its own release with a Migration section.
 
 A `vX.Y.Z` tag runs one cached workflow: the version/changelog gate, tests, the reusable
 Docs workflow, npm, crates, Linux x86_64/aarch64 wheels, macOS universal2, Windows amd64,
-PyPI, npm, and the GitHub release. Strict checks run locally before the tag.
+PyPI, npm, and the GitHub release. The crates job publishes the UI line, extension SDK,
+and chemistry patches; `crisol-core` and chemistry still accept their own
+`crisol-core-v*` tags. Strict checks run locally before the tag.
 
 The Docs workflow can also be dispatched alone with `gh workflow run docs.yml`. It builds
 the wasm demo, records the performance dashboard, builds VitePress, and deploys Pages;

@@ -177,23 +177,8 @@ fn hex(color: Color32) -> String {
 
 #[cfg(feature = "serde")]
 fn parse_color(text: &str) -> Option<Color32> {
-    let text = text.trim().trim_start_matches('#');
-    if text.len() == 8 {
-        return Some(Color32::from_rgba_unmultiplied(
-            u8::from_str_radix(&text[0..2], 16).ok()?,
-            u8::from_str_radix(&text[2..4], 16).ok()?,
-            u8::from_str_radix(&text[4..6], 16).ok()?,
-            u8::from_str_radix(&text[6..8], 16).ok()?,
-        ));
-    }
-    if text.len() != 6 {
-        return None;
-    }
-    Some(Color32::from_rgb(
-        u8::from_str_radix(&text[0..2], 16).ok()?,
-        u8::from_str_radix(&text[2..4], 16).ok()?,
-        u8::from_str_radix(&text[4..6], 16).ok()?,
-    ))
+    let [r, g, b, a] = crate::color::Rgba::from_hex(text).ok()?.to_array();
+    Some(Color32::from_rgba_premultiplied(r, g, b, a))
 }
 
 /// Why a VS Code theme could not be imported.
@@ -212,4 +197,15 @@ pub enum ThemeImportError {
     /// A required color key is missing.
     #[error("missing VS Code color `{0}`")]
     Missing(&'static str),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_non_ascii_color_is_rejected_without_panicking() {
+        assert!(parse_color("#éééééé").is_none());
+        assert!(parse_color("#ff0000").is_some());
+    }
 }

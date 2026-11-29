@@ -1,6 +1,6 @@
 [package]
 name = "crisol-platform-probe"
-version = "1.14.0"
+version = "1.15.0"
 edition = "2024"
 publish = false
 
@@ -26,3 +26,10 @@ egui-wgpu = { version = "0.37", default-features = false, optional = true }
 [features]
 wgpu = ["eframe/wgpu"]
 headless = ["dep:egui_kittest", "dep:egui-wgpu"]
+
+[workspace.lints.clippy]
+indexing_slicing = "deny"
+string_slice = "deny"
+
+[lints]
+workspace = true

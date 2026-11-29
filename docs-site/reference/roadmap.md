@@ -1,11 +1,11 @@
 ---
 title: Roadmap
-description: The current 1.14.0 line, the eight completed tracks, the excluded NO-GO work, and the next decisions.
+description: The current 1.15.0 security line, the completed tracks, the excluded NO-GO work, and the next decisions.
 ---
 
 # Roadmap
 
-Crisol is on the **1.14.0** line. The repository has no open 0.x plan and no major
+Crisol is on the **1.15.0** line. The repository has no open 0.x plan and no major
 release is scheduled. This page is the source of truth for what shipped and what is
 deliberately out of scope in this sprint.
 
@@ -20,9 +20,10 @@ deliberately out of scope in this sprint.
 | `1.12.0` | G — Chemistry | `crisol-chem-model`, reactions, spectra, domain template | published |
 | `1.13.0` | H — Quality | two-lane CI, performance dashboard, headless app, property/fuzz tests, playground | published |
 | `1.14.0` | Plot analysis and menu polish | icon-grid filters/transforms, text parameters, integration arrow, compact icon menus | published |
+| `1.15.0` | Security hardening | all 58 audit findings, 1.4.0 core, 1.12.0 SDK, 1.0.1 chemistry patches | published |
 
-`crisol-core` is **1.3.0**; the UI line and the split crates are **1.14.0**; the chemistry
-views stay on their **1.0.0** line. The full changelog is in
+`crisol-core` is **1.4.0**; the UI line and the split crates are **1.15.0**; the chemistry
+views publish **1.0.1**. The full changelog is in
 [`CHANGELOG.md`](https://github.com/jigonzalez930209/crisol/blob/main/CHANGELOG.md).
 
 ## Current capabilities

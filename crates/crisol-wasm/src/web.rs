@@ -155,7 +155,9 @@ impl eframe::App for WebApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let mut host = self.host.borrow_mut();
+        let Ok(mut host) = self.host.try_borrow_mut() else {
+            return;
+        };
         if host.apply_actions() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
@@ -164,9 +166,9 @@ impl eframe::App for WebApp {
 
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
         self.theme
-            .borrow()
-            .as_ref()
-            .map(ThemeState::clear_color)
+            .try_borrow()
+            .ok()
+            .and_then(|theme| theme.as_ref().map(ThemeState::clear_color))
             .unwrap_or([0.0, 0.0, 0.0, 0.0])
     }
 }

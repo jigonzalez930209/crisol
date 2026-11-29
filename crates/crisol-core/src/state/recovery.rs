@@ -130,7 +130,7 @@ impl Stash {
     /// When the file cannot be read or parsed.
     #[cfg(feature = "threads")]
     pub fn load(path: impl AsRef<Path>) -> Result<Self, RecoveryError> {
-        let text = std::fs::read_to_string(path).map_err(|error| RecoveryError::Io(error.to_string()))?;
+        let text = crate::storage::read_to_string(path).map_err(|error| RecoveryError::Io(error.to_string()))?;
         Self::from_json(&text)
     }
 }

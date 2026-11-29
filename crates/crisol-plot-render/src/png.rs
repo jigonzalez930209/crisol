@@ -187,7 +187,7 @@ fn draw_text(
                 let px = bounds.min.x as i32 + gx as i32;
                 let py = bounds.min.y as i32 + gy as i32;
                 if px >= 0 && py >= 0 && (px as u32) < pixmap.width() && (py as u32) < pixmap.height() {
-                    let index = ((py as u32 * pixmap.width() + px as u32) * 4) as usize;
+                    let index = (py as usize * pixmap.width() as usize + px as usize) * 4;
                     let data = pixmap.data_mut();
                     for (offset, source) in [r, g, b].into_iter().enumerate() {
                         let alpha = f32::from(a) / 255.0 * coverage;

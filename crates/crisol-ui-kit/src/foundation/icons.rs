@@ -196,6 +196,12 @@ pub fn rasterize(bytes: &[u8], pixels: u32) -> Option<egui::ColorImage> {
     }
     #[cfg(feature = "svg")]
     {
+        // Parsing and rendering are both linear in the input; refuse an oversized file
+        // before allocating the tree.
+        const MAX_SVG_BYTES: usize = 4 * 1024 * 1024;
+        if bytes.len() > MAX_SVG_BYTES {
+            return None;
+        }
         // An SVG opened in the viewer is untrusted: never resolve `href`s that name files
         // (`<image href="/etc/...">`). Inline `data:` images still work.
         let mut options = usvg::Options::default();

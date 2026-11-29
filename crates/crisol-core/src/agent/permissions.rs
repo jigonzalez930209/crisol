@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 /// Read/write permissions for one MCP session.
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 #[non_exhaustive]
 /// # Example
 ///
@@ -19,6 +19,21 @@ pub struct Permissions {
     pub sensitive_commands: HashSet<String>,
     /// The confirmation value for sensitive commands.
     pub confirmation_token: Option<String>,
+}
+
+impl std::fmt::Debug for Permissions {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Permissions")
+            .field("read_only", &self.read_only)
+            .field("allowed_commands", &self.allowed_commands)
+            .field("sensitive_commands", &self.sensitive_commands)
+            .field(
+                "confirmation_token",
+                &self.confirmation_token.as_ref().map(|_| "[redacted]"),
+            )
+            .finish()
+    }
 }
 
 impl Default for Permissions {
@@ -57,7 +72,7 @@ impl Permissions {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        self.sensitive_commands = commands.into_iter().map(Into::into).collect();
+        self.sensitive_commands.extend(commands.into_iter().map(Into::into));
         self.confirmation_token = Some(token.into());
         self
     }
@@ -71,8 +86,21 @@ impl Permissions {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        self.sensitive_commands = commands.into_iter().map(Into::into).collect();
+        self.sensitive_commands.extend(commands.into_iter().map(Into::into));
         self.confirmation_token = None;
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_does_not_print_the_confirmation_token() {
+        let permissions = Permissions::read_write().confirm(["delete"], "super-secret");
+        let text = format!("{permissions:?}");
+        assert!(!text.contains("super-secret"), "{text}");
+        assert!(text.contains("redacted"), "{text}");
     }
 }

@@ -1,6 +1,6 @@
 # Migrating from 1.6 to the current line
 
-The split landed in **1.7** and the current UI line is **1.14.0**. These notes still
+The split landed in **1.7** and the current UI line is **1.15.0**. These notes still
 apply: the service crates are headless by default, and the public paths of `crisol` keep
 working through re-exports. Pin the current version in new manifests.
 
@@ -25,8 +25,8 @@ Applications that want a smaller dependency graph can depend on the layer direct
 
 ```toml
 [dependencies]
-crisol-plot = "1.14"
-crisol-viewer = { version = "1.14", features = ["formats", "workbook"] }
+crisol-plot = "1.15"
+crisol-viewer = { version = "1.15", features = ["formats", "workbook"] }
 ```
 
 The features of `crisol` still select the same behavior:
@@ -52,7 +52,7 @@ the new `replay` feature:
 
 ```toml
 [dependencies]
-crisol-agent = { version = "1.14", features = ["replay"] }
+crisol-agent = { version = "1.15", features = ["replay"] }
 ```
 
 `ui` remains available for applications that need the host view; `replay` implies it.

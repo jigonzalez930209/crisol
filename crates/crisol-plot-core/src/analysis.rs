@@ -305,7 +305,12 @@ impl Spectrogram {
 /// `sample_rate` is in hertz. Frames start at every `hop` samples and stop at the last
 /// complete window.
 pub fn spectrogram(values: &[f64], window: usize, hop: usize, sample_rate: f64) -> Spectrogram {
-    let window = window.max(2).next_power_of_two();
+    /// Largest FFT window: 64k samples keeps every intermediate bounded.
+    const MAX_WINDOW: usize = 1 << 16;
+    let window = window
+        .clamp(2, MAX_WINDOW)
+        .checked_next_power_of_two()
+        .unwrap_or(MAX_WINDOW);
     let hop = hop.max(1);
     if values.len() < window {
         return Spectrogram::default();

@@ -5,7 +5,7 @@ description: The public surface grouped by module, with links to the guide pages
 
 # API map
 
-This page maps the **1.14.0** surface. Everything below is re-exported by `crisol`
+This page maps the **1.15.0** surface. Everything below is re-exported by `crisol`
 unless a crate path is shown. The crate root keeps the original function API;
 `components` adds builders. Optional crates (`crisol-core`, `crisol-plot-core`,
 `crisol-plot-render`, `crisol-ui-kit`, `crisol-extensions`, `crisol-chem-*`) are named

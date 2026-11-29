@@ -51,7 +51,13 @@ function emitDefinition(name) {
   return `export interface ${name} ${objectLiteral(value)}`;
 }
 
+const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const names = Object.keys(schema.definitions).sort();
+for (const name of names) {
+  if (!identifier.test(name)) {
+    throw new Error(`schema definition ${JSON.stringify(name)} is not a valid TypeScript identifier`);
+  }
+}
 const rootSchema = { ...schema };
 delete rootSchema.$schema;
 delete rootSchema.definitions;

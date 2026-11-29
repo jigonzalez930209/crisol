@@ -52,7 +52,24 @@ fn widths(font: &FontRef<'_>, glyphs: &BTreeMap<u16, u16>) -> String {
     out
 }
 
+fn prim_is_finite(prim: &Prim) -> bool {
+    match prim {
+        Prim::Rect { rect, .. } => [rect.left(), rect.top(), rect.width(), rect.height()]
+            .iter()
+            .all(|value| value.is_finite()),
+        Prim::Line { points, width, .. } => {
+            width.is_finite() && points.iter().all(|point| point.x.is_finite() && point.y.is_finite())
+        }
+        Prim::Polygon { points, .. } => points.iter().all(|point| point.x.is_finite() && point.y.is_finite()),
+        Prim::Circle { center, radius, .. } => center.x.is_finite() && center.y.is_finite() && radius.is_finite(),
+        Prim::Text { pos, size, .. } => pos.x.is_finite() && pos.y.is_finite() && size.is_finite(),
+    }
+}
+
 fn write_prim(out: &mut String, prim: &Prim, page_height: f32, font: &FontRef<'_>, glyphs: &mut BTreeMap<u16, u16>) {
+    if !prim_is_finite(prim) {
+        return;
+    }
     match prim {
         Prim::Rect { rect, fill, stroke } => {
             if !fill.is_transparent() {

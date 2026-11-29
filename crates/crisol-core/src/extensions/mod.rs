@@ -103,6 +103,29 @@ fn entry_is_safe(entry: &str) -> bool {
         .all(|component| matches!(component, Component::Normal(_)))
 }
 
+/// An absolute or relative filesystem grant without traversal or controls. An
+/// absolute prefix is the normal case for a user-granted directory; `..`, a bare root,
+/// backslashes, and bidi/control characters are not.
+fn filesystem_prefix_is_safe(prefix: &str) -> bool {
+    if prefix.is_empty()
+        || prefix.contains('\\')
+        || prefix.chars().any(|character| {
+            character.is_control() || matches!(character, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+        })
+    {
+        return false;
+    }
+    let mut has_normal = false;
+    for component in Path::new(prefix).components() {
+        match component {
+            Component::RootDir | Component::Prefix(_) => {}
+            Component::Normal(_) => has_normal = true,
+            Component::CurDir | Component::ParentDir => return false,
+        }
+    }
+    has_normal
+}
+
 /// A capability requested by an extension.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -158,7 +181,7 @@ impl Capability {
                 if let Some(prefix) = other.strip_prefix("filesystem:read:") {
                     // An empty prefix names nothing; reject it instead of granting a
                     // capability that can never match (or, resolved later, the working dir).
-                    if prefix.is_empty() {
+                    if !filesystem_prefix_is_safe(prefix) {
                         return Err(ManifestError::Capability(other.to_owned()));
                     }
                     Self::FilesystemRead {
@@ -304,4 +327,24 @@ pub enum ManifestError {
     /// A capability spelling is unknown.
     #[error("unknown capability `{0}`")]
     Capability(String),
+}
+
+#[cfg(test)]
+mod capability_tests {
+    use super::*;
+
+    #[test]
+    fn filesystem_prefixes_reject_traversal_root_and_controls() {
+        assert!(Capability::parse("filesystem:read:notes").is_ok());
+        assert!(Capability::parse("filesystem:read:/tmp/granted").is_ok());
+        for bad in [
+            "filesystem:read:../etc",
+            "filesystem:read:/",
+            "filesystem:read:notes\\win",
+            "filesystem:read:a\u{202e}b",
+            "filesystem:read:",
+        ] {
+            assert!(Capability::parse(bad).is_err(), "{bad}");
+        }
+    }
 }

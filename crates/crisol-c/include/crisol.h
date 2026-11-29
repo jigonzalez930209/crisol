@@ -12,7 +12,14 @@ typedef struct CrisolHost CrisolHost;
 
 /* Create a host from a versioned HostSpec JSON document. Returns NULL on error. */
 CrisolHost *crisol_host_new(const char *spec_json);
-/* Free a host. */
+/*
+ * Free a host.
+ *
+ * The handle is owned by one thread at a time. Do not call this while another thread is
+ * inside `crisol_host_run`, `crisol_host_frame`, or any other call on the same handle:
+ * the handle is not reference counted and freeing it under a running call is a
+ * use-after-free. Stop the run loop first.
+ */
 void crisol_host_free(CrisolHost *host);
 
 /* Apply a JSON-pointer patch. Returns 0 on success, -1 on error. */

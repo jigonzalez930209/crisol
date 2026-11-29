@@ -3,7 +3,26 @@
 use std::process::ExitCode;
 
 use crisol_agent::{McpServer, Permissions};
-use crisol_host::Host;
+use crisol_host::{Host, WidgetSpec};
+
+fn destructive_buttons(widgets: &[WidgetSpec], ids: &mut Vec<String>) {
+    for widget in widgets {
+        match widget {
+            WidgetSpec::Button { id, variant, .. } if variant.eq_ignore_ascii_case("destructive") => {
+                ids.push(id.clone());
+            }
+            WidgetSpec::Row { children, .. }
+            | WidgetSpec::Column { children, .. }
+            | WidgetSpec::Card { children, .. } => destructive_buttons(children, ids),
+            WidgetSpec::Tabs { children, .. } => {
+                for group in children {
+                    destructive_buttons(group, ids);
+                }
+            }
+            _ => {}
+        }
+    }
+}
 
 fn main() -> ExitCode {
     let mut spec = None;
@@ -20,7 +39,7 @@ fn main() -> ExitCode {
                 println!(
                     "crisol-mcp --spec app.json [--read-only|--read-write] [--allow id]...\n\
                      \nRead-only is the default. The server speaks MCP JSON-RPC on stdio.\n\
-                     Destructive commands need the CRISOL_CONFIRM environment variable;\n\
+                     Destructive commands need CRISOL_CONFIRM_FILE (or the legacy CRISOL_CONFIRM);\n\
                      without it they are refused."
                 );
                 return ExitCode::SUCCESS;
@@ -48,16 +67,27 @@ fn main() -> ExitCode {
         permissions = permissions.allow_commands(allow);
     }
     if !read_only {
-        let sensitive = host
+        let mut sensitive = host
             .spec()
             .commands
             .iter()
             .filter(|command| command.category.eq_ignore_ascii_case("destructive"))
             .map(|command| command.id.clone())
             .collect::<Vec<_>>();
-        permissions = match std::env::var("CRISOL_CONFIRM") {
-            Ok(token) => permissions.confirm(sensitive, token),
-            Err(_) => permissions.require_confirmation(sensitive),
+        // A destructive button is not a `CommandSpec`; omitting it let the agent invoke
+        // the same handler with no confirmation.
+        destructive_buttons(&host.spec().widgets, &mut sensitive);
+        // Prefer a file: environment variables are visible to other processes and
+        // often end up in crash reports. `CRISOL_CONFIRM` remains as a fallback.
+        let token = std::env::var("CRISOL_CONFIRM_FILE")
+            .ok()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map(|token| token.trim().to_owned())
+            .filter(|token| !token.is_empty())
+            .or_else(|| std::env::var("CRISOL_CONFIRM").ok());
+        permissions = match token {
+            Some(token) => permissions.confirm(sensitive, token),
+            None => permissions.require_confirmation(sensitive),
         };
     }
     match McpServer::new(host).with_permissions(permissions).serve_stdio() {
