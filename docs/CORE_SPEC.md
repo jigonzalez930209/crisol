@@ -1,5 +1,10 @@
 # `crisol-core` specification and acceptance criteria
 
+> **Historical snapshot.** This document records a past audit or release plan. It is kept
+> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> current guides live in `docs-site/`.
+
+
 > **Status:** normative. It accompanies [`ROADMAP_CORE.md`](../ROADMAP_CORE.md): the roadmap
 > says *what is done and in which order*; this document says *what must hold* and *which
 > test proves it*. A phase is not finished while one of its requirements lacks a green test.
@@ -178,7 +183,7 @@ noticing**, and to prove it with tests rather than with confidence.
 | REL-01 | The tag MUST match the version of every manifest, `CHANGELOG.md`, `package.json`, `pyproject.toml`, and the plugin. | `versions` job (already exists). |
 | REL-02 | Publishing MUST be idempotent: rerunning a half-finished release skips what is already on crates.io, PyPI, and npm. | Crates (skips existing versions and waits out the 429s) and npm already comply; PyPI still needs `skip-existing: true`. |
 | REL-03 | Before a tag, a `workflow_dispatch` rehearsal of the same commit MUST pass. | Discipline; `HANDOFF.md` lists it. |
-| REL-04 | The deployed docs MUST be built from the same tag, with verified snippets and the skill without differences (`build-skill.py --check`). | `versions` and `docs-npm` jobs. |
+| REL-04 | The deployed docs MUST be built from the same tag, with verified snippets and the skill without differences (`build-skill.py --check`). | `versions` and the reusable `docs` workflow. |
 | REL-05 | When the release finishes, a job MUST install from the registries (`cargo add crisol@X`, `pip install crisol-workbench==X`, `npm i crisol@X`) and run a hello world. | `verify-published` job (new). |
 
 ## 10. Commands

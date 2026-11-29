@@ -2,9 +2,9 @@
 
 > Run the same host spec in a browser with WebAssembly, render a server over WebSocket, and drive it from C, Go, and other languages. Live page: <https://jigonzalez930209.github.io/crisol/guide/web.html>
 
-The 0.13 release makes the spec portable: a browser renders it with WebAssembly, a
-server can own the application and stream the same 0.11 messages over WebSocket, and a C
-ABI exposes the host to the languages that cannot use Rust or Python directly.
+The spec is portable: a browser renders it with WebAssembly, a server can own the
+application and stream the same protocol messages over WebSocket, and a C ABI exposes the
+host to languages that cannot use Rust or Python directly.
 
 ## npm package
 
@@ -159,7 +159,7 @@ the rendered spec (`remote browser ok`).
 ## Protocol
 
 Messages are JSON values with a four-byte big-endian length prefix, exactly as in the
-0.11 host:
+protocol:
 
 ```text
 {"type":"hello","version":1,"capabilities":["patches","data","schema"]}

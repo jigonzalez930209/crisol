@@ -2,7 +2,7 @@
 
 > An undo tree, an append-only command journal, macros, workspace persistence, crash recovery, and the first DevTools slice. Live page: <https://jigonzalez930209.github.io/crisol/app/history-and-session.html>
 
-0.5 adds the things that make an application trustworthy: undo that never loses an
+History adds the things that make an application trustworthy: undo that never loses an
 abandoned branch, a journal of every command, macros recorded from that journal, a
 workspace that survives a restart, and recovery after a crash.
 
@@ -113,7 +113,7 @@ journal.json     commands, for replay and the journal viewer
 `DevToolsState::toggle_on_f12(ctx)` opens a window with two tabs: the journal viewer and
 a JSON state inspector. `show_devtools` takes the journal and any
 `serde_json::to_value(&app_state)` snapshot. The full DevTools (widget inspector, live
-style editor, performance overlay, accessibility audit) arrive in 0.14.
+style editor, performance overlay, accessibility audit) are part of the current DevTools.
 
 ```rust
 use crisol::app::{CommandJournal, DevToolsState, show_devtools};

@@ -1,6 +1,6 @@
 ---
 title: Export
-description: Export the plot to SVG or PNG from the same scene the screen draws, including sizes, transparency, and the toolbar menu.
+description: Export the plot to SVG, PNG, or PDF from the same scene the screen draws, including sizes, transparency, and the toolbar menu.
 ---
 
 # Export
@@ -58,6 +58,17 @@ std::fs::write("report.png", png)?;
 font family, so the raster matches the screen. It returns
 `Result<Vec<u8>, String>`; the error is human-readable (for example a font or SVG
 failure).
+
+## PDF
+
+```rust
+let pdf = plot.to_pdf(ctx, &state, &options)?;
+std::fs::write("report.pdf", pdf)?;
+```
+
+`to_pdf` writes a one-page vector PDF with the bundled TrueType font, so Unicode math
+labels survive. `ExportPreset::Journal`, `Letter`, and `HalfPage` set the page size;
+`ExportFormat::Pdf` is also in the toolbar menu.
 
 `scale` is clamped to 0.25–8, and the result may not exceed 100 million pixels (about
 400 MB of RGBA): a larger request returns the error `the image is too large` instead of

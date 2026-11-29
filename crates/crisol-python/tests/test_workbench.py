@@ -11,14 +11,19 @@ from pathlib import Path
 import pytest
 
 from crisol import (
-    Command,
-    Label,
+    Atom,
+    Bond,
     Button,
+    Command,
     DataGrid,
+    Label,
+    Molecule,
     Series,
     TextField,
     Workbench,
     plot,
+    reaction,
+    spectrum,
 )
 from crisol import _native
 
@@ -52,6 +57,18 @@ def test_commands_patch_the_tree_and_show_toasts() -> None:
     app.emit("go")
     assert app.step(1) == []
     assert app.current_spec()["widgets"][0]["text"] == "after"
+
+
+def test_chemistry_documentation_example() -> None:
+    water = Molecule(
+        atoms=[Atom("O"), Atom("H", (0.96, 0.0, 0.0)), Atom("H", (-0.24, 0.93, 0.0))],
+        bonds=[Bond(0, 1), Bond(0, 2)],
+    )
+    step = reaction("hydroxide", ["water"], ["hydronium"], conditions={"pH": "7"})
+    nmr = spectrum("nmr", "ppm", [(4.7, 1.0, "H2O")])
+    assert len(water.to_spec()["atoms"]) == 3
+    assert step.conditions["pH"] == "7"
+    assert nmr.peaks[0][0] == 4.7
 
 
 def test_numpy_and_pandas_datasets() -> None:

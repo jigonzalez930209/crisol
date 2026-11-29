@@ -2,8 +2,8 @@
 
 > Import VS Code themes, edit tokens with WCAG AA feedback, switch languages with Fluent plural rules, load fonts, and read the accessibility report. Live page: <https://jigonzalez930209.github.io/crisol/guide/theme-and-global.html>
 
-0.16 makes the workbench themable, translatable, and measured. The theme editor from
-0.14 now imports VS Code themes and exports JSON or CSS; localization has Fluent plural
+Current Crisol makes the workbench themable, translatable, and measured. The theme
+editor imports VS Code themes and exports JSON or CSS; localization has Fluent plural
 rules and runtime switching; font loading covers CJK, emoji, and math fallbacks.
 
 ## Theme Studio
@@ -34,7 +34,7 @@ let high = theme.high_contrast();
 ```
 
 Theme packs are directories with a manifest and a JSON token file; install them through
-the 0.15 extension manager as a `themes` contribution.
+the extension manager as a `themes` contribution.
 
 ## Localization
 
@@ -82,7 +82,7 @@ names.
   the 3:1 focus ring.
 - `Theme::high_contrast()` gives a maximum-contrast variant.
 - DevTools → Accessibility audits the spec for missing labels, empty labels, and
-  untitled plots/grids; the 0.14 tests run it in `cargo test`.
+  untitled plots/grids; the tests run it in `cargo test`.
 - Reduced motion is respected by `ThemeState` and the switch/tab animations.
 - AccessKit roles and names come from egui and the spec's accessibility tree.
 

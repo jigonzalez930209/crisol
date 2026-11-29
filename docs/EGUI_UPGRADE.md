@@ -1,33 +1,22 @@
 # egui upgrade policy
 
 egui releases roughly every three months and breaks its API. egui types appear in this
-crate's public API, so an egui release is a release of `crisol` too. This is the
-policy we follow from 0.3 onward and write down again at 1.0.
+crate's public API, so an egui release is a release of `crisol` too. This is the policy
+we follow on the 1.x line.
 
-## While the crate is 0.x
+## On the 1.x line
 
-- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.37"`). A patch
-  release of the workbench may move to a later patch of the same egui minor.
-- A new egui minor is a new workbench minor: 0.3 uses egui 0.37, 0.4 uses egui 0.38 (for
-  example). The workbench never forces an egui minor on applications silently.
-- The upgrade is its own release, with its own changelog entry and a **Migration**
-  section. It does not share a release with a feature that changes the workbench API.
-- The upgrade release runs the full desktop matrix, the MSRV job, the benchmark
-  baseline, and `cargo xtask check`. A regression in either the CPU or GPU path blocks
-  it.
-- `cargo xtask snapshots` is run once on the reference Linux machine. A pixel change is
-  reviewed like an API change; font or anti-aliasing noise is called out separately.
-
-## At 1.0
-
-- A 1.x line of the egui-dependent crates supports exactly one egui minor.
-- A new egui minor ships as a new **major** of the egui-dependent crates only when egui's
-  breaking changes reach our public signatures. The egui-free core
-  (`crisol-core`) and the protocol/schema do not change for that reason.
-- The core and the protocol version independently of egui. A workbench 1.4 may use a
-  newer egui while the protocol stays at 1.x.
-- The supported range is stated in the README and in the release notes: for example
-  "crisol 1.4 supports egui 0.42; 1.5 supports egui 0.43".
+- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.37"`). A patch release may
+  move to a later patch of the same egui minor.
+- A new egui minor ships as its own `1.x` release with a **Migration** section. It does
+  not share a release with an unrelated feature that changes the workbench API.
+- The egui-free core (`crisol-core`) and the protocol/schema version independently; an
+  egui upgrade does not change them.
+- The upgrade release runs the full desktop matrix, the MSRV job, the benchmark baseline,
+  `cargo xtask core-check`, and `cargo xtask check`. A regression in the CPU or GPU path
+  blocks it.
+- `cargo xtask snapshots` runs on the reference Linux machine. A pixel change is reviewed
+  like an API change; font or anti-aliasing noise is called out separately.
 
 ## Checklist for an upgrade
 

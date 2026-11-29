@@ -1,5 +1,10 @@
 # egui-workbench — Structural analysis and fix plan
 
+> **Historical snapshot.** This document records a past audit or release plan. It is kept
+> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> current guides live in `docs-site/`.
+
+
 As of 2026-11-25, against `main` at 1.0.2.
 
 ## Summary

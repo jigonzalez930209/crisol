@@ -26,11 +26,16 @@ of chrome and nothing of their domain.
   badges, banners, cards, separators, menus, popovers, tab strips, trees, palettes,
   dialogs, toasts, and an icon grid.
 - **Charts.** Interactive 2D and 3D plots with series, axes, fits, selection, live
-  windows, SVG/PNG export, pie/donut, candlesticks, heatmaps, radar, gauges, waterfalls,
+  windows, SVG/PNG/PDF export, pie/donut, candlesticks, heatmaps, radar, gauges, waterfalls,
   13 legend hover animations, and a streaming direction arrow. `Plot3D` adds an orbit
   camera, surfaces, and 3D bars.
 - **Data viewer.** Excel workbooks with sheet tabs, CSV/TSV, and virtualized plain-text
   reading through `components::viewer::FileViewer`.
+- **Data fabric.** Typed datasets and lazy sources for CSV, workbooks, Arrow, Parquet,
+  SQLite, Polars, HDF5, NetCDF, and Zarr, plus joins, windows, pushdown, lineage,
+  validation, and units.
+- **Headless charts.** The same `PlotSpec` renders on screen, in Python, and through
+  `crisol-plot-render` to SVG, PNG, or PDF without a window.
 - **A runtime.** `ThemeState`, `Documents<T>`, `Keymap<C>`, `CloseGuard`, and
   `show_workbench` implement the plumbing every workbench repeats.
 - **Assets.** 2,410 Lucide icons and the VS Code Material file/folder icon set, resolved
@@ -110,3 +115,6 @@ impl eframe::App for App {
 - Generate a working application with [Quick start](/guide/quick-start).
 - Learn the contract in [Core concepts](/guide/concepts), then browse the
   [component reference](/components/).
+- Read [Data formats](/app/data-formats), [PlotSpec](/charts/plot-spec), and
+  [Projects and notebooks](/app/projects-and-notebooks) for the 1.13 layers.
+- Try every component and chart in the [playground](/guide/playground).

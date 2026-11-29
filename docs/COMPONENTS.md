@@ -84,6 +84,22 @@ the viewport are laid out, so all 2,410 Lucide icons stay cheap. Glyphs above 16
 (or on HiDPI screens) are rasterized at 96/192/384 px through
 `Icons::texture_sized`, so large previews stay sharp.
 
+## Settings forms
+
+`crisol_ui_kit::components::SettingsSchema` turns a JSON Schema's `properties` into a
+typed form. It supports booleans, bounded numbers, text, and string enums, and `show`
+returns whether any value changed:
+
+```rust
+use crisol_ui_kit::components::SettingsSchema;
+
+let form = SettingsSchema::from_schema(&schema)?;
+let changed = form.show(ui);
+```
+
+See the [Settings forms guide](https://jigonzalez930209.github.io/crisol/app/settings-schema.html)
+for a complete schema and the host-schema example.
+
 ## Customization
 
 Three layers, from global to local:

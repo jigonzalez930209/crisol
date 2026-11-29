@@ -95,13 +95,15 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 
 ```bash
 cd docs-site
-npm install
+npm ci
 npm run dev      # local preview
 npm run build    # static output in .vitepress/dist
 npm run preview  # serve the build
 ```
 
-The examples marked `<!-- compile -->` can be checked with `npm run check-examples`.
+The examples marked `<!-- compile -->` are compiled and the `<!-- run -->` ones are
+executed by `npm run check-examples`, `cargo xtask docs-check`, and the `Docs` workflow.
+`python3 scripts/check-docs.py` also checks versions and local links.
 
 ## Why is `templates/app` not in the docs build?
 

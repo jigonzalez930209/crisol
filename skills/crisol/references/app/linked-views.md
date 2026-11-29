@@ -2,7 +2,7 @@
 
 > A selection bus shared by plots and tables, dataset-bound plots, plot grids, and zoom history. Live page: <https://jigonzalez930209.github.io/crisol/app/linked-views.html>
 
-0.8 connects the data line: one `Dataset`, one `LinkHub`, and any number of views. A
+Linked views connect the data line: one `Dataset`, one `LinkHub`, and any number of views. A
 selection made in a plot, a grid, or the table publishes rows; every other view reads the
 same revision and follows.
 

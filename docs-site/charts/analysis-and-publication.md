@@ -5,8 +5,8 @@ description: New chart families, colormaps, annotations, analysis tools, math te
 
 # Analysis and publication
 
-0.10 turns a chart into an analysis surface: new families, a color system, annotations,
-signal tools, math text, and publication-ready export.
+The analysis surface adds families, a color system, annotations, signal tools, math
+text, and publication-ready export.
 
 ## Chart families
 

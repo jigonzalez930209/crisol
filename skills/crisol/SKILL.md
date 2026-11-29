@@ -1,11 +1,11 @@
 ---
 name: crisol
-description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.37) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG export, a native Excel/CSV/TSV/text viewer, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
+description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.37) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG/PDF export, a native Excel/CSV/TSV/text viewer, typed data formats (Polars, Arrow, HDF5, NetCDF, Zarr), projects and notebooks, extensions, chemistry, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
 license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
   crate: crisol
-  version: "0.1.3"
+  version: "1.13.0"
   repository: https://github.com/jigonzalez930209/crisol
   docs: https://jigonzalez930209.github.io/crisol/
 ---
@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "0.1.3"
+crisol = "1.13"
 ```
 
 ```rust
@@ -580,6 +580,7 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/guide/chemistry.md`](references/guide/chemistry.md): A shared molecular document model, a 2D structure editor, and a 3D molecular and crystal viewer, published as three companion crates with the library.
 - [`references/guide/concepts.md`](references/guide/concepts.md): The state contract, commands, theming tokens, builders versus functions, accessibility, and repaint behavior.
 - [`references/guide/extensions.md`](references/guide/extensions.md): Install sandboxed WebAssembly extensions, grant capabilities, contribute commands and panels, and hot reload during development.
+- [`references/guide/extensions-sdk.md`](references/guide/extensions-sdk.md): Scaffold a typed WebAssembly extension, register contributions, publish an index with checksums, and run WASI preview 2 components.
 - [`references/guide/first-app.md`](references/guide/first-app.md): Build a small workbench from scratch: window, title bar, tabs, content, status bar, palette, shortcuts, and close guard.
 - [`references/guide/installation.md`](references/guide/installation.md): Add crisol to a new or existing Rust application from crates.io or git, choose features, and keep one copy of egui.
 - [`references/guide/platforms.md`](references/guide/platforms.md): Where each check runs, the repeatable IME and HiDPI pass, and the egui upgrade policy.
@@ -593,12 +594,15 @@ links to its live version with interactive demos. Read only the pages the task n
 
 - [`references/app/commands-and-keymap.md`](references/app/commands-and-keymap.md): One registry for menus, the palette, shortcuts, contexts, rebinding, and JSON state.
 - [`references/app/data.md`](references/app/data.md): Typed datasets, lazy sources, connectors, the query language, DataGrid, and the viewer registry.
+- [`references/app/data-formats.md`](references/app/data-formats.md): Polars, Arrow, Parquet, SQLite, HDF5, NetCDF, and Zarr through the same Dataset API, plus joins, windows, quality checks, and units.
 - [`references/app/documents.md`](references/app/documents.md): Documents<T>, the Document trait, dirty tabs, CloseGuard, and the Save / Discard / Cancel prompt.
 - [`references/app/history-and-session.md`](references/app/history-and-session.md): An undo tree, an append-only command journal, macros, workspace persistence, crash recovery, and the first DevTools slice.
 - [`references/app/host.md`](references/app/host.md): Run an application described as a versioned spec, apply patches, and speak the host protocol from any language.
 - [`references/app/i18n.md`](references/app/i18n.md): Translate at the call site, keep ellipses, and lay out for longer text.
 - [`references/app/linked-views.md`](references/app/linked-views.md): A selection bus shared by plots and tables, dataset-bound plots, plot grids, and zoom history.
+- [`references/app/projects-and-notebooks.md`](references/app/projects-and-notebooks.md): Save a whole study as one project file, keep query and plot notebooks, and export the command journal as a runnable script.
 - [`references/app/settings-persistence.md`](references/app/settings-persistence.md): Persist theme, motion, density, corners, text size, and brand accent atomically in the platform config directory.
+- [`references/app/settings-schema.md`](references/app/settings-schema.md): Turn a JSON Schema into a SettingsSchema form and paint it with the UI kit.
 - [`references/app/window.md`](references/app/window.md): Undecorated native options, resize edges, window actions, and title synchronization.
 - [`references/app/workbench.md`](references/app/workbench.md): WorkbenchApp, the fixed panel order, optional right and bottom panels, responsive widths, and the command flow.
 - [`references/app/workspace.md`](references/app/workspace.md): Serialized editor groups, splits, tabs, named layouts, focus tools, and the activity bar.
@@ -626,12 +630,14 @@ links to its live version with interactive demos. Read only the pages the task n
 - [`references/charts/axes-and-ticks.md`](references/charts/axes-and-ticks.md): Linear and log scales, automatic and fixed limits, major and minor ticks, grid, and label precision.
 - [`references/charts/chart-types.md`](references/charts/chart-types.md): Pie and donut slices, candlesticks, heatmaps, radar polygons, gauges, and waterfalls.
 - [`references/charts/configuration.md`](references/charts/configuration.md): PlotConfig field by field, per-series styles, theme colors, sanitizing, and a settings dialog.
-- [`references/charts/export.md`](references/charts/export.md): Export the plot to SVG or PNG from the same scene the screen draws, including sizes, transparency, and the toolbar menu.
+- [`references/charts/export.md`](references/charts/export.md): Export the plot to SVG, PNG, or PDF from the same scene the screen draws, including sizes, transparency, and the toolbar menu.
 - [`references/charts/fits.md`](references/charts/fits.md): Least-squares models, equations, R², moving averages, and selecting points inside a plot area.
+- [`references/charts/geo.md`](references/charts/geo.md): Project GeoJSON features, add them to a plot, and compute XYZ tile URLs with crisol-geo.
 - [`references/charts/interaction.md`](references/charts/interaction.md): Pan, wheel zoom, box zoom, area selection, hover popups, legend toggles, tools, and annotations.
 - [`references/charts/live-data.md`](references/charts/live-data.md): Follow the newest x units, keep a bounded buffer, and repaint only while streaming.
 - [`references/charts/performance.md`](references/charts/performance.md): Per-pixel decimation, sorted data, million-point series, and what costs a frame.
 - [`references/charts/plot-engine.md`](references/charts/plot-engine.md): GPU data layers, level-of-detail pyramids, streaming series, and time, category, and symmetric-log axes.
+- [`references/charts/plot-spec.md`](references/charts/plot-spec.md): The versioned chart document shared by the desktop plot, Python, the host, and the headless renderer.
 - [`references/charts/series.md`](references/charts/series.md): Lines, areas, steps, scatter, bars, candlesticks, heatmaps, waterfalls, pie slices, radar polygons, gauges, functions, reference lines, error bars, and markers.
 
 **Theming**
@@ -657,14 +663,15 @@ links to its live version with interactive demos. Read only the pages the task n
 
 **Reference**
 
-- [`references/reference/accessibility-report.md`](references/reference/accessibility-report.md): Automated contrast, focus, and spec-audit results for 0.16, plus the manual screen-reader checklist.
+- [`references/reference/accessibility-report.md`](references/reference/accessibility-report.md): Automated contrast, focus, and spec-audit results for 1.13, plus the manual screen-reader checklist.
 - [`references/reference/agent-threat-model.md`](references/reference/agent-threat-model.md): What the MCP server trusts, what it refuses by default, and where the embedding application still owns the risk.
 - [`references/reference/api-map.md`](references/reference/api-map.md): The public surface grouped by module, with links to the guide pages.
 - [`references/reference/benchmarks.md`](references/reference/benchmarks.md): The criterion suites for plot decimation, a large tree, a one-million-row CSV, and palette filtering, with the recorded 0.3.1 baseline.
 - [`references/reference/design-rules.md`](references/reference/design-rules.md): The principles, interaction rules, accessibility contract, and new-screen checklist.
 - [`references/reference/design-system.md`](references/reference/design-system.md): Use crisol-ui-kit as a standalone design system for egui applications.
 - [`references/reference/faq.md`](references/reference/faq.md): Common errors and their fixes: egui versions, fonts, wrapping, repaint, snapshots, and docs.
-- [`references/reference/migration.md`](references/reference/migration.md): What changed between the 0.3 shell and 1.0, and how to move an application without surprises.
+- [`references/reference/headless.md`](references/reference/headless.md): Render a HostSpec to SVG/PNG/PDF, run the GPU-free crate lane, and use the second headless application in CI.
+- [`references/reference/migration.md`](references/reference/migration.md): Move an application from the 0.3 shell to the current 1.13 line without changing its public paths.
 - [`references/reference/migration-0.4.md`](references/reference/migration-0.4.md): The command registry, serde, non-exhaustive enums, and the Cargo features added in 0.4.
 - [`references/reference/performance.md`](references/reference/performance.md): Wasm size and benchmark results recorded for each Crisol release.
 - [`references/reference/platform-testing.md`](references/reference/platform-testing.md): The manual native matrix for Windows, macOS, Linux X11, Wayland compositors, hit testing, and the legacy support boundary.

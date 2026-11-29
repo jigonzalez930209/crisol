@@ -9,23 +9,13 @@ the chart controls without leaving the page.
 
 ## Components
 
-<Playground scene="components" height="620" />
-
 ## Inputs and overlays
-
-<Playground scene="inputs" height="560" />
 
 ## Plot editor
 
-<Playground scene="plot-series" height="620" />
-
 ## Chart families
 
-<Playground scene="plot-types" height="680" />
-
 ## 3D charts
-
-<Playground scene="plot-3d" height="680" />
 
 ## Every scene
 

@@ -54,7 +54,9 @@ if let Some(hover) = response.hovered {
 | Feedback | Hover ring, dashed guides to the axes, a popup with series/x/y; legend toggles series |
 | Analysis | Least-squares fits: linear, polynomial 1–8, exponential, power, logarithmic; moving average; equation and R² |
 | Live data | `.x_window(10.0)` follows the newest 10 x units while the view is automatic |
-| Export | `to_svg`, `to_png` from the same scene as the screen; toolbar export and settings buttons |
+| Export | `to_svg`, `to_png`, and `to_pdf` from the same scene as the screen; toolbar export and settings buttons |
+| Headless | `PlotSpec` → `crisol-plot-render` SVG/PNG/PDF with no window or GPU |
+| Maps | GeoJSON, Web Mercator/equirectangular projections, and XYZ tile URLs through `crisol-geo` |
 | Performance | Per-pixel decimation for sorted lines; nothing repaints while idle |
 
 ## 3D examples
@@ -73,7 +75,9 @@ separate live demos for surfaces, bars, and the helix.
 - [Interaction](/charts/interaction): pan, zoom, selection, hover, response.
 - [Configuration](/charts/configuration): `PlotConfig`, colors, per-series styles.
 - [Fits and smoothing](/charts/fits): models, equations, R², selections.
-- [Export](/charts/export): SVG/PNG, sizes, transparency, saving.
+- [Export](/charts/export): SVG/PNG/PDF, sizes, transparency, saving.
+- [PlotSpec and headless rendering](/charts/plot-spec): the document and the CLI renderer.
+- [Geographic overlays](/charts/geo): projections, GeoJSON, and tiles.
 - [Live data](/charts/live-data): streaming windows and repaint.
 - [Performance](/charts/performance): million-point series and decimation.
 

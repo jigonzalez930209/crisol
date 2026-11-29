@@ -2,7 +2,7 @@
 
 > Drive a workbench from an MCP client, approve proposed changes, replay flows headlessly, and inspect the running UI. Live page: <https://jigonzalez930209.github.io/crisol/guide/agents.html>
 
-0.14 closes the loop between an agent that writes an application and an agent that uses
+Crisol closes the loop between an agent that writes an application and an agent that uses
 it. The MCP server exposes the same commands, spec, and accessible names a person uses;
 the permission model is read-only until the embedding application opts in; DevTools and
 the automation driver make the result inspectable and testable.
@@ -137,7 +137,7 @@ F12 now has six tabs:
 
 | Tab | What it shows |
 |---|---|
-| Journal | The command timeline from 0.5 |
+| Journal | The command timeline |
 | State | Any serialized application state, filterable |
 | Inspector | Widget tree with ids and accessible names; select a widget for its JSON |
 | Theme | Live color tokens with WCAG AA checks; edits call `apply_tokens` |

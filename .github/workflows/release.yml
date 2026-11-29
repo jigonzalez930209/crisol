@@ -9,13 +9,14 @@ name: Release
 #
 #   versions          fast tag/version/changelog gate, no toolchain download
 #   checks            fmt, lint, clippy, library tests
-#   docs-npm          docs site and the npm package
+#   npm               the npm package
+#   docs              the reusable docs workflow (build, perf, Pages)
 #   crates            cargo publish: the library and the UI-line companion crates
 #                     (the core and chemistry plugins have their own tags)
 #   wheels-linux      x86_64 and aarch64 on native runners (no emulation)
 #   wheels-macos      arm64 and x86_64 on native runners (no universal2 double build)
 #   wheel-windows     amd64
-#   docs, publish     tag only
+#   publish           tag only
 #
 # `workflow_dispatch` rehearses every build job without publishing anything, and
 # `cache-warm.yml` calls this workflow on `main` so tag runs restore a warm Rust cache
@@ -106,25 +107,20 @@ jobs:
           xvfb-run -a cargo test --workspace --lib
           xvfb-run -a cargo test -p crisol-host -p crisol-extensions --all-features --lib
 
-  docs-npm:
-    name: docs and npm package
+  npm:
+    name: npm package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.97.1"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: docs-npm
+          shared-key: npm
           save-if: ${{ env.SAVE_CACHE }}
-          workspaces: |
-            . -> target
-            web -> target
-            crates/crisol-wasm -> target
+          workspaces: crates/crisol-wasm -> target
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack
@@ -132,30 +128,11 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: |
-            docs-site/package-lock.json
-      - name: Docs dependencies
-        working-directory: docs-site
-        run: npm ci
-      - name: Build the demo wasm
-        working-directory: docs-site
-        env:
-          DOCS_BASE: /${{ github.event.repository.name }}/
-        run: npm run build:demo
-      - name: Performance dashboard
-        # Record the wasm size and a quick criterion run for this tag.
-        run: cargo xtask perf --record --quick
-      - name: Build docs
-        working-directory: docs-site
-        env:
-          DOCS_BASE: /${{ github.event.repository.name }}/
-        run: npm run build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs-site/.vitepress/dist
+          cache-dependency-path: crates/crisol-wasm/package-lock.json
       - name: Build npm package
         run: |
           cd crates/crisol-wasm
+          npm ci
           npm run build
           npm run types:check
           npm pack
@@ -163,6 +140,18 @@ jobs:
         with:
           name: npm
           path: crates/crisol-wasm/crisol-*.tgz
+
+  docs:
+    name: documentation
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [versions]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs.yml
+    with:
+      deploy: true
 
   crates:
     name: publish crates
@@ -381,25 +370,10 @@ jobs:
           print("crisol", crisol.__version__ if hasattr(crisol, "__version__") else "imported")
           PY
 
-  docs:
-    name: deploy docs
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [versions, checks, docs-npm]
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    permissions:
-      pages: write
-      id-token: write
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
-
   publish:
     name: publish
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [versions, checks, docs-npm, crates, wheels-linux, wheels-macos, wheel-windows]
+    needs: [versions, checks, npm, crates, wheels-linux, wheels-macos, wheel-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

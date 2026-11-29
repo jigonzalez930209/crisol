@@ -1,7 +1,7 @@
 # Roadmap: splitting the `crisol` crate
 
-> **Status:** complete in `crisol 1.7.0` (2026-11-28). No major release: the split ships
-> on the 1.x line.
+> **Status:** complete in `crisol 1.7.0` (2026-11-28); the current line is `crisol 1.13.0`.
+> No major release: the split shipped on the 1.x line.
 > **Starting point:** `crisol 1.2.0` and `crisol-core 1.0.0`, published with green gates.
 > **Goal:** stop the root `crisol` crate from concentrating 34k lines and leave it as the
 > workbench (app, chrome, commands, and widgets), with plot, viewer, and the component kit

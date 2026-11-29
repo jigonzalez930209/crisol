@@ -29,7 +29,7 @@ Copies `templates/app` to the destination, replaces:
 
 The same template works with `cargo generate --git … --subfolder templates/app`; the
 cargo-generate manifest asks for the title and an optional checkout path (empty means
-`crisol = "0.3"` from crates.io).
+`crisol = "1.13"` from crates.io).
 
 It also copies `LICENSE-APACHE` and `LICENSE-MIT`. The destination must not exist. The
 generated app is a standalone workspace with a path dependency on this crate and the lints.
@@ -44,9 +44,11 @@ Runs, in order:
 
 1. `cargo fmt --all --check`
 2. `cargo xtask style-lint`
-3. `cargo clippy --workspace --all-targets -- -D warnings`
-4. `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS=-D warnings`
-5. `cargo test --workspace`
+3. `cargo xtask module-tree` and `cargo xtask dependency-graph`
+4. `cargo clippy --workspace --all-targets -- -D warnings`
+5. `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS=-D warnings`
+6. `cargo test --workspace`
+7. `cargo xtask docs-check` (version audit, skill, runnable examples)
 
 This is the gate for a contribution. Fix the first failure before looking at the next.
 
@@ -130,6 +132,17 @@ fails when a `.rs` file under any `src/` directory is never named by a `mod` dec
 a lower layer to a higher one; optional edges such as `crisol-host/ui` are the seam an
 upper layer opts into.
 
+## docs-check
+
+```bash
+cargo xtask docs-check
+```
+
+Runs `docs-site/scripts/check-docs.py` (current dependency versions, old product name,
+local links, and a code example on every guide/app/component/chart/theming/recipe page),
+`build-skill.py --check`, and `check-examples.sh` (compile every `<!-- compile -->` block
+and execute every `<!-- run -->` block). It is part of `cargo xtask check`.
+
 ## perf
 
 ```bash
@@ -160,6 +173,11 @@ security:        cargo audit && cargo deny check
 
 The GitHub-hosted runners use Rust 1.97.1; the UI lane installs the X11/Wayland/GL/Vulkan
 development packages.
+
+The `Docs` workflow is separate and reusable: it runs `cargo xtask docs-check`, builds
+the demo wasm, records the performance row, builds VitePress, and deploys Pages. Dispatch
+it alone with `gh workflow run docs.yml`, or let the `Release` workflow call the same file
+on a tag. There is one docs pipeline, not a copy inside release.
 
 ## Docs
 

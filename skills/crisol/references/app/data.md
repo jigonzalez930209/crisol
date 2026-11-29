@@ -2,7 +2,7 @@
 
 > Typed datasets, lazy sources, connectors, the query language, DataGrid, and the viewer registry. Live page: <https://jigonzalez930209.github.io/crisol/app/data.html>
 
-0.7 puts one typed data model under tables, viewers, and plots. A `Dataset` is columnar
+The data fabric puts one typed data model under tables, viewers, and plots. A `Dataset` is columnar
 and typed; a `DataSource` pages it lazily; a safe query language filters it; `DataGrid`
 renders it; and `ViewerRegistry` opens a file with the right viewer.
 
@@ -54,6 +54,10 @@ The trait is synchronous and has no async runtime dependency. Built-in sources:
 | `ArrowSource` | `arrow` | Arrow IPC files |
 | `ParquetSource` | `parquet` | Parquet, Arrow-backed |
 | `SqliteSource` | `sqlite` | A SQLite query |
+| `PolarsSource` | `polars` | An in-memory Polars `DataFrame` |
+| `read_hdf5` | `hdf5` | Numeric HDF5 datasets |
+| `read_netcdf` | `netcdf` | Numeric NetCDF variables |
+| `read_zarr` | `zarr` | Zarr v2 numeric arrays |
 
 `csv`, `workbook`, `ring`, and `channel` are in the default feature set; `arrow`,
 `parquet`, and `sqlite` are opt-in so a default build stays small.
@@ -82,7 +86,7 @@ cycle in [1, 4] || missing == null
 
 ## DataGrid
 
-`DataGrid` renders typed cells with the 0.5/0.6 visual language:
+`DataGrid` renders typed cells with the same visual language as the rest of the kit:
 
 - sort by any column, multi-step through the header;
 - filter with the query language, search every text cell;
@@ -131,9 +135,8 @@ measures filter and sort on the reference machine:
 | Filter (`column_3 > 5000000`) | 17.9 ms |
 | Sort one column | 8.2 ms |
 
-The typed payload is far below the 0.3 `Vec<String>` cell baseline; the filter is just
-above one 60 Hz frame and is the next thing to tune (0.9's level-of-detail work includes
-the same column scan). Run it with:
+The typed payload is far below the original `Vec<String>` cell baseline; the filter is just
+above one 60 Hz frame and is the target of the level-of-detail path. Run it with:
 
 ```bash
 cargo test --release --test data_budget -- --ignored --nocapture

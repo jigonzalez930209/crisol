@@ -8,6 +8,8 @@ and eframe come from crates.io (0.37); there are no patches.
 ```bash
 cargo xtask check     # fmt --check, style-lint, clippy -D warnings, docs, test
 cargo xtask template-check
+cargo xtask docs-check
+cargo xtask headless
 cargo run --example showcase -- .
 ```
 
@@ -15,7 +17,7 @@ The VitePress guide is in `docs-site/`:
 
 ```bash
 cd docs-site
-npm install
+npm ci
 npm run dev
 npm run build
 npm run check-examples
@@ -101,8 +103,8 @@ same path, bottom-up. Use the table in [`docs/ARCHITECTURE.md`](docs/ARCHITECTUR
 4. **Document it.** An example in `docs-site`, a scene if it is visual, and the skill
    regenerated with `python3 docs-site/scripts/build-skill.py`.
 5. **Gate it.** `cargo xtask check` (it runs `egui-check`, `semver-checks`, and
-   `golden --verify`). A breaking change goes to the 2.0 list in `ROADMAP_SPLIT.md`
-   instead of a 1.x release.
+   `golden --verify`) and `cargo xtask docs-check`. A change that would break a caller
+   lands in a `1.x` minor with a migration note; this project has no 2.0 track.
 
 Every pull request answers one question in its description: *which crate does this go
 in, and why?*

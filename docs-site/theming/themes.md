@@ -39,6 +39,23 @@ fall back to GitHub Light.
   caption="Dracula: the same tokens, a different family."
 />
 
+## Practical example
+
+<!-- run -->
+```rust
+use crisol::Theme;
+
+fn main() {
+    let dark = Theme::dark().with_accent(crisol::egui::Color32::from_rgb(0xe0, 0x6c, 0x2b));
+    assert!(dark.is_dark());
+    assert!(dark.accessibility_issues().is_empty());
+
+    let high = Theme::dark().high_contrast();
+    assert!(high.accessibility_issues().is_empty());
+    println!("theme tokens and high contrast ok");
+}
+```
+
 ## Apply a theme
 
 ```rust

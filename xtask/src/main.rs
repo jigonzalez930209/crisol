@@ -22,6 +22,7 @@ mod api_lint;
 mod baseline;
 mod core_check;
 mod dependency_graph;
+mod docs;
 mod doctor;
 mod egui_check;
 mod fuzz;
@@ -36,7 +37,6 @@ mod spec_check;
 mod style_lint;
 mod util;
 mod wasm;
-
 fn main() -> Result<(), Box<dyn Error>> {
     let mut arguments = env::args().skip(1);
     let Some(task) = arguments.next() else {
@@ -50,6 +50,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "api-lint" => api_lint::run(),
         "module-tree" => module_tree::run(),
         "dependency-graph" => dependency_graph::run(),
+        "docs-check" => docs::run(),
         "perf" => {
             let options: Vec<String> = arguments.collect();
             perf::run(
@@ -157,8 +158,7 @@ fn check(arguments: &[String]) -> Result<(), Box<dyn Error>> {
     egui_check::run()?;
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let examples = root.join("docs-site/scripts/check-examples.sh");
-    util::run_step("docs examples", "bash", &[&examples.to_string_lossy()], &[])?;
+    docs::run()?;
     let c_abi = root.join("crates/crisol-c/check.sh");
     util::run_step("C ABI", "bash", &[&c_abi.to_string_lossy()], &[])?;
 
@@ -296,6 +296,7 @@ fn usage() {
          api-lint                                       public API rules over rustdoc JSON\n\
          module-tree                                    every .rs file under src/ is reached by a mod declaration\n\
          dependency-graph                               no upward edges between crisol crates\n\
+         docs-check                                     version audit, skill, and runnable docs examples\n\
          perf [--record] [--quick]                      benchmark and wasm-size dashboard\n\
          baseline [--compare] [--skip-benches]          freeze or compare the 0.1.3 quality baseline\n\
          golden --from <rev> | --verify | --manifest    regenerate from the published tag or verify the hashes\n\

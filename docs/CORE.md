@@ -11,7 +11,7 @@ explains how the repository satisfies it.
 | Module | Contents |
 |---|---|
 | `color` | `Rgba`, the premultiplied sRGB color stored in the same four bytes as `egui::Color32`. |
-| `data` | `Dataset`, `Column`, `DataSource`, the query language, CSV/workbook/Arrow/Parquet/SQLite/ring/channel connectors, streaming, linked selections, pyramids, and the conformance suite. |
+| `data` | `Dataset`, `Column`, `DataSource`, the query language, joins/windows/pushdown, CSV/workbook/Arrow/Parquet/SQLite/Polars/HDF5/NetCDF/Zarr connectors, streaming, lineage, quality, units, linked selections, pyramids, and the conformance suite. |
 | `theme` | Nine palettes, `ThemeId`, `ThemeMode`, WCAG contrast helpers, Theme Studio import/export, and `ANIMATION_TIME`. |
 | `metrics` | Every chrome size and `round_to_pixels`. |
 | `locale` | The Fluent-shaped dictionaries, placeholders, plurals, and RTL detection. |
@@ -22,7 +22,7 @@ explains how the repository satisfies it.
 | `protocol` | `Message`, `Request`, `Response`, `HostEvent`, frames, and data buffers. |
 | `extensions` | `ExtensionManifest`, `ApiRange`, `Capability`, and validation. |
 | `agent` | `Permissions` and the accessibility tree. |
-| `state` | `Documents`, `History`, `CommandJournal`, `Macro`, `Layout`, `Workspace`, `Recovery`, `Stash`, `HotExit`, and the pure `CloseGuard`. |
+| `state` | `Documents`, `History`, `CommandJournal` (Python/Rust export), `Macro`, `Layout` (floating panels), `Project`, `Notebook`, `Workspace`, `Recovery`, `Stash`, `HotExit`, and the pure `CloseGuard`. |
 | `jobs` | `JobQueue`, `JobHandle`, `Progress`, `CancellationToken`, `Waker`, and `EventQueue`. |
 | `error` | The `CoreError` envelope. |
 
@@ -36,7 +36,7 @@ and `crisol-agent`; those crates re-export the core types. Their egui side is op
 
 `crisol-host`, `crisol-extensions`, and `crisol-agent` are headless by default;
 `crisol-remote` and the fuzz targets are headless too.
-`cargo xtask egui-check` enforces that boundary. Jobs and events are phase 5.
+`cargo xtask egui-check` enforces that boundary. Jobs and events are part of the current core; the second headless application is `crisol-headless`.
 
 The UI never names `crisol_core` outside [`src/core.rs`](../src/core.rs) (SWAP-01).
 Widgets import the facade (`crate::core`), and `crisol` re-exports the stable paths the
@@ -73,9 +73,9 @@ ring       = ["data"]
 channel    = ["data"]
 conformance = ["data"]
 polars     = ["data", "dep:polars-core"]
-hdf5       = ["data", "dep:hdf5-pure"]
-netcdf     = ["data", "dep:netcdf-reader"]
-zarr       = ["data", "dep:zarrs"]
+hdf5       = ["data", "threads", "dep:hdf5-pure"]
+netcdf     = ["data", "threads", "dep:netcdf-reader"]
+zarr       = ["data", "threads", "dep:serde_json"]
 spec       = ["serde"]
 schema     = ["dep:schemars", "spec"]
 protocol   = ["serde", "spec", "data"]

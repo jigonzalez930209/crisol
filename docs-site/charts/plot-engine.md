@@ -5,7 +5,7 @@ description: GPU data layers, level-of-detail pyramids, streaming series, and ti
 
 # Plot engine
 
-0.9 adds the performance path under `Plot`: an optional GPU data layer, a min/max
+The performance path under `Plot` has an optional GPU data layer, a min/max
 pyramid for out-of-core data, a streaming series, and the axis scales that real
 instrument data needs.
 
@@ -14,7 +14,7 @@ instrument data needs.
 Enable the `gpu` feature and pick the renderer per plot:
 
 ```toml [Cargo.toml]
-crisol = { version = "0.9", features = ["gpu"] }
+crisol = { version = "1.13", features = ["gpu"] }
 ```
 
 ```rust
@@ -195,13 +195,13 @@ let x = AxisConfig {
 
 Time ticks choose 1/2/5 seconds, minutes, hours, days, or years from the visible span and
 format with chrono (`%H:%M:%S`, `%H:%M`, `%m-%d %H:%M`, or `%Y-%m-%d`). Time zones beyond
-UTC are a 0.16 localization concern.
+UTC are a localization concern.
 
 ## Budgets
 
 The recorded baselines live in
 [`docs/BENCHMARKS.md`](https://github.com/jigonzalez930209/crisol/blob/main/docs/BENCHMARKS.md).
 The GPU path is measured by the `gpu_plot` test and the CPU fallback by the existing
-`plot_decimation` benchmark; the data path by the 1M-row probe. The 0.9 targets are
+`plot_decimation` benchmark; the data path by the 1M-row probe. The performance targets are
 interactive pan/zoom over 100M points on the GPU and sustained streaming of 1M points/s;
 the reference machine numbers are recorded with each release.

@@ -142,8 +142,7 @@ button's red hover (`#C42B1C`) and the white tint used to colorize monochrome SV
 
 ## Versioning the base
 
-`crisol` follows semantic versioning on crates.io (0.x: a minor bump may break
-the API; `CHANGELOG.md` says how to migrate). It depends on `egui`/`eframe` 0.37 from
-crates.io; moving to a new egui minor is a breaking release of this crate. Projects
-generated from a checkout use a path dependency, so the repository revision is their
-version until they switch to `crisol = "0.3"`.
+`crisol` follows semantic versioning on crates.io (`1.x`). It depends on
+`egui`/`eframe` 0.37 from crates.io; moving to a new egui minor is a breaking release of
+this crate. Projects generated from a checkout use a path dependency, so the repository
+revision is their version until they switch to `crisol = "1.13"`.

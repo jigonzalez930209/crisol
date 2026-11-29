@@ -32,6 +32,13 @@ cargo bench --bench palette_filter
 The raw samples are under `target/criterion`. The weekly `Benchmarks` workflow uploads
 them as an artifact, so a regression has a comparable history.
 
+## 1.13.0 dashboard
+
+`cargo xtask perf --record --quick` recorded **5.37 ms** for thinning a 1,000,000-point
+line in a 900×600 frame and **12,475 KB** for the browser wasm bundle. The generated row
+lives on the [performance dashboard](/reference/performance); the historical 0.3.1 rows
+below are kept for comparison.
+
 ## 0.3.1 baseline
 
 | Benchmark | Time |

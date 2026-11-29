@@ -26,6 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ui: ${{ steps.filter.outputs.ui }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v3
@@ -44,6 +45,16 @@ jobs:
               - 'examples/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
+            docs:
+              - 'docs-site/**'
+              - 'docs/**'
+              - 'skills/**'
+              - 'README.md'
+              - 'HANDOFF.md'
+              - 'examples/scenes/**'
+              - 'examples/catalog/**'
+              - 'web/**'
+              - '.github/workflows/docs.yml'
 
   headless:
     name: headless (${{ matrix.package }})
@@ -145,6 +156,16 @@ jobs:
       - name: Snapshot suites
         run: |
           xvfb-run -a cargo test --test snapshots --test snapshots_components --test doc_scenes
+
+  docs:
+    name: documentation
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs.yml
+    with:
+      deploy: false
 
   security:
     name: audit, deny, and skill

@@ -1,71 +1,68 @@
-# Migration from 0.3 to 1.0
+# Migration guide
 
-> What changed between the 0.3 shell and 1.0, and how to move an application without surprises. Live page: <https://jigonzalez930209.github.io/crisol/reference/migration.html>
+> Move an application from the 0.3 shell to the current 1.13 line without changing its public paths. Live page: <https://jigonzalez930209.github.io/crisol/reference/migration.html>
 
-0.3 was a presentation shell. 1.0 is the same shell plus commands, state, layout, data,
-hosts, Python, WebAssembly, agents, and extensions. The presentation API stayed the
-source of truth; this page collects the moves.
+This page is for applications that started on the 0.3 shell and have not taken the 1.x
+updates. The presentation API stayed at the same paths; most of the work is choosing the
+new state, data, and client layers that fit the application.
 
 ## Crate and features
 
-- `egui-workbench` keeps its name. The host is a separate crate, `egui-workbench-host`;
-  Python, remote, agent, and extension crates are separate packages on the same tag.
-- Features are additive and default to the desktop set. A minimal build:
+The original package is archived. The current package is `crisol`:
 
 ```toml
-egui-workbench = { version = "1", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = "1.13"
 ```
 
-- Themes, icons, plots, 3D, viewer, connectors, GPU, and extensions are features. The
-  `material-icons` pack is opt-in.
+A minimal build skips the icon packs and the plot stack:
+
+```toml
+crisol = { version = "1.13", default-features = false, features = ["lucide-icons", "serde"] }
+```
+
+The host, extensions, and agent crates are separate and headless by default:
+
+```toml
+crisol-host = { version = "1.13", features = ["full"] }
+crisol-extensions = "1.13"
+crisol-agent = "1.13"
+```
 
 ## State and commands
 
-- 0.4 added `CommandRegistry`, `When`, rebinding, and the palette feed. If 0.3 dispatched
-  a hand-written enum, register the same ids and route the palette through the registry.
-- 0.5 added the undo tree, journal, macros, `Workspace`, stash, hot exit, and recovery.
-  Use `CommandJournal` as the source for automation replay.
-- 0.6 added the `Layout` tree and `LayoutAction`; named layouts persist through
-  `Workspace`.
+1. Register every action in a `CommandRegistry`; route menus, the palette, and shortcuts
+   through it. `When` replaces hand-written enabled checks.
+2. Add the undo `History`, `CommandJournal`, and `MacroLibrary` if the application has
+   undo or replay.
+3. Replace a custom session writer with `Workspace`, `Stash`, `HotExit`, and `Recovery`.
+4. Keep `Documents<T>` for tab order; keep file I/O in `App::handle`.
 
-## Content
+## Data and charts
 
-- 0.7 added typed `Dataset`/`Column`, paged data sources, connectors, the query language,
-  `DataGrid`, and `ViewerRegistry`.
-- 0.8 added `LinkHub` and linked views; 0.9 added the plot engine, GPU renderer, and
-  streaming series; 0.10 added the analysis charts, tools, colormaps, annotations, math
-  text, and vector export.
-- 0.11 moved the spec, patches, protocol, and sidecar into `egui-workbench-host`. Native
-  custom widgets remain the escape hatch.
+- Move tables to `Dataset`/`Column` and the safe query language; the CSV, workbook,
+  Arrow, Parquet, SQLite, Polars, HDF5, NetCDF, and Zarr connectors share one model.
+- Move chart descriptions to `PlotSpec` when the same chart must render on the desktop,
+  in Python, and in a headless report.
+- Use `crisol-plot-render` for SVG/PNG/PDF instead of screenshotting a window.
 
 ## New clients
 
-- 0.12: `pip install egui-workbench`; `Workbench`, dataclass widgets, events, asyncio,
-  NumPy/pandas/Polars/PyArrow data.
-- 0.13: npm/wasm host, WebSocket remote server, C ABI, Go and C conformance clients.
-- 0.14: MCP server with permissions/activity log, accessibility tree, automation replay,
-  agent panel, and the six-tab DevTools.
-- 0.15: sandboxed WebAssembly extensions with manifests, capabilities, manager, hot
-  reload, and C/Rust examples.
-- 0.16: Theme Studio (VS Code import/export, high contrast), Fluent-shaped localization,
-  fonts, and the accessibility report.
+- Python: `pip install crisol-workbench`; see [Python](../guide/python.md).
+- Web: `npm install crisol`; see [Web and remote](../guide/web.md).
+- C: `include/crisol.h`; the ABI ships with the GitHub release.
+- Agent: `crisol-mcp`; see [Agents and DevTools](../guide/agents.md).
 
-## Breaking changes to expect
+## Compatibility promises
 
-- 0.x minor releases could break APIs; 0.17 is the freeze. The deprecated
-  `Theme::radius()` was removed in 0.17; use `style::get(ctx).control()` for radii.
-- `HostSpec`/protocol versions reject newer versions with an error; keep the spec version
-  and the host on the same minor.
+- `crisol` and the UI line follow `1.x`; `crisol-core` has its own version and exact pin.
+- `HostSpec` and the host protocol reject a newer version with an error.
+- The extension ABI is `0.15`; a manifest declares its supported range.
 - Python wheels are abi3 for CPython 3.9+; the npm package is ESM.
-- The extension ABI is versioned separately (`HOST_API_VERSION`, currently `0.15`); a
-  manifest names its range.
 
 ## Checklist
 
-1. Move any file loading out of components; components return events.
-2. Register commands and keybindings; delete application-specific enums from the shell.
-3. Replace literal colors and radii with theme/style tokens.
-4. Add `ThemeState`, `Documents`, `Workspace`, and the journal if the application has
-   undo, sessions, or layout persistence.
-5. If the app needs other languages, use the host/Python/wasm path rather than binding
-   Rust UI directly.
+- [ ] Replace literal colors and radii with `theme` and `style` tokens.
+- [ ] Add `ThemeState`, `Documents`, and a `CommandRegistry`.
+- [ ] Choose the data connectors by feature, not by copying a reader.
+- [ ] Add a screenshot or `app.step` test for the Python/web path.
+- [ ] Run `cargo xtask check --allow-missing` before tagging.

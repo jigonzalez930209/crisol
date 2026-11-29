@@ -2,28 +2,29 @@
 
 > A shared molecular document model, a 2D structure editor, and a 3D molecular and crystal viewer, published as three companion crates with the library. Live page: <https://jigonzalez930209.github.io/crisol/guide/chemistry.html>
 
-Three optional crates add chemistry to a Crisol application. They are plugins in
+Four optional crates add chemistry to a Crisol application. They are plugins in
 the sense that the library does not depend on them: add the ones you need, drive them from
-your own `Command` enum, and leave the rest out. They share the library's version
-(`0.1.x`) and are published together.
+your own `Command` enum, and leave the rest out.
 
-| Crate | What it is | Depends on |
-|---|---|---|
-| `crisol-chem-core` | The egui-free document model, ids, selection bus, events, bridges, and background jobs | `serde` |
-| `crisol-chem2d` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-core`, `egui` |
-| `crisol-mol3d` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-core`, `egui` |
+| Crate | Version | What it is | Depends on |
+|---|---|---|---|
+| `crisol-chem-core` | `1.0.0` | The egui-free document model, ids, selection bus, events, bridges, reactions, spectra, and background jobs | `serde` |
+| `crisol-chem-model` | `1.13.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
+| `crisol-chem2d` | `1.0.0` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-model`, `egui` |
+| `crisol-mol3d` | `1.0.0` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
 
 ```toml
 [dependencies]
-crisol-chem2d = "0.1"   # also brings crisol-chem-core
-crisol-mol3d = "0.1"    # add the `gpu` feature for the wgpu renderer
+crisol-chem2d = "1.0"    # 2D editor; brings chem-model and chem-core
+crisol-mol3d = "1.0"     # add the `gpu` feature for the wgpu renderer
 ```
 
-`chem2d` and `mol3d` use the same atoms, bonds, selection, and document id, so a 2D editor
-and a 3D viewer can show one molecule and stay in step. Both build for
-`wasm32-unknown-unknown`.
+The views depend on `crisol-chem-model`, not on each other. A headless service can use the
+model (or `crisol-chem-core` directly) without pulling egui. `chem2d` and `mol3d` use the
+same atoms, bonds, selection, and document id, so a 2D editor and a 3D viewer can show one
+molecule and stay in step. Both build for `wasm32-unknown-unknown`.
 
-## The shared model (`chem-core`)
+## The shared model (`chem-core` and `chem-model`)
 
 ```rust
 use crisol_chem_core::{BondOrder, ChemDocument, DocumentId, Element};
@@ -50,6 +51,50 @@ document.molecule.validate()?; // finite coordinates, live atoms and bonds
   A job that panics reports `JobError::Failed("the job panicked: …")` and still wakes the UI.
 - **Bridges.** `SciFormBridge` and `XtalBridge` define the boundary to `sci-form` and
   `xtalforge-core`. The crate never links them; the application supplies an implementation.
+
+## Reactions and spectra
+
+Reaction schemes and spectra live in the model, not in the views. A scheme references
+structure ids and carries conditions; a spectrum links each peak to an atom.
+
+```rust
+use crisol_chem_core::{
+    AtomId, Reaction, ReactionScheme, Spectrum, SpectrumKind, SpectrumPeak,
+};
+
+fn main() {
+    let mut scheme = ReactionScheme::new("synthesis");
+    let mut step = Reaction::new(
+        "step-1",
+        vec!["acid".to_owned(), "alcohol".to_owned()],
+        vec!["ester".to_owned()],
+    )
+    .condition("temperature", "80 C")
+    .condition("catalyst", "H2SO4");
+    step.agents.push("toluene".to_owned());
+    scheme.push(step);
+
+    assert_eq!(scheme.structures(), ["acid", "alcohol", "ester"]);
+    assert_eq!(scheme.reactions[0].conditions["temperature"], "80 C");
+
+    let atom = AtomId::new(0, 0);
+    let mut spectrum = Spectrum::new(SpectrumKind::Nmr, "ppm");
+    spectrum.push(SpectrumPeak {
+        position: 7.26,
+        intensity: 1.0,
+        atom: Some(atom),
+        assignment: Some("CHCl3".to_owned()),
+    });
+    assert_eq!(spectrum.assigned_to(atom).len(), 1);
+    assert!(spectrum.assigned_to(AtomId::new(1, 0)).is_empty());
+    println!("reaction scheme and spectrum ok");
+}
+```
+
+`SpectrumKind` is `Nmr`, `Ir`, `Ms`, or `UvVis`; `units` is chosen by the application
+(`ppm`, `cm-1`, `m/z`, `nm`). A peak without `atom` is unassigned and still draws. Both
+types serialize and round-trip through JSON, so a notebook cell or a project view can
+store them without a view being open.
 
 ## The 2D editor (`chem2d`)
 

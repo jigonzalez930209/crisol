@@ -15,6 +15,44 @@ dirty markers, and Save / Discard / Cancel prompts.
   caption="Open files from the explorer and edit them (the tab gets a dirty dot); Ctrl+S saves, Ctrl+P opens Go to File."
 />
 
+## Practical model check
+
+The model is plain Rust and needs no window:
+
+<!-- compile -->
+```rust
+use crisol::app::Document;
+use std::path::PathBuf;
+
+struct Doc {
+    path: PathBuf,
+    text: String,
+    dirty: bool,
+}
+
+impl Document for Doc {
+    fn title(&self) -> &str {
+        self.path.file_name().and_then(|name| name.to_str()).unwrap_or("Untitled")
+    }
+
+    fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+}
+
+fn main() {
+    let mut doc = Doc {
+        path: PathBuf::from("notes.md"),
+        text: "# Notes".to_owned(),
+        dirty: false,
+    };
+    assert_eq!(doc.title(), "notes.md");
+    assert!(!doc.is_dirty());
+    doc.dirty = true;
+    assert!(doc.is_dirty());
+}
+```
+
 ## Model
 
 ```rust

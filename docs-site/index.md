@@ -36,8 +36,11 @@ features:
     title: Real interactive charts
     details: Lines, areas, steps, scatter, bars, candlesticks, heatmaps, waterfalls, pie/donut, radar, gauges, 13 legend animations, and SVG/PNG export.
   - icon: 📊
-    title: Native data viewer
-    details: Excel workbooks with sheet tabs, CSV and TSV, and virtualized plain-text reading, with no I/O while painting.
+    title: Native data viewer and data fabric
+    details: Excel workbooks, CSV/TSV, Arrow, Parquet, SQLite, Polars, HDF5, NetCDF, and Zarr behind one typed Dataset; joins, windows, lineage, validation, and units.
+  - icon: 🧪
+    title: Headless reports and extensions
+    details: PlotSpec renders to SVG/PNG/PDF without a window; typed WASM extensions contribute commands, panels, viewers, and plot layers; chemistry adds reactions and spectra.
   - icon: 🧠
     title: One Command, one handler
     details: Menus, the palette, shortcuts, and panels return events. Only the application mutates state.
@@ -73,6 +76,10 @@ fn ui(ui: &mut egui::Ui, app: &mut App) {
     }
 }
 ```
+
+Every component and chart scene can be edited live in the [playground](/guide/playground);
+the current release and the measured wasm/benchmark row are on the
+[performance dashboard](/reference/performance).
 
 Start with `cargo generate --git https://github.com/jigonzalez930209/crisol --subfolder templates/app --name my-app`,
 or `cargo xtask new` from a checkout, or read [Build your first app](/guide/first-app) to wire the

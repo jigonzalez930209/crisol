@@ -9,16 +9,15 @@ cd crisol
 
 ## Current state
 
-- Version: **1.8.0** on the UI line. The crate split is complete:
-  `crisol-plot-core 1.3.0`, `crisol-ui-kit 1.4.0`, `crisol-plot 1.5.0`, and
-  `crisol-viewer 1.6.0` sit under the workbench. `crisol-host`, `crisol-extensions`, and
-  `crisol-agent` are headless by default.
-- The previous publication, `1.2.0`, is on crates.io from tag `v1.2.0`; `crisol-core
-  1.0.0` and the chemistry plugins remain on `1.0.0` and their own tags.
-- `crisol-core 1.3.0` and the chemistry plugins remain on `1.0.0` and are published from
-  their own tags. The UI depends on the core with an exact pin.
+- Version: **1.13.0** on the UI line, published from tag `v1.13.0`. The split crates
+  (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`,
+  `crisol-viewer`, `crisol-geo`, `crisol-chem-model`) are also `1.13.0`.
+- `crisol-core` is **1.3.0** and is published from its own tag. The UI depends on the
+  core with an exact pin. The chemistry views stay on `1.0.0`; `crisol-extension-sdk`
+  stays on `1.11.0`.
 - The secrets `CARGO_REGISTRY_TOKEN`, `PYPI_API_TOKEN` and `NPM_TOKEN` are set. Pushing a
   `v*` tag publishes everything; rehearse first with `gh workflow run release.yml --ref main`.
+  Docs can also be deployed alone with `gh workflow run docs.yml`.
 - The old `egui-workbench` 1.3.0 repository is archived:
   https://github.com/jigonzalez930209/egui-workbench
 - `crisol-core 1.3.0` lives at `crates/crisol-core`; the UI re-exports it. The plan is

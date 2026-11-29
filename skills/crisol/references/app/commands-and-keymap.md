@@ -2,7 +2,7 @@
 
 > One registry for menus, the palette, shortcuts, contexts, rebinding, and JSON state. Live page: <https://jigonzalez930209.github.io/crisol/app/commands-and-keymap.html>
 
-The 0.4 command layer replaces hand-wired menus and a bare shortcut list with one
+The command layer replaces hand-wired menus and a bare shortcut list with one
 registry. A command has a stable id, a title, a category, an icon, a default shortcut, a
 `when` context, enabled/checked state, and an optional argument schema. Menus, the
 palette, the keyboard menu, the title bar, and the keybindings editor are views of the

@@ -2,8 +2,11 @@
 
 > The public surface grouped by module, with links to the guide pages. Live page: <https://jigonzalez930209.github.io/crisol/reference/api-map.html>
 
-Everything below is re-exported by `crisol` unless a module path is shown. The
-crate root keeps the original function API; `components` adds builders.
+This page maps the **1.13.0** surface. Everything below is re-exported by `crisol`
+unless a crate path is shown. The crate root keeps the original function API;
+`components` adds builders. Optional crates (`crisol-core`, `crisol-plot-core`,
+`crisol-plot-render`, `crisol-ui-kit`, `crisol-extensions`, `crisol-chem-*`) are named
+where their type lives.
 
 ## Application runtime — `crisol::app`
 
@@ -20,18 +23,34 @@ crate root keeps the original function API; `components` adds builders.
 | `histogram`, `box_plot`, `hexbin`, `contour`, `polar`, `smith` | families | [Analysis](../charts/analysis-and-publication.md) |
 | `find_peaks`, `savgol`, `spectrum`, `fit_model`, `Statistics` | analysis | [Analysis](../charts/analysis-and-publication.md) |
 | `PlotAnnotation`, `Colormap`, `ExportPreset`, `to_unicode_math` | publication | [Analysis](../charts/analysis-and-publication.md) |
+| `PlotSpec`, `SeriesSpec`, `PagePreset` | `crisol-plot-core` spec | [PlotSpec](../charts/plot-spec.md) |
+| `crisol_plot_render::{render_svg, render_png, render_pdf, Format}` | headless renderer | [PlotSpec](../charts/plot-spec.md) |
+| `crisol::geo::{GeoJson, Projection, Geometry, TileGrid, Tile}` | geographic overlays | [Geographic overlays](../charts/geo.md) |
+| `crisol_headless::{render_host_spec, Report}` | second headless app | [Headless applications](../reference/headless.md) |
 | `HostSpec`, `Host`, `Patch`, `Message`, `CustomWidget` | host | [Host](../app/host.md) |
 | Python `Workbench`, `Command`, `Context`, widgets | python | [Python](../guide/python.md) |
 | `WebWorkbench`, `createWorkbench`, `connectRemote`, `RemoteServer`, `crisol_host_*` | web | [Web and remote](../guide/web.md) |
 | `McpServer`, `Permissions`, `Automation`, `AccessNode`, `show_agent_panel`, `DevToolsState` | agent | [Agents and DevTools](../guide/agents.md) |
 | `ExtensionManager`, `ExtensionManifest`, `Capability`, `show_extension_manager` | extensions | [Extensions](../guide/extensions.md) |
+| `ExtensionRegistry`, `RegistryEntry` | registry | [Extension SDK](../guide/extensions-sdk.md) |
+| `ComponentRuntime` | WASI preview 2 (`component` feature) | [Extension SDK](../guide/extensions-sdk.md) |
+| `crisol_extension_sdk::{Contribution, register, log, read_command}` | guest SDK | [Extension SDK](../guide/extensions-sdk.md) |
 | `ThemeStudioState`, `LocalizationState`, `Localizer`, `FontLibrary` | global | [Theme Studio and global](../guide/theme-and-global.md) |
+| `crisol_ui_kit::components::{SettingsSchema, Setting, SettingKind, SettingValue}` | forms | [Settings forms](../app/settings-schema.md) |
+| `Reaction`, `ReactionScheme`, `Spectrum`, `SpectrumKind` | `crisol-chem-core` model | [Chemistry](../guide/chemistry.md) |
+| `crisol_chem_model::*` | chemistry model facade | [Chemistry](../guide/chemistry.md) |
 | `DatasetPlot`, `PlotGrid`, `ViewHistory` | linked plots | [Linked views](../app/linked-views.md) |
 | `Dataset`, `Column`, `DataSource`, `Query`, `DataGrid` | data | [Data fabric](../app/data.md) |
+| `JoinKind`, `WindowFunction`, `QueryPlan`, `join`, `window`, `plan` | data query v2 | [Data formats](../app/data-formats.md) |
+| `DatasetDiff`, `ValidationRule`, `ValidationIssue`, `diff`, `validate` | quality | [Data formats](../app/data-formats.md) |
+| `PolarsSource`, `ArrowSource`, `ParquetSource`, `SqliteSource`, `read_hdf5`, `read_netcdf`, `read_zarr` | connectors | [Data formats](../app/data-formats.md) |
 | `ViewerRegistry`, `ViewerFile`, `ViewerKind` | viewer | [Data fabric](../app/data.md) |
 | `ActivityBar`, `ActivityBarItem` | builder | [Workspace layouts](../app/workspace.md) |
 | `CommandJournal`, `Macro`, `MacroLibrary` | struct | [History and sessions](../app/history-and-session.md) |
 | `Workspace`, `Stash`, `HotExit`, `Recovery` | struct | [History and sessions](../app/history-and-session.md) |
+| `crisol_core::state::{Project, ProjectDataset, ProjectView, ProjectScript}` | project file | [Projects and notebooks](../app/projects-and-notebooks.md) |
+| `crisol_core::state::{Notebook, NotebookCell}` | notebook file | [Projects and notebooks](../app/projects-and-notebooks.md) |
+| `FloatingPanel` | `crisol-core` layout | [Workspace layouts](../app/workspace.md) |
 | `DevToolsState`, `show_devtools` | struct/fn | [History and sessions](../app/history-and-session.md) |
 | `Command`, `CommandId`, `When`, `WhenContext`, `KeyChord`, `KeySequence`, `Keybindings` | metadata | [Commands](../app/commands-and-keymap.md) |
 | `Keymap<C>` | struct (legacy) | [Commands](../app/commands-and-keymap.md) |
@@ -51,8 +70,8 @@ crate root keeps the original function API; `components` adds builders.
 | `mix`, `relative_luminance`, `readable_on`, `contrast_ratio` | functions |
 
 `Theme` methods: `light`, `dark`, `for_id`, `is_dark`, `with_accent`,
-`accessibility_issues`, `border_stroke`, and the deprecated `radius` (use
-`style::get(ctx).control()`).
+`high_contrast`, `accessibility_issues`, and `border_stroke`. Radii come from
+`style::get(ctx)` (`control()`, `inner()`, `container()`, …).
 
 ## Style — `crisol::style`
 
@@ -198,7 +217,7 @@ surface_fn}`.
 `Plot` methods: `new`, `config`, `current_config`, `series_names`, `x_limits`,
 `y_limits`, `settings_button`, `export_button`, `series`, `fit`, `title`, `x_label`,
 `y_label`, `x_scale`, `y_scale`, `width`, `height`, `legend`, `grid`, `toolbar`,
-`x_window`, `include`, `show`, `to_svg`, `to_png`.
+`x_window`, `include`, `show`, `to_svg`, `to_png`, `to_pdf`.
 
 ## Root re-exports
 

@@ -5,7 +5,7 @@ description: Serialized editor groups, splits, tabs, named layouts, focus tools,
 
 # Workspace layouts
 
-0.6 turns the fixed five-region shell into layouts as data. `Layout` is a serializable
+The layout model turns the fixed five-region shell into layouts as data. `Layout` is a serializable
 tree of editor groups and splits; the window, a palette command, or a host reads the same
 tree.
 
@@ -46,7 +46,7 @@ closed.
 ## Keyboard for every drag
 
 `LayoutAction` is the keyboard equivalent of every pointer operation. Bind these to the
-0.4 registry commands:
+registry commands:
 
 ```rust
 use crisol::app::{Layout, LayoutAction};
@@ -78,10 +78,32 @@ assert!(workspace.switch_layout("Review"));
 and fills the fields with `serde(default)`. The layout file has its own version and
 `Layout::from_json` rejects a newer one.
 
-## Floating and detached
+## Floating panels
+
+The layout itself stores floating panels as data, so a saved workspace restores them:
+
+<!-- run -->
+```rust
+use crisol_core::state::{FloatingPanel, Layout};
+
+fn main() {
+    let mut layout = Layout::single();
+    layout.float(FloatingPanel::new("inspector", [20.0, 40.0, 320.0, 200.0]));
+    assert_eq!(layout.floating.len(), 1);
+    assert!(layout.floating_panel("inspector").is_some());
+
+    layout.float(FloatingPanel::new("inspector", [30.0, 50.0, 400.0, 240.0]));
+    assert_eq!(layout.floating.len(), 1);
+    assert_eq!(layout.floating_panel("inspector").expect("panel").rect[2], 400.0);
+
+    assert!(layout.close_floating("inspector"));
+    assert!(layout.floating.is_empty());
+    println!("floating panel model ok");
+}
+```
 
 The example `examples/workspace` builds three editor groups from one `Layout`, opens a
-floating `egui::Window`, and opens a native detached viewport with
+floating `egui::Window` for the same panel, and opens a native detached viewport with
 `egui::Context::show_viewport_immediate`. In the browser, the viewport is embedded in the
 canvas. `CloseGuard` still owns the close request for every window.
 

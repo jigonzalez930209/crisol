@@ -1,0 +1,96 @@
+name: Docs
+
+# The one documentation pipeline. It runs standalone from Actions → Docs → Run workflow,
+# and the Release workflow calls this same file on a tag. There is no second docs build.
+on:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the built site to GitHub Pages.
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      deploy:
+        description: Deploy the built site to GitHub Pages.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_BUILD_JOBS: 4
+
+jobs:
+  build:
+    name: build documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev libx11-dev libxi-dev \
+            libxcursor-dev libxrandr-dev libgl1-mesa-dev
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.97.1"
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: docs
+          workspaces: |
+            . -> target
+            web -> target
+            crates/crisol-wasm -> target
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - name: Documentation dependencies
+        working-directory: docs-site
+        run: npm ci
+      - name: Version, links, and examples
+        run: cargo xtask docs-check
+      - name: Build the demo wasm
+        working-directory: docs-site
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/
+        run: npm run build:demo
+      - name: Performance dashboard
+        run: cargo xtask perf --record --quick
+      - name: Build the site
+        working-directory: docs-site
+        env:
+          DOCS_BASE: /${{ github.event.repository.name }}/
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs-site/.vitepress/dist
+
+  deploy:
+    name: deploy documentation
+    needs: build
+    if: inputs.deploy && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

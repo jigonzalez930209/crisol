@@ -28,6 +28,34 @@ if Switch::new(&mut wrap).label("Word wrap").show(ui) {
   caption="Every component family on one page; it follows the site's light/dark switch."
 />
 
+## Practical example
+
+The builders are ordinary egui calls; this complete program compiles against the crate and
+does not need a window:
+
+<!-- compile -->
+```rust
+use crisol::components::{Button, ButtonVariant, Component, TextField};
+use crisol::egui;
+
+fn main() {
+    let ctx = egui::Context::default();
+    let mut name = String::from("report.md");
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        if Button::new("Save")
+            .variant(ButtonVariant::Primary)
+            .show(ui)
+            .clicked()
+        {
+            // The application applies the command after the frame.
+        }
+        TextField::new(&mut name).label("Name").width(240.0).show(ui);
+    });
+    output.textures_delta.clear();
+    assert_eq!(name, "report.md");
+}
+```
+
 ## Reactivity contract
 
 egui is immediate mode, so there is no virtual DOM and no hidden component state.

@@ -17,9 +17,10 @@ of the published wasm bundle and the headless plot decimation benchmark. The old
 ## What is measured
 
 - **Wasm** is the browser bundle produced by the docs build (`web/pkg`), in kilobytes.
-- **Plot decimation** thins and simplifies a 1,000,000-point line in a 900×600 frame.
-  The number is the median of a criterion `--quick` run on the release runner. It is a
-  trend line, not a cross-machine comparison.
+- **Plot decimation** thins a 1,000,000-point line in a 900×600 frame (the comparable
+  operation to the 0.3.1 baseline). The number is the median of a criterion `--quick`
+  run on the release runner. It is a trend line, not a cross-machine comparison;
+  `simplify` is stored in `docs/perf-history.json` but is a different operation.
 
 Run it locally with `cargo xtask perf --record --quick`; run it without `--record` to
 regenerate this page from `docs/perf-history.json`.

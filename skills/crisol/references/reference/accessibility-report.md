@@ -1,6 +1,6 @@
-# Accessibility report — 0.16.0
+# Accessibility report — 1.13.0
 
-> Automated contrast, focus, and spec-audit results for 0.16, plus the manual screen-reader checklist. Live page: <https://jigonzalez930209.github.io/crisol/reference/accessibility-report.html>
+> Automated contrast, focus, and spec-audit results for 1.13, plus the manual screen-reader checklist. Live page: <https://jigonzalez930209.github.io/crisol/reference/accessibility-report.html>
 
 This report is generated from the repository checks and records what was **not** verified
 in this environment. It is updated with the release tag.
@@ -9,11 +9,11 @@ in this environment. It is updated with the release tag.
 
 | Check | Command | Result |
 |---|---|---|
-| Theme contrast pairs | `cargo test -p crisol --lib theme` | 19 passed |
-| Localization, plurals, RTL | `cargo test -p crisol --lib localization` | 3 passed |
-| Font fallback API | `cargo test -p crisol --lib fonts` | 1 passed |
-| DevTools accessibility audit | `cargo test -p crisol --lib devtools` | 4 passed |
-| Spec/agent accessibility tree | `cargo test -p crisol-agent` | 7 passed |
+| Theme contrast pairs | `cargo test -p crisol --lib theme` | passed |
+| Localization, plurals, RTL | `cargo test -p crisol --lib localization` | passed |
+| Font fallback API | `cargo test -p crisol --lib fonts` | passed |
+| DevTools accessibility audit | `cargo test -p crisol --lib devtools` | passed |
+| Spec/agent accessibility tree | `cargo test -p crisol-agent` | passed |
 | Workspace gate | `cargo xtask check` | passed |
 
 `Theme::accessibility_issues()` returns an empty list for all nine built-in themes. The
@@ -53,7 +53,7 @@ These require hardware or a person and are **not** claimed as verified here:
 - The plot canvas exposes a role and title, not a data table; pair it with a `DataGrid`
   for screen-reader access to values.
 - The extension manager is a list of buttons; it does not yet implement a roving tab stop.
-- The manual checklist above is the blocker for a full 1.0 accessibility promise.
+- The manual checklist above is the blocker for a full accessibility promise; the automated gates are green.
 
 ## Reproduce
 

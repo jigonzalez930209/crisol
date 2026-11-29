@@ -1,5 +1,10 @@
 # Core quality report
 
+> **Historical snapshot.** This document records a past audit or release plan. It is kept
+> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> current guides live in `docs-site/`.
+
+
 Date: 2026-11-28. Scope: `crisol-core 1.0.0` (phases 1–5: data/theme/storage, commands/keys,
 application state, spec/protocol/extensions/agent, and jobs/events), the `crisol 1.1.0`
 egui boundary, and the `crisol 1.2.0` headless defaults in the Crisol repository.

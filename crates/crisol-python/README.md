@@ -3,7 +3,7 @@
 Native, IDE-grade workbench windows from a Python script, with no Rust toolchain.
 
 ```bash
-pip install crisol
+pip install crisol-workbench
 ```
 
 ```python
@@ -34,6 +34,7 @@ app.run()
   on an asyncio loop while the window is open; `await app.run_async()` is available in
   notebooks.
 - `app.dataset(name, data)` accepts NumPy, pandas, Polars, PyArrow, mappings, and rows.
+- `Atom`, `Bond`, `Molecule`, `Reaction`, `Spectrum`, and the `molecule`, `reaction`, `spectrum` helpers cover chemistry JSON.
 - `app.step(frames=1)` renders headless for tests and conformance.
 - `app.schema()` is the JSON Schema generated from the Rust host types.
 

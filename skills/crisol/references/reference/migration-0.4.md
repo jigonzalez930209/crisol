@@ -2,6 +2,10 @@
 
 > The command registry, serde, non-exhaustive enums, and the Cargo features added in 0.4. Live page: <https://jigonzalez930209.github.io/crisol/reference/migration-0.4.html>
 
+> **Historical snapshot.** This document records a past audit or release plan. It is kept
+> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> current guides live in `docs-site/`.
+
 0.4 is the breaking window. This page lists every change an application must make.
 
 ## Cargo features

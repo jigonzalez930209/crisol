@@ -20,7 +20,7 @@ use crisol::SettingsDialog;
 let dialog = SettingsDialog {
     title: "Settings",
     tabs: &["Appearance", "Shape", "Editor"],
-    note: "My App 0.4.0",
+    note: "My App 1.0.0",
     done: "Done",
     close: "Close",
 };

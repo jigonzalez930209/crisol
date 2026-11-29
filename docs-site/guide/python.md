@@ -5,12 +5,12 @@ description: Install crisol from PyPI, build a native window from a Python scrip
 
 # Python
 
-`pip install crisol` gives a Python script the same native window, widgets, data
+`pip install crisol-workbench` gives a Python script the same native window, widgets, data
 grid, and plots as a Rust application, with no Rust toolchain. The wheel is built with
 PyO3 and maturin, uses the CPython abi3 ABI, and supports CPython 3.9 and newer.
 
 ```bash
-pip install crisol
+pip install crisol-workbench
 
 # Optional data sources
 pip install numpy pandas pyarrow polars
@@ -172,6 +172,26 @@ The grid and the plot read the same `Dataset`; no per-cell Python objects cross 
 Arrow tables import their buffers through the C data interface, and the dataset keeps the
 typed columns the grid and plot read.
 
+## Chemistry data
+
+The Python layer ships JSON-friendly dataclasses for the chemistry model:
+
+```python
+from crisol import Atom, Bond, Molecule, reaction, spectrum
+
+water = Molecule(
+    atoms=[Atom("O"), Atom("H", (0.96, 0.0, 0.0)), Atom("H", (-0.24, 0.93, 0.0))],
+    bonds=[Bond(0, 1), Bond(0, 2)],
+)
+step = reaction("hydroxide", ["water"], ["hydronium"], conditions={"pH": "7"})
+nmr = spectrum("nmr", "ppm", [(4.7, 1.0, "H2O")])
+app.dataset("water", water.to_spec())
+```
+
+`Molecule.to_spec()` returns the same atoms/bonds JSON the host spec accepts. Reaction
+and spectrum objects are plain dataclasses, so a notebook or a JSON column can store
+them without a native window.
+
 ## Testing without a window
 
 `app.step(frames=1)` renders headless and dispatches the events that a window would
@@ -211,6 +231,6 @@ crisol --spec app.json --stdio    # framed protocol on stdin/stdout
 crisol --schema                   # HostSpec JSON Schema
 ```
 
-Driving a Python application from another language is the 0.11 host protocol: send
+Driving a Python application from another language is the host protocol: send
 `apply_patch`, `get_spec`, `run_command`, and `set_data` requests over length-prefixed
-frames. The 0.13 release adds the browser and C clients.
+frames. The browser and C clients use the same spec and protocol.

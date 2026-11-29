@@ -1,7 +1,8 @@
-# Migrating to 1.7
+# Migrating from 1.6 to the current line
 
-1.7 finishes the crate split and makes every service crate headless by default. It is a
-**1.x minor**, not a 2.0: the public paths of `crisol` keep working through re-exports.
+The split landed in **1.7** and the current UI line is **1.13.0**. These notes still
+apply: the service crates are headless by default, and the public paths of `crisol` keep
+working through re-exports. Pin the current version in new manifests.
 
 ## New crates
 
@@ -24,8 +25,8 @@ Applications that want a smaller dependency graph can depend on the layer direct
 
 ```toml
 [dependencies]
-crisol-plot = "1.5"
-crisol-viewer = { version = "1.6", features = ["formats", "workbook"] }
+crisol-plot = "1.13"
+crisol-viewer = { version = "1.13", features = ["formats", "workbook"] }
 ```
 
 The features of `crisol` still select the same behavior:
@@ -51,7 +52,7 @@ the new `replay` feature:
 
 ```toml
 [dependencies]
-crisol-agent = { version = "1.7", features = ["replay"] }
+crisol-agent = { version = "1.13", features = ["replay"] }
 ```
 
 `ui` remains available for applications that need the host view; `replay` implies it.

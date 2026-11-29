@@ -5,11 +5,12 @@ description: SemVer for every crate and package, the egui and MSRV policies, and
 
 # Versioning and support
 
-Every published crate and package follows Semantic Versioning. `1.0.0` is the first
-stable promise; the 0.x series could break between minors. The chemistry plugins
+Every published crate and package follows Semantic Versioning. `1.0.0` was the first
+stable promise; the current line is `1.13.0` with no major planned. The chemistry plugins
 (`crisol-chem-core`, `crisol-chem2d`, `crisol-mol3d`) keep their `1.0.0` line; the split
 crates (`crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-viewer`) publish from
-the `v1.13.0` tag.
+the `v1.13.0` tag. `crisol-chem-model` follows the UI line; the two chemistry views stay
+on `1.0.0`.
 
 | Surface | Version | Compatibility |
 |---|---|---|
@@ -27,8 +28,8 @@ pinned. The MSRV is Rust 1.95, checked before each tag by `cargo xtask check`; r
 requires a minor release and a changelog note.
 
 The UI line and the core version independently: `crisol 1.13.0` uses
-`crisol-core 1.3.0`. The chemistry plugins remain on the core line they were published
-with. Host, extensions, and agent are headless by default; remote and fuzz do not link
+`crisol-core 1.3.0`. The chemistry views remain on `1.0.0`; `crisol-chem-model` is part of
+the UI line. Host, extensions, and agent are headless by default; remote and fuzz do not link
 egui.
 
 ## Release flow

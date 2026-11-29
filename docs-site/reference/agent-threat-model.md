@@ -6,8 +6,8 @@ description: What the MCP server trusts, what it refuses by default, and where t
 # Agent threat model
 
 The agent interface is an application surface, not a sandbox for a hostile model. This
-page states what 0.14 protects and what it deliberately leaves to the embedding
-application.
+page states what the current agent surface protects and what it deliberately leaves to
+the embedding application.
 
 ## Assets
 
@@ -26,10 +26,10 @@ application.
 | Model output ↔ UI | Untrusted text. It is rendered as text, never as executable policy. |
 
 The MCP transport is stdio. The server opens no socket and has no authentication of its
-own; the process that starts it is the trust anchor. The remote WebSocket server from
-0.13 is a separate surface and is not exposed by the MCP binary.
+own; the process that starts it is the trust anchor. The remote WebSocket server is a separate surface and is not exposed by the MCP
+binary.
 
-## Controls in 0.14
+## Current controls
 
 1. **Read-only by default.** `apply_patch` and `run_command` fail with `read-only` unless
    the embedding application calls `Permissions::read_write()` or passes `--read-write`.

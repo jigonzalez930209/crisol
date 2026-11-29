@@ -23,9 +23,11 @@ docs-site/
 │   ├── config.ts              # nav, sidebar, search, edit links, Shiki themes
 │   └── theme/
 │       ├── index.ts           # registers the Vue components
+│       ├── live.ts            # one wasm compile at a time
 │       ├── custom.css         # GitHub Light/Dark alignment
 │       └── components/
 │           ├── LiveDemo.vue   # the real library in wasm, started automatically
+│           ├── Playground.vue # editable scene/theme/style/accent
 │           ├── Preview.vue    # light/dark image switch (for static images)
 │           ├── ApiTable.vue   # name, type, default, description
 │           └── TokenSwatch.vue
@@ -39,7 +41,8 @@ docs-site/
 ├── theming/                   # themes, tokens, metrics, icons, style, customization
 ├── app/                       # runtime, commands, documents, window, settings, i18n
 ├── recipes/                   # editor, live plot, icon browser, settings, tasks, brand
-└── reference/                 # API map, rules, testing, xtask, changelog, FAQ
+├── reference/                 # API map, testing, xtask, performance, headless, changelog
+└── ../.github/workflows/docs.yml  # reusable docs build/deploy, also called by Release
 ```
 
 ## Live demos
@@ -48,6 +51,8 @@ Every visual page embeds a `<LiveDemo>`: a scene from `examples/scenes` that run
 real library in the browser through WebAssembly.
 
 ```md
+<Playground scene="plot-series" height="620" />
+
 <LiveDemo
   scene="plot-live"        # a name from SCENES in examples/scenes/scenes.rs
   look="compact-sharp"     # optional style preset
@@ -108,17 +113,30 @@ Rebuild after changing a scene or a component. The script also removes the `*`
 `.gitignore` that wasm-pack writes in the output. The bundle is about 12 MB (2.9 MB
 gzipped); browsers cache it, so every demo after the first starts quickly.
 
-## Compile-check the examples
-
-Complete programs are marked with `<!-- compile -->` before the fence. The script extracts
-them into a temporary crate that depends on the repository and runs `cargo check`:
+## Validate the documentation
 
 ```bash
-npm run check-examples
+python3 scripts/check-docs.py       # versions, old names, local links, examples
+python3 scripts/build-skill.py      # regenerate the agent skill
+python3 scripts/build-skill.py --check
+npm run check-examples              # compile and run marked programs
 ```
 
-Short snippets are not marked; they intentionally live inside a `fn ui(ui: &mut egui::Ui)`
-or a model struct and are not standalone programs.
+Complete programs are marked with `<!-- compile -->`; programs that must also succeed are
+marked with `<!-- run -->`. The script extracts them into a temporary crate that depends on
+every public crate in the repository, runs `cargo check --bins`, then executes the runnable
+ones. The same three checks are `cargo xtask docs-check` and are part of `cargo xtask check`.
+
+`check-docs.py` fails on a stale dependency version, the old product name in an active page,
+a broken local link, or a guide/app/component/chart/theming/recipe page with no code
+example. Historical documents are listed explicitly and are not rewritten.
+
+## Docs workflow
+
+`.github/workflows/docs.yml` builds the demo wasm, records the performance row, builds the
+VitePress site, and deploys Pages. It runs on `workflow_dispatch` and is reusable with
+`workflow_call`; the `Release` workflow calls the same file on a tag, so there is one docs
+pipeline, not two.
 
 ## Rust API docs
 

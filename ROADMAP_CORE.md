@@ -1,6 +1,9 @@
 # Roadmap: publishing `crisol-core`
 
-> **Status:** active plan. Phase 0 closed: Crisol 0.1.3 is published (2026-11-27).
+> **Status:** complete through `crisol-core 1.3.0` (2026-11-28). The current checkout is
+> `crisol 1.13.0`; this file is the publication history and the rulebook, not a pending
+> plan. The active feature roadmap is [`ROADMAP_FEATURES.md`](ROADMAP_FEATURES.md).
+> Phase 0 closed: Crisol 0.1.3 was published (2026-11-27).
 > Phases 1–3 extracted with parity and green gates: data/theme/storage, commands and
 > keys, and application state (workspace, history, journal, layout, recovery).
 > `crisol-core 1.0.0` is published on crates.io and verified from a clean project.
@@ -203,7 +206,7 @@ storage    = []
 |---|---:|---:|---|
 | `egui-workbench` | `1.3.0` | — | Archived; receives no changes. |
 | `crisol` (UI) | `0.1.3` | `1.0.0` | The old 2.0 is this 1.0. |
-| `crisol-core` | `0.1.3` | `1.0.0` | 1.0.0 frozen in the repository; publication pending. |
+| `crisol-core` | `0.1.3` | `1.0.0` | Published; now `1.3.0` with the same rules. |
 | `crisol-host` | `0.1.3` | `1.0.0` | Published after the core. |
 | `crisol-remote` | `0.1.3` | `1.0.0` | Depends on the core protocol. |
 | `crisol-agent` | `0.1.3` | `1.0.0` | Core types; MCP in the crate. |

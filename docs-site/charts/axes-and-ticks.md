@@ -71,7 +71,7 @@ labels share a scale (`1k`, `1M`, or full numbers) and decimals follow the step.
 
 The first and last labels are kept inside the plot's rectangle. When a label is wider than
 the plot itself (a very narrow chart or a long label), it is centered on the plot instead
-of being pushed past an edge; before 1.2.0 that case panicked.
+of being pushed past an edge; older releases could panic on that case.
 
 ```rust
 use crisol::components::plot::{AxisConfig, Minor};

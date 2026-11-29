@@ -18,13 +18,13 @@ description: Add crisol to a new or existing Rust application from crates.io or 
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = "0.1"
+crisol = "1.13"
 ```
 
 ## Python
 
 ```bash
-pip install crisol
+pip install crisol-workbench
 ```
 
 The wheel includes the native host; no Rust toolchain is needed. See the
@@ -40,21 +40,22 @@ accessibility report are described in the
 
 ```toml
 [dependencies]
-crisol-extensions = "0.1"
+crisol-extensions = "1.13"
 ```
 
 The sandboxed WebAssembly runtime, manifest, capabilities, manager view, and examples are
-in the [Extensions guide](/guide/extensions).
+in the [Extensions guide](/guide/extensions); the typed guest API, registry, and Component
+Model are in [Extension SDK and registry](/guide/extensions-sdk).
 
 ## Chemistry plugins
 
 ```toml
 [dependencies]
-crisol-chem2d = "0.1"   # 2D structure editor
-crisol-mol3d = "0.1"    # 3D molecular and crystal viewer
+crisol-chem2d = "1.0"   # 2D structure editor
+crisol-mol3d = "1.0"    # 3D molecular and crystal viewer
 ```
 
-`crisol-chem-core` comes in through either one. The library does not depend on
+`crisol-chem-core` and `crisol-chem-model` come in through either one. The library does not depend on
 them. They are described in the [Chemistry plugins guide](/guide/chemistry).
 
 ## Agents
@@ -80,7 +81,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol-host = { version = "1.2", features = ["full"] }
+crisol-host = { version = "1.13", features = ["full"] }
 ```
 
 Or follow the repository's `main` branch:
@@ -106,6 +107,7 @@ crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 | `arrow` | no | Arrow IPC connector. |
 | `parquet` | no | Parquet connector (implies `arrow`). |
 | `sqlite` | no | SQLite connector (`rusqlite`). |
+| `geo` | no | Web Mercator/equirectangular projections, GeoJSON layers, and XYZ tiles. Implies `plot`. |
 | `gpu` | no | GPU line/scatter data layer through `egui_wgpu`. Implies `plot`. |
 | `serde` | yes | Stable event names and `Serialize`/`Deserialize` for component state and events. |
 | `svg` | yes | The `resvg`/`usvg` rasterizer. Icon packs and `plot` enable it; a minimal build with neither pays for no rasterizer. |
@@ -115,8 +117,37 @@ only the pieces it uses:
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = { version = "1", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.13", default-features = false, features = ["lucide-icons", "serde"] }
 ```
+
+## Headless data and reports
+
+The scientific and columnar connectors live in `crisol-core`, so a service or a CI job
+can read them without a window:
+
+```toml [Cargo.toml]
+[dependencies]
+crisol-core = { version = "1.3", features = ["polars", "hdf5", "netcdf", "zarr"] }
+crisol-plot-core = "1.13"
+crisol-plot-render = "1.13"
+```
+
+See [Data formats and connectors](/app/data-formats) and
+[PlotSpec and headless rendering](/charts/plot-spec). The repository's second headless
+application, `crisol-headless`, renders the plots in a `HostSpec`:
+
+```bash
+cargo run -p crisol-headless -- crates/crisol-headless/fixtures/report.json --out report.svg
+```
+
+## Extension SDK
+
+```bash
+cargo xtask new-extension ../hello-ext --name hello-ext --title "Hello"
+```
+
+The typed guest crate is `crisol-extension-sdk`; the host runtime and registry are
+`crisol-extensions`. See [Extension SDK and registry](/guide/extensions-sdk).
 
 ## One copy of egui
 

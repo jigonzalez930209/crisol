@@ -29,27 +29,31 @@ foundation/          metrics · theme · icons · material
 the same: dependencies point down only, and a lower crate never names an upper one.
 
 ```text
-crisol-core ─────────────┬───────────────────────────────┐
-  headless model         │                               │
-        │                ▼                               ▼
-        │          crisol-plot-core               crisol-host (headless)
-        │            plot math, no egui           spec, patches, protocol
-        ▼                │                               │
-crisol-ui-kit            │                       ┌───────┼────────┐
-  foundation + base      │                       ▼       ▼        ▼
-  components             │                 crisol-remote │  crisol-extensions
-        │                │                         crisol-agent
-        ├────────────────┤
-        ▼                ▼
-crisol-viewer      crisol-plot
-        │                │
-        └───────┬────────┘
-                ▼
-             crisol            workbench: app, chrome, commands, widgets, re-exports
-                │
-                ▼
-  crisol-host/ui · crisol-c · crisol-python · crisol-wasm
+crisol-core ─┬─ crisol-plot-core ── crisol-plot-render
+  headless   │      plot math          SVG/PNG/PDF
+  model      ├─ crisol-ui-kit ──────── crisol-viewer
+             │      tokens + base      file formats
+             ├─ crisol-host (headless) ─┬─ crisol-remote
+             │      spec + protocol     ├─ crisol-agent
+             │                          └─ crisol-c
+             ├─ crisol-extensions ────── crisol-extension-sdk
+             │      sandbox + registry
+             ├─ crisol-chem-core ─────── crisol-chem-model ─┬─ crisol-chem2d
+             │      chemistry model                         └─ crisol-mol3d
+             └─ crisol-geo
+                    projections + tiles
+
+crisol-ui-kit + crisol-plot + crisol-viewer + crisol-geo
+             │
+             ▼
+          crisol              workbench: app, chrome, widgets, re-exports
+             │
+             ├─ crisol-host/ui · crisol-wasm · crisol-python
+             └─ crisol-headless  (second app: HostSpec -> report)
 ```
+
+Optional edges are the seams an upper layer opts into (`crisol-host/ui`, `plot`, `geo`);
+non-optional edges point down only, enforced by `cargo xtask dependency-graph`.
 
 ### Where new code goes
 
@@ -63,7 +67,10 @@ crisol-viewer      crisol-plot
 | belongs to the application shell: panels, tabs, palette, workspace UI | `crisol` |
 | runs the sidecar, bridges a language, or serves remote clients | `crisol-host`, `crisol-c`, `crisol-python`, `crisol-wasm`, `crisol-remote` |
 | drives the application from an agent | `crisol-agent` |
-| loads third-party code | `crisol-extensions` |
+| loads third-party code | `crisol-extensions`, `crisol-extension-sdk` |
+| describes reactions, spectra, and structures | `crisol-chem-core`, `crisol-chem-model` |
+| projects GeoJSON and tile coordinates | `crisol-geo` |
+| renders a chart without a window | `crisol-plot-render`, `crisol-headless` |
 
 A feature that spans layers is split along the same line: the model and the math go to
 the lowest crate that can hold them and get headless tests; the egui part goes on top
@@ -187,4 +194,4 @@ be a flagship.
 the API; `CHANGELOG.md` says how to migrate). It depends on `egui`/`eframe` 0.37 from
 crates.io; moving to a new egui minor is a breaking release of this crate. Projects
 generated from a checkout use a path dependency, so the repository revision is their
-version until they switch to `crisol = "0.2"`.
+version until they switch to `crisol = "1.13"`.

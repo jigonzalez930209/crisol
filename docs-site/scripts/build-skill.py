@@ -112,10 +112,11 @@ def link(slug: str, available: set[str]):
 def convert(slug: str, path: Path, available: set[str]) -> tuple[dict[str, str], str]:
     meta, body = frontmatter(path.read_text(encoding="utf-8"))
     body = re.sub(r"\n?<LiveDemo\b.*?/>\n?", "\n", body, flags=re.DOTALL)
+    body = re.sub(r"\n?<Playground\b.*?/>\n?", "\n", body, flags=re.DOTALL)
     body = re.sub(r'<TokenSwatch[^>]*value="([^"]+)"[^>]*/>', r"`\1`", body)
     body = re.sub(r'<ApiTable :rows="\[(.*?)\]"\s*/>', api_table, body, flags=re.DOTALL)
     body = re.sub(r"^::: ?(tip|warning|info|danger|details)([^\n]*)\n(.*?)^:::$", container, body, flags=re.DOTALL | re.MULTILINE)
-    body = re.sub(r"^<!--\s*compile\s*-->\n", "", body, flags=re.MULTILINE)
+    body = re.sub(r"^<!--\s*(?:compile|run)\s*-->\n", "", body, flags=re.MULTILINE)
     body = re.sub(r"^```(\w+) \[([^\]]+)\]$", r"`\2`:\n\n```\1", body, flags=re.MULTILINE)
     body = re.sub(r"\[([^\]]+)\]\((/[^)\s]*)\)", link(slug, available), body)
     body = re.sub(r"\n{3,}", "\n\n", body).strip()

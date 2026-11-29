@@ -75,6 +75,9 @@ let buckets: Vec<[f64; 2]> = raw
 
 Keep the raw data for selection and export; draw the aggregate.
 
+The per-release wasm size and decimation time are recorded on the
+[performance dashboard](../reference/performance.md) by `cargo xtask perf`.
+
 ## Release builds
 
 The crate is fast in `dev`, but a million-point series is noticeably smoother in

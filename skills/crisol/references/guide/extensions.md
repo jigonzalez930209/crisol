@@ -141,9 +141,11 @@ missing, the path is outside the prefix, the file is missing, or the output buff
 small. `host_dataset_rows` returns the row count or a negative code. No import returns
 dataset rows.
 
-The component model and WIT are the next ABI revision; 0.15 keeps a core-module ABI so a
-C or Rust guest can be built with the toolchain a developer already has. The manifest
-and capability model are already versioned for that transition.
+The optional `component` feature adds the WASI preview 2 `ComponentRuntime` on `wasmtime`
+with the `crisol:extension` WIT world. Core WebAssembly 0.15 remains the default so a C or
+`no_std` Rust guest can be built with the toolchain a developer already has. See
+[Extension SDK and registry](../guide/extensions-sdk.md) for the typed guest API and the
+checksum/signature index.
 
 ## Examples
 

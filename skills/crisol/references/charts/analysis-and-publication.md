@@ -2,8 +2,8 @@
 
 > New chart families, colormaps, annotations, analysis tools, math text, vector PDF, and the 3D GPU layer. Live page: <https://jigonzalez930209.github.io/crisol/charts/analysis-and-publication.html>
 
-0.10 turns a chart into an analysis surface: new families, a color system, annotations,
-signal tools, math text, and publication-ready export.
+The analysis surface adds families, a color system, annotations, signal tools, math
+text, and publication-ready export.
 
 ## Chart families
 

@@ -13,7 +13,11 @@ egui version as the library.
 
 ```bash
 cargo test
-cargo xtask check            # fmt --check, style-lint, clippy -D warnings, docs, tests
+cargo xtask check            # fmt, lint, clippy, docs, tests, template, docs-check
+cargo xtask docs-check       # version audit, skill freshness, runnable doc examples
+cargo xtask headless         # GPU-free crate matrix and the report fixture
+cargo xtask core-check       # core guard, feature matrix, miri, coverage
+cargo xtask perf             # benchmark and wasm dashboard
 cargo xtask template-check   # generate the starter and compile/test it
 UPDATE_SNAPSHOTS=1 cargo test --test snapshots
 UPDATE_SNAPSHOTS=1 cargo test --test snapshots_components
@@ -36,7 +40,10 @@ change is a bug in the test.
 | `tests/data_budget.rs` | Ignored release probe: 1M × 20 CSV open/filter/sort timings |
 | `tests/linked_views.rs` | Dataset plots, brush-to-row publishing, selection bus, shared grid state |
 | `tests/gpu_plot.rs` | GPU line layer through a real headless wgpu render pass |
-| `src/data/**` | Column/validity metadata, query grammar, and every connector fixture |
+| `src/data/**` | Column/validity metadata, query grammar, joins/windows, quality, units, and every connector fixture (CSV, workbook, Arrow, Parquet, SQLite, Polars, HDF5, NetCDF, Zarr) |
+| `crates/crisol-plot-core/tests/properties.rs` | Proptest properties for scale round-trips, ticks, decimation, and fits |
+| `fuzz/fuzz_targets/plot.rs` | The plot math fuzz target; run with `cargo xtask fuzz --time 60` |
+| `crates/crisol-core/tests/state_roundtrip.rs` | Project, notebook, journal, workspace, and recovery round-trips |
 | `tests/app_runtime.rs` | Panel order, command collection order, hidden panels, right/bottom panel sizing |
 | `tests/components.rs` | Every builder variant, disabled state, labels, typing, switch/checkbox, select/stepper, dialog Escape |
 | `tests/theme_window.rs` | `apply_id` sets every visual and style; reduced motion; follow system; native options; resize edges; window actions |
@@ -49,6 +56,7 @@ change is a bug in the test.
 | `tests/layout_icons.rs` | Status bar order; empty state; split columns/rows; editor scrollbars; custom glyphs; Material icons |
 | `tests/plot.rs`, `tests/plot_export.rs`, `tests/plot_charts.rs` | Plot interaction, fits, sanitize, export; new chart families, direction arrow, and hover animation of every legend effect |
 | `tests/viewer.rs` | XLSX sheets and cells, CSV/TSV, text line splitting, binary rejection, and rendering each viewer kind |
+| `crates/crisol-python/tests/test_workbench.py` | The Python Workbench, events, NumPy/pandas/Arrow data, headless `step`, and the chemistry documentation example |
 | `tests/doc_scenes.rs` | Every docs scene renders at 360 and 1100 pt without panicking (with egui_kittest's accessibility check); every `<LiveDemo>` names a known scene, look, and theme; every embedded demo's first frame equals its reference in `tests/snapshots/doc-scenes/` |
 | `tests/snapshots*.rs` | PNG references: the shell, settings, palette, menus; the component board in every base style plus compact + sharp, comfortable + rounded, large text + borderless, and a custom accent; toasts; plots |
 
@@ -139,16 +147,22 @@ cargo doc --workspace --no-deps --open
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
 ```
 
-`cargo xtask check` builds the docs with warnings denied. The VitePress site is separate:
+`cargo xtask check` builds the docs with warnings denied and runs `cargo xtask docs-check`.
+The VitePress site is separate:
 
 ```bash
 cd docs-site
-npm install
+npm ci
 npm run build
-npm run build:demo    # wasm catalog for /guide/live-demo
+npm run build:demo    # wasm catalog for /guide/live-demo and /guide/playground
+npm run check-examples
 ```
 
-The web crate has its own wasm check:
+The `Docs` workflow runs the same build and can be dispatched alone or called by the
+`Release` workflow. See [xtask](/reference/xtask).
+
+CI has two lanes: the GPU-free `headless` matrix on every push and the UI tests with
+snapshots only when a UI path changed. The web crate has its own wasm check:
 
 ```bash
 cargo clippy --manifest-path web/Cargo.toml --target wasm32-unknown-unknown -- -D warnings

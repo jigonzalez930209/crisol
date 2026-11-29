@@ -21,6 +21,22 @@ from the active `Theme` tokens or from the egui visuals derived from them.
 menus and settings. `from_setting` accepts the old `light`/`dark` values; unknown values
 fall back to GitHub Light.
 
+## Practical example
+
+```rust
+use crisol::Theme;
+
+fn main() {
+    let dark = Theme::dark().with_accent(crisol::egui::Color32::from_rgb(0xe0, 0x6c, 0x2b));
+    assert!(dark.is_dark());
+    assert!(dark.accessibility_issues().is_empty());
+
+    let high = Theme::dark().high_contrast();
+    assert!(high.accessibility_issues().is_empty());
+    println!("theme tokens and high contrast ok");
+}
+```
+
 ## Apply a theme
 
 ```rust

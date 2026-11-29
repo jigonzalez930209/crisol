@@ -1,5 +1,10 @@
 # Rename: `egui-workbench` → `crisol`
 
+> **Historical snapshot.** This document records a past audit or release plan. It is kept
+> for traceability; the current state is `crisol 1.13.0` and `crisol-core 1.3.0`, and the
+> current guides live in `docs-site/`.
+
+
 > **Status:** carried out on 2026-11-27. The import created 674 commits; source files go
 > one per commit and assets were grouped by folder (3,641 SVG in 3 groups).
 > **Rule:** the old repository is not archived until the new one builds, passes the suite,
