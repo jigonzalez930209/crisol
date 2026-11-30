@@ -726,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -777,7 +777,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "crisol-core",
  "jiff",
@@ -799,7 +799,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -812,7 +812,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -829,7 +829,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-wasm"
-version = "1.15.0"
+version = "1.16.0"
 dependencies = [
  "console_error_panic_hook",
  "crisol",
@@ -3024,9 +3024,9 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.11.1"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
  "cpufeatures",
