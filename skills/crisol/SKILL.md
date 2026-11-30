@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "1.15"
+crisol = "1.16"
 ```
 
 ```rust

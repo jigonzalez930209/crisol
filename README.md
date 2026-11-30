@@ -188,7 +188,7 @@ plural rules, runtime switching, font fallbacks, and the accessibility report ar
 
 ```toml
 [dependencies]
-crisol-extensions = "1.15"
+crisol-extensions = "1.16"
 ```
 
 Sandboxed WebAssembly extensions with a versioned manifest, capability grants, a host

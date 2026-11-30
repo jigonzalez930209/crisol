@@ -129,7 +129,7 @@ fn main() {
 }
 ```
 
-Enable it with `crisol-extensions = { version = "1.15", features = ["component"] }`. The
+Enable it with `crisol-extensions = { version = "1.16", features = ["component"] }`. The
 core runtime remains the default because it is smaller and runs C and `no_std` guests
 without a component toolchain.
 

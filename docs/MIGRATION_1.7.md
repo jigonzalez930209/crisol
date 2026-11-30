@@ -25,8 +25,8 @@ Applications that want a smaller dependency graph can depend on the layer direct
 
 ```toml
 [dependencies]
-crisol-plot = "1.15"
-crisol-viewer = { version = "1.15", features = ["formats", "workbook"] }
+crisol-plot = "1.16"
+crisol-viewer = { version = "1.16", features = ["formats", "workbook"] }
 ```
 
 The features of `crisol` still select the same behavior:
@@ -52,7 +52,7 @@ the new `replay` feature:
 
 ```toml
 [dependencies]
-crisol-agent = { version = "1.15", features = ["replay"] }
+crisol-agent = { version = "1.16", features = ["replay"] }
 ```
 
 `ui` remains available for applications that need the host view; `replay` implies it.

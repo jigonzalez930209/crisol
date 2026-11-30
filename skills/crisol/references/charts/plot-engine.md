@@ -13,7 +13,7 @@ Enable the `gpu` feature and pick the renderer per plot:
 `Cargo.toml`:
 
 ```toml
-crisol = { version = "1.15", features = ["gpu"] }
+crisol = { version = "1.16", features = ["gpu"] }
 ```
 
 ```rust
