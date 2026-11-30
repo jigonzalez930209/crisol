@@ -285,7 +285,7 @@ pub fn region_measurements(plot: &Plot<'_>, state: &PlotState, bounds: Bounds) -
         .collect()
 }
 
-/// Draw every measurement and its labels.
+/// Draw every measurement and its labels. Returns each label box, for dragging.
 pub(super) fn paint(
     scene: &mut Scene,
     measure: &Measure,
@@ -293,8 +293,10 @@ pub(super) fn paint(
     plot: &Plot<'_>,
     state: &PlotState,
     theme: &Theme,
-) {
-    for measurement in &state.measurements {
+) -> Vec<(usize, Rect)> {
+    let mut labels = Vec::new();
+    for (index, measurement) in state.measurements.iter().enumerate() {
+        let offset = state.measurement_label_offset(index);
         match measurement {
             PlotMeasurement::Distance { start, end } => {
                 let a = transform.to_screen(*start);
@@ -326,14 +328,15 @@ pub(super) fn paint(
                         number(summary.angle_deg)
                     );
                     if state.measurement.show_labels {
-                        label_block(
+                        let rect = label_block(
                             scene,
                             measure,
-                            pos2((a.x + b.x) * 0.5, (a.y + b.y) * 0.5) + vec2(8.0, -8.0),
+                            pos2((a.x + b.x) * 0.5, (a.y + b.y) * 0.5) + vec2(8.0, -8.0) + offset,
                             &[label],
                             theme.warning,
                             theme,
                         );
+                        labels.push((index, rect));
                     }
                 }
             }
@@ -381,21 +384,25 @@ pub(super) fn paint(
                     draw_extrema(scene, measure, transform, series, theme, state.measurement.show_labels);
                 }
                 if state.measurement.show_labels {
-                    label_block(
+                    let rect = label_block(
                         scene,
                         measure,
-                        rect.left_top() + vec2(6.0, 6.0),
+                        rect.left_top() + vec2(6.0, 6.0) + offset,
                         &lines,
                         theme.link,
                         theme,
                     );
+                    labels.push((index, rect));
                 }
             }
             PlotMeasurement::CurveArea { .. } => {
-                curve::paint(scene, measure, transform, plot, state, theme, measurement);
+                if let Some(rect) = curve::paint(scene, measure, transform, plot, state, theme, measurement, offset) {
+                    labels.push((index, rect));
+                }
             }
         }
     }
+    labels
 }
 
 fn draw_extrema(
@@ -432,7 +439,14 @@ fn draw_extrema(
     }
 }
 
-fn label_block(scene: &mut Scene, measure: &Measure, at: Pos2, lines: &[String], color: Color32, theme: &Theme) {
+fn label_block(
+    scene: &mut Scene,
+    measure: &Measure,
+    at: Pos2,
+    lines: &[String],
+    color: Color32,
+    theme: &Theme,
+) -> Rect {
     let (width, height) = lines
         .iter()
         .map(|line| measure.text(line, 10.0))
@@ -465,6 +479,7 @@ fn label_block(scene: &mut Scene, measure: &Measure, at: Pos2, lines: &[String],
         let (_, line_height, _) = measure.text(line, 10.0);
         y += line_height + 2.0;
     }
+    rect
 }
 
 /// A compact number for labels: fixed decimals for the common range, scientific

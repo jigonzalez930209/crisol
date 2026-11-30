@@ -179,3 +179,24 @@ fn a_curve_measurement_needs_its_series() {
     let measurement = PlotMeasurement::curve_area("missing", [0.0, 0.0], [1.0, 1.0], 0, 1);
     assert!(curve_area_summary(&plot, &state, &measurement).is_none());
 }
+
+#[test]
+fn dragged_label_offsets_follow_their_measurement() {
+    let mut state = PlotState::default();
+    state.add_measurement(PlotMeasurement::distance([0.0, 0.0], [1.0, 1.0]));
+    state.add_measurement(PlotMeasurement::distance([2.0, 0.0], [3.0, 1.0]));
+    state.move_measurement_label(1, egui::vec2(10.0, -4.0));
+    state.move_measurement_label(1, egui::vec2(5.0, 0.0));
+    assert_eq!(state.measurement_label_offset(0), egui::Vec2::ZERO);
+    assert_eq!(state.measurement_label_offset(1), egui::vec2(15.0, -4.0));
+
+    // Removing the first measurement shifts the offset with the second one.
+    state.remove_measurement(0);
+    assert_eq!(state.measurement_label_offset(0), egui::vec2(15.0, -4.0));
+
+    // An out-of-range move is ignored; clearing drops every offset.
+    state.move_measurement_label(7, egui::vec2(1.0, 1.0));
+    assert_eq!(state.measurement_label_offsets.len(), 1);
+    state.clear_measurements();
+    assert!(state.measurement_label_offsets.is_empty());
+}

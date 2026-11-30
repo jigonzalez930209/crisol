@@ -106,6 +106,7 @@ pub fn curve_area_summary(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn paint(
     scene: &mut Scene,
     measure: &Measure,
@@ -114,16 +115,15 @@ pub(super) fn paint(
     state: &PlotState,
     theme: &Theme,
     measurement: &PlotMeasurement,
-) {
+    offset: egui::Vec2,
+) -> Option<egui::Rect> {
     let PlotMeasurement::CurveArea {
         start_index, end_index, ..
     } = measurement
     else {
-        return;
+        return None;
     };
-    let Some(summary) = curve_area_summary(plot, state, measurement) else {
-        return;
-    };
+    let summary = curve_area_summary(plot, state, measurement)?;
     let chord_start_data = summary.chord.start;
     let chord_end_data = summary.chord.end;
     let chord_dx = chord_end_data[0] - chord_start_data[0];
@@ -134,9 +134,7 @@ pub(super) fn paint(
             chord_start_data[1] + (x - chord_start_data[0]) * (chord_end_data[1] - chord_start_data[1]) / chord_dx
         }
     };
-    let Some(series) = plot.visible(state).find(|series| series.name() == summary.series) else {
-        return;
-    };
+    let series = plot.visible(state).find(|series| series.name() == summary.series)?;
     let data = series.data();
     let max = data.len().saturating_sub(1);
     let (low, high) = if start_index <= end_index {
@@ -150,7 +148,7 @@ pub(super) fn paint(
         .map(|point| transform.to_screen(*point))
         .collect::<Vec<_>>();
     if points.len() < 2 {
-        return;
+        return None;
     }
     let chord_start = transform.to_screen(summary.chord.start);
     let chord_end = transform.to_screen(summary.chord.end);
@@ -195,7 +193,7 @@ pub(super) fn paint(
         );
     }
     if !state.measurement.show_labels {
-        return;
+        return None;
     }
     let area = match state.measurement.area_style {
         MeasurementAreaStyle::Signed => summary.area,
@@ -222,8 +220,15 @@ pub(super) fn paint(
         number(summary.chord.angle_deg),
         number(summary.arc_length)
     );
-    let at = label_anchor(&points).unwrap_or_else(|| transform.frame.left_top()) + vec2(6.0, 6.0);
-    super::label_block(scene, measure, at, &[label, chord, detail], theme.link, theme);
+    let at = label_anchor(&points).unwrap_or_else(|| transform.frame.left_top()) + vec2(6.0, 6.0) + offset;
+    Some(super::label_block(
+        scene,
+        measure,
+        at,
+        &[label, chord, detail],
+        theme.link,
+        theme,
+    ))
 }
 
 fn double_arrow(scene: &mut Scene, from: egui::Pos2, to: egui::Pos2, color: egui::Color32) {

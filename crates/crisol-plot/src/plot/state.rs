@@ -31,6 +31,13 @@ pub struct PlotState {
     /// Live measurement settings. The chart config seeds them until the user edits them.
     #[cfg_attr(feature = "serde", serde(default))]
     pub measurement: MeasurementConfig,
+    /// Screen offset, in points, the user dragged each measurement label by. Index
+    /// aligned with `measurements`; missing entries mean no offset.
+    #[cfg_attr(feature = "serde", serde(default, skip_serializing_if = "Vec::is_empty"))]
+    pub measurement_label_offsets: Vec<[f32; 2]>,
+    /// Label boxes painted last frame, `(measurement index, rect)`, for dragging.
+    #[cfg_attr(feature = "serde", serde(skip))]
+    pub(super) label_rects: Vec<(usize, egui::Rect)>,
     #[cfg_attr(feature = "serde", serde(skip))]
     pub(super) drag: Option<Drag>,
     /// Filter whose parameters are shown in the analysis menu.
@@ -60,6 +67,27 @@ impl PlotState {
             .unwrap_or_else(|| series.bounds(x_scale, y_scale))
     }
 
+    /// The offset, in points, the label of measurement `index` was dragged by.
+    pub fn measurement_label_offset(&self, index: usize) -> egui::Vec2 {
+        self.measurement_label_offsets
+            .get(index)
+            .map_or(egui::Vec2::ZERO, |[x, y]| egui::vec2(*x, *y))
+    }
+
+    /// Move the label of measurement `index` by `delta` points.
+    pub fn move_measurement_label(&mut self, index: usize, delta: egui::Vec2) {
+        if index >= self.measurements.len() {
+            return;
+        }
+        if self.measurement_label_offsets.len() <= index {
+            self.measurement_label_offsets.resize(index + 1, [0.0, 0.0]);
+        }
+        if let Some(offset) = self.measurement_label_offsets.get_mut(index) {
+            offset[0] += delta.x;
+            offset[1] += delta.y;
+        }
+    }
+
     /// Every distance and area measurement, in the order they were added.
     pub fn measurements(&self) -> &[PlotMeasurement] {
         &self.measurements
@@ -72,17 +100,23 @@ impl PlotState {
 
     /// Remove the measurement at `index`.
     pub fn remove_measurement(&mut self, index: usize) -> Option<PlotMeasurement> {
+        if index < self.measurement_label_offsets.len() {
+            self.measurement_label_offsets.remove(index);
+        }
         (index < self.measurements.len()).then(|| self.measurements.remove(index))
     }
 
     /// Remove the newest measurement and return it.
     pub fn pop_measurement(&mut self) -> Option<PlotMeasurement> {
+        self.measurement_label_offsets
+            .truncate(self.measurements.len().saturating_sub(1));
         self.measurements.pop()
     }
 
     /// Remove every measurement.
     pub fn clear_measurements(&mut self) {
         self.measurements.clear();
+        self.measurement_label_offsets.clear();
     }
 
     /// The filter/transform pipeline.
@@ -110,7 +144,7 @@ impl PlotState {
     pub fn set_transform(&mut self, transform: Option<TransformKind>) {
         if self.inner.pipeline.transform != transform {
             self.inner.pipeline.set_transform(transform);
-            self.measurements.clear();
+            self.clear_measurements();
         }
     }
 
@@ -127,7 +161,7 @@ impl PlotState {
 
     /// Clear every painted overlay: measurements, selection, annotations, and analysis.
     pub fn clear_overlays(&mut self) {
-        self.measurements.clear();
+        self.clear_measurements();
         self.inner.selection = None;
         self.annotations.clear();
         self.inner.pipeline.clear();

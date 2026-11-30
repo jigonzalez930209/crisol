@@ -353,7 +353,7 @@ impl Plot<'_> {
         // The points each series drew; hover searches these instead of every point.
         let drawn = std::mem::take(&mut scene.drawn);
         annotations::paint(&mut scene.data, &transform, &state.annotations, &theme);
-        measure::paint(&mut scene, &measure, &transform, &self, state, &theme);
+        state.label_rects = measure::paint(&mut scene, &measure, &transform, &self, state, &theme);
         let painter = ui.painter_at(rect);
         #[cfg(feature = "gpu")]
         let gpu = self.config.renderer == Renderer::Gpu;

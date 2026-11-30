@@ -12,7 +12,7 @@ your own `Command` enum, and leave the rest out.
 | Crate | Version | What it is | Depends on |
 |---|---|---|---|
 | `crisol-chem-core` | `1.0.1` | The egui-free document model, ids, selection bus, events, bridges, reactions, spectra, and background jobs | `serde` |
-| `crisol-chem-model` | `1.15.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
+| `crisol-chem-model` | `1.16.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
 | `crisol-chem2d` | `1.0.1` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-model`, `egui` |
 | `crisol-mol3d` | `1.0.1` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
 

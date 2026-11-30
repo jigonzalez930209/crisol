@@ -13,6 +13,21 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.0] - 2026-11-30
+
+### Added
+
+- **Draggable measurement labels.** Press on the label box of a distance, area, or
+  curve-integral measurement and drag to move it; the cursor shows a hand over a label.
+  Each label keeps its own offset across zoom and pan, stays inside the plot frame, and
+  is saved in `PlotState::measurement_label_offsets` (absent in older files).
+- `PlotState::measurement_label_offset` and `PlotState::move_measurement_label`;
+  removing, popping, or clearing measurements keeps the offsets aligned.
+
+### Changed
+
+- `crisol-core` stays at `1.4.0`; the UI line publishes at `1.16.0`.
+
 ## [1.15.0] - 2026-11-29
 
 Security hardening release. All 58 findings in `SECURITY_AUDIT.md` are closed, with a

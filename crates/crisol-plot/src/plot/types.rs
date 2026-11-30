@@ -41,8 +41,18 @@ pub enum ChartMode {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Drag {
     Pan,
-    Box { start: Pos2, select: bool },
-    Measure { start: Pos2, distance: bool },
+    Box {
+        start: Pos2,
+        select: bool,
+    },
+    Measure {
+        start: Pos2,
+        distance: bool,
+    },
+    /// Moving the label box of the measurement at `index`.
+    Label {
+        index: usize,
+    },
 }
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]

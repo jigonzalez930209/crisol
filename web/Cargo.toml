@@ -1,6 +1,6 @@
 [package]
 name = "crisol-web"
-version = "1.15.0"
+version = "1.16.0"
 edition = "2024"
 rust-version = "1.95"
 description = "WebAssembly entry point for the crisol documentation scenes and catalog."

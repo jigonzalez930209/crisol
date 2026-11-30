@@ -200,7 +200,20 @@ impl Plot<'_> {
                 .or_else(|| response.interact_pointer_pos())
                 .unwrap_or(frame.center());
             let secondary = response.dragged_by(egui::PointerButton::Secondary);
-            state.drag = Some(if state.tool == PlotTool::MeasureDistance {
+            // A measurement label sits above every tool: dragging it moves the box.
+            let label = (!secondary)
+                .then(|| {
+                    state
+                        .label_rects
+                        .iter()
+                        .rev()
+                        .find(|(_, rect)| rect.contains(start))
+                        .map(|(index, _)| *index)
+                })
+                .flatten();
+            state.drag = Some(if let Some(index) = label {
+                Drag::Label { index }
+            } else if state.tool == PlotTool::MeasureDistance {
                 Drag::Measure { start, distance: true }
             } else if state.tool == PlotTool::MeasureArea {
                 Drag::Measure { start, distance: false }
@@ -213,6 +226,11 @@ impl Plot<'_> {
             });
         }
         match state.drag {
+            Some(Drag::Label { index }) if response.dragged() => {
+                state.move_measurement_label(index, response.drag_delta());
+                ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
+            }
+            Some(Drag::Label { .. }) if response.drag_stopped() => state.drag = None,
             Some(Drag::Pan) if response.dragged() => {
                 let delta = response.drag_delta();
                 let [ux, uy] = transform.units_per_point();
@@ -278,8 +296,10 @@ impl Plot<'_> {
         // closed hand until the button is released.
         let pressed = response.is_pointer_button_down_on() || response.dragged();
         if pointer.is_some() || state.drag.is_some() {
+            let over_label =
+                pointer.is_some_and(|pointer| state.label_rects.iter().any(|(_, rect)| rect.contains(pointer)));
             let panning = match state.drag {
-                Some(Drag::Pan) => true,
+                Some(Drag::Pan | Drag::Label { .. }) => true,
                 Some(Drag::Box { .. } | Drag::Measure { .. }) => false,
                 None => {
                     pressed
@@ -290,6 +310,8 @@ impl Plot<'_> {
             };
             ui.ctx().set_cursor_icon(if panning {
                 CursorIcon::Grabbing
+            } else if over_label {
+                CursorIcon::Grab
             } else {
                 CursorIcon::Crosshair
             });
