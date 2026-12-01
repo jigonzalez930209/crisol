@@ -181,6 +181,11 @@ fn frame_id() -> egui::Id {
     egui::Id::unique("crisol_borderless_frame")
 }
 
+/// Keep the OS window title in sync ("name • — App" style is up to the caller).
+pub fn set_window_title(ctx: &Context, title: &str) {
+    ctx.send_viewport_cmd(ViewportCommand::Title(title.to_owned()));
+}
+
 #[cfg(test)]
 mod edge_tests {
     use super::*;
@@ -200,9 +205,4 @@ mod edge_tests {
         assert_eq!(at(400.0, 300.0), None);
         assert_eq!(at(400.0, 10.0), None);
     }
-}
-
-/// Keep the OS window title in sync ("name • — App" style is up to the caller).
-pub fn set_window_title(ctx: &Context, title: &str) {
-    ctx.send_viewport_cmd(ViewportCommand::Title(title.to_owned()));
 }
