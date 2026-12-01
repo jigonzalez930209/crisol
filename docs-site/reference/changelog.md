@@ -13,6 +13,24 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.1] - 2026-12-01
+
+### Fixed
+
+- **Crisp text and icons at fractional scales.** At zooms like 80%, 110%, or a 1.25
+  desktop factor, text and icons read blurry or pixelated (#2).
+  - The theme turns off egui's sub-pixel glyph binning and keeps hinting on, so glyphs
+    land on whole device pixels.
+  - UI and Lucide glyphs are rasterized at exactly the painted size in device pixels
+    instead of a 48 px (or larger) bitmap that the GPU shrinks without mipmaps.
+  - Material file and folder icons drop their 16 px floor, so they are no longer
+    shrunk below 100% zoom.
+  - `Icons::paint`, `put`, `show_tinted`, tree rows, and tab icons paint on whole
+    device pixels.
+- New `crisol::icon_pixels` and `crisol::pixel_rect` helpers for applications that
+  paint their own icon textures.
+- Migration: none. Snapshot tests that render text or icons need regenerating.
+
 ## [1.16.0] - 2026-11-30
 
 ### Added

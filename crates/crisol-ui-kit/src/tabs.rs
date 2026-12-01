@@ -235,7 +235,7 @@ fn tab_button(
             icons.paint(ui, name, icon_center, ICON_MEDIUM, ui.visuals().text_color());
         }
         TabIcon::Texture(texture) => {
-            let icon_rect = Rect::from_center_size(icon_center, Vec2::splat(ICON_MEDIUM));
+            let icon_rect = crate::foundation::icons::pixel_rect(ui.ctx(), icon_center, ICON_MEDIUM);
             ui.painter().image(texture, icon_rect, FULL_UV, Color32::WHITE);
         }
     }

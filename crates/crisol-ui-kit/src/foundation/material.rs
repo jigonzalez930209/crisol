@@ -183,10 +183,9 @@ impl MaterialIcons {
 
     /// Load or create the texture for an icon id at a specific display size.
     pub fn texture_sized(&mut self, ctx: &Context, id: &str, light: bool, size_points: f32) -> Option<TextureHandle> {
-        // Rasterize at the device pixel ratio so folder glyphs keep their inner detail.
-        let pixels = (size_points * ctx.pixels_per_point().max(1.0))
-            .round()
-            .clamp(16.0, 64.0) as u32;
+        // Exactly the painted size in device pixels, also below 100% zoom: the GPU
+        // shrinks a larger bitmap without mipmaps, skipping texels (pixelated edges).
+        let pixels = super::icons::icon_pixels(ctx, size_points);
         let key = (id.to_owned(), light, pixels);
         if let Some(texture) = self.textures.get(&key) {
             return Some(texture.clone());

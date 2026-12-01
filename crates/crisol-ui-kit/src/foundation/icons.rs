@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use egui::{Color32, Context, Image, Pos2, Rect, TextureHandle, TextureOptions, Ui, Vec2};
+use egui::{Color32, Context, Pos2, Rect, TextureHandle, TextureOptions, Ui, Vec2};
 #[cfg(feature = "svg")]
 use resvg::tiny_skia::{Pixmap, Transform};
 use rust_embed::RustEmbed;
@@ -91,15 +91,12 @@ impl Icons {
 
     /// The texture of a glyph that stays crisp at `size` points on the current display.
     ///
-    /// Small glyphs share the 48 px texture; larger ones (gallery previews, empty
-    /// states, toasts on HiDPI screens) are rasterized again at 96, 192, or 384 px.
+    /// Rasterized at exactly the painted size in device pixels ([`icon_pixels`]), so
+    /// it is drawn one texel per pixel at every zoom. A larger bitmap shrunk by the GPU
+    /// (no mipmaps) skips texels and reads pixelated below 100%, and a smaller one
+    /// stretched reads blurry at fractional scales.
     pub fn texture_sized(&mut self, ctx: &Context, name: &str, size: f32) -> Option<TextureHandle> {
-        let needed = size * ctx.pixels_per_point();
-        let pixels = [GLYPH_PIXELS, GLYPH_PIXELS * 2, GLYPH_PIXELS * 4, GLYPH_PIXELS * 8]
-            .into_iter()
-            .find(|&pixels| pixels as f32 >= needed)
-            .unwrap_or(GLYPH_PIXELS * 8);
-        self.texture_px(ctx, name, pixels)
+        self.texture_px(ctx, name, icon_pixels(ctx, size))
     }
 
     fn texture_px(&mut self, ctx: &Context, name: &str, pixels: u32) -> Option<TextureHandle> {
@@ -126,7 +123,7 @@ impl Icons {
         let Some(texture) = self.texture_sized(ui.ctx(), name, size) else {
             return false;
         };
-        let rect = Rect::from_center_size(center, Vec2::splat(size));
+        let rect = pixel_rect(ui.ctx(), center, size);
         ui.painter().image(texture.id(), rect, FULL_UV, color);
         true
     }
@@ -140,9 +137,12 @@ impl Icons {
             return false;
         };
         let rect = Rect::from_center_size(center, Vec2::splat(size));
-        ui.put(
-            rect,
-            Image::new(&texture).fit_to_exact_size(Vec2::splat(size)).tint(color),
+        let response = ui.allocate_rect(rect, egui::Sense::hover());
+        ui.painter().image(
+            texture.id(),
+            pixel_rect(ui.ctx(), response.rect.center(), size),
+            FULL_UV,
+            color,
         );
         true
     }
@@ -155,12 +155,31 @@ impl Icons {
 
     /// Add a glyph at the cursor with an explicit tint.
     pub fn show_tinted(&mut self, ui: &mut Ui, name: &str, size: f32, color: Color32) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
         if let Some(texture) = self.texture_sized(ui.ctx(), name, size) {
-            ui.add(Image::new(&texture).fit_to_exact_size(Vec2::splat(size)).tint(color));
-        } else {
-            ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
+            ui.painter()
+                .image(texture.id(), pixel_rect(ui.ctx(), rect.center(), size), FULL_UV, color);
         }
     }
+}
+
+/// The device-pixel size an icon painted at `size` points occupies on this display.
+///
+/// Rasterize at this size and paint into [`pixel_rect`] for one texel per pixel.
+pub fn icon_pixels(ctx: &Context, size: f32) -> u32 {
+    (size * ctx.pixels_per_point()).round().clamp(8.0, 512.0) as u32
+}
+
+/// A `size`-point square centered near `center`, moved onto whole device pixels and
+/// sized to [`icon_pixels`], so a texture rasterized at that size is not resampled.
+///
+/// Layout positions are fractional at zooms like 110% or a 1.25 desktop factor;
+/// painting a texture there samples between texels and smears every edge.
+pub fn pixel_rect(ctx: &Context, center: Pos2, size: f32) -> Rect {
+    let ppp = ctx.pixels_per_point();
+    let side = icon_pixels(ctx, size) as f32;
+    let min = (center.to_vec2() * ppp - Vec2::splat(side * 0.5)).round();
+    Rect::from_min_size((min / ppp).to_pos2(), Vec2::splat(side / ppp))
 }
 
 fn bundled_svg(name: &str) -> Option<Vec<u8>> {
@@ -257,6 +276,25 @@ mod tests {
             let image = rasterize(&file.data, GLYPH_PIXELS).unwrap_or_else(|| panic!("{name}"));
             assert_eq!(image.size, [48, 48], "{name}");
             assert!(image.pixels.iter().any(|pixel| pixel.a() > 0), "{name} is empty");
+        }
+    }
+
+    #[test]
+    fn pixel_rects_cover_whole_device_pixels_at_every_zoom() {
+        for zoom in [0.8_f32, 0.9, 1.0, 1.1, 1.25, 1.3, 1.5, 2.0] {
+            let ctx = Context::default();
+            ctx.set_pixels_per_point(zoom);
+            let rect = pixel_rect(&ctx, Pos2::new(37.37, 11.81), 16.0);
+            let ppp = ctx.pixels_per_point();
+            for value in [rect.min.x, rect.min.y, rect.max.x, rect.max.y] {
+                let px = value * ppp;
+                assert!((px - px.round()).abs() < 1e-3, "{value} at {zoom}");
+            }
+            assert_eq!(
+                (rect.width() * ppp).round() as u32,
+                icon_pixels(&ctx, 16.0),
+                "at {zoom}"
+            );
         }
     }
 }

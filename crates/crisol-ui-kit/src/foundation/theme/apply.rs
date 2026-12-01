@@ -61,6 +61,11 @@ pub fn apply_tokens(ctx: &egui::Context, theme: &Theme) {
 
     paint_widgets(&mut visuals.widgets, &theme);
     visuals.override_text_color = Some(theme.text);
+    // Glyphs on whole device pixels. Sub-pixel binning renders each glyph at a
+    // quarter-pixel offset, which at fractional scales (zoom 110%, a 1.25 desktop
+    // factor) smears every stem over two pixels. Hinting snaps outlines to the grid.
+    visuals.text_options.subpixel_binning = false;
+    visuals.text_options.font_hinting = true;
 
     ctx.all_styles_mut(|style| {
         style.visuals = visuals.clone();

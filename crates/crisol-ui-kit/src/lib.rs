@@ -13,7 +13,7 @@ pub mod status;
 pub mod tabs;
 pub mod widgets;
 
-pub use foundation::icons::{FULL_UV, Icons};
+pub use foundation::icons::{FULL_UV, Icons, icon_pixels, pixel_rect};
 #[cfg(feature = "material-icons")]
 pub use foundation::material::MaterialIcons;
 pub use foundation::{fonts, localization, metrics, style, theme};
