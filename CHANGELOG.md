@@ -7,8 +7,6 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [Unreleased]
-
 ### Added
 
 - **`crisol-window`** and `crisol::start_window_frame(cc)`: keep an undecorated window
