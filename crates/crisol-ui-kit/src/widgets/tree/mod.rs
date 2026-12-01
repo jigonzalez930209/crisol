@@ -338,6 +338,7 @@ fn row_icon(ui: &mut Ui, icons: &mut Icons, icon: &RowIcon, expanded: bool, ligh
         }
     };
     if let Some(texture) = texture {
+        let rect = crate::foundation::icons::pixel_rect(ui.ctx(), rect.center(), ICON_MEDIUM);
         ui.painter().image(texture, rect, FULL_UV, Color32::WHITE);
     }
 }
