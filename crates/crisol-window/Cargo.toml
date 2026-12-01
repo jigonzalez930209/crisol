@@ -1,0 +1,27 @@
+[package]
+name = "crisol-window"
+version = "1.16.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Keeps an undecorated egui/winit window truly borderless on Windows (no black bands on a restored window)."
+repository = "https://github.com/jigonzalez930209/crisol"
+keywords = ["egui", "winit", "windows", "borderless"]
+categories = ["gui"]
+include = ["/src/**", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+# The only crate in the workspace with `unsafe`: it holds the Win32 calls so `crisol`
+# keeps `unsafe_code = "forbid"`. windows-sys links only the functions used here, so a
+# Windows 7 build keeps loading.
+[dependencies]
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[lints.rust]
+missing_docs = "deny"

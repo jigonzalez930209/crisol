@@ -1183,6 +1183,7 @@ dependencies = [
  "crisol-plot-core",
  "crisol-ui-kit",
  "crisol-viewer",
+ "crisol-window",
  "criterion",
  "eframe",
  "egui",
@@ -1431,6 +1432,14 @@ dependencies = [
  "serde_norway",
  "toml 0.8.23",
  "zip",
+]
+
+[[package]]
+name = "crisol-window"
+version = "1.16.1"
+dependencies = [
+ "raw-window-handle",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
