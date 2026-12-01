@@ -13,6 +13,32 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.3] - 2026-12-01
+
+### Added
+
+- **`crisol-window`** and `crisol::start_window_frame(cc)`: keep an undecorated window
+  truly borderless on Windows. A restored window no longer shows black bands on the top
+  and left (the invisible `WS_THICKFRAME` resize border that some Windows 10 OpenGL
+  drivers draw into). Call `start_window_frame` once from the app constructor;
+  `show_workbench` / `ensure_undecorated` maintain it every frame. No-op off Windows.
+
+### Fixed
+
+- **Resizing an undecorated window from its edges** works on every platform and edge:
+  `handle_window_edges` now covers the north edge and all four corners, uses 6 pt bands
+  (12 pt at corners), and shows the resize cursor on hover. New `window_edge_at` and
+  `WINDOW_RESIZE_EDGE`.
+- Migration: none; call `crisol::start_window_frame(cc)` once to opt in on Windows.
+
+## [1.16.2] - 2026-12-01
+
+### Fixed
+
+- Republish the crates so crates.io carries the same 1.16 fixes as the Python wheels
+  and the npm package.
+- Migration: none.
+
 ## [1.16.1] - 2026-12-01
 
 ### Fixed

@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.3] - 2026-12-01
+
 ### Added
 
 - **`crisol-window`** and `crisol::start_window_frame(cc)`: keep an undecorated window
@@ -21,6 +23,15 @@ All notable changes to this project are documented here. The format follows
   `handle_window_edges` now covers the north edge and all four corners, uses 6 pt bands
   (12 pt at corners), and shows the resize cursor on hover. New `window_edge_at` and
   `WINDOW_RESIZE_EDGE`.
+- Migration: none; call `crisol::start_window_frame(cc)` once to opt in on Windows.
+
+## [1.16.2] - 2026-12-01
+
+### Fixed
+
+- Republish the crates so crates.io carries the same 1.16 fixes as the Python wheels
+  and the npm package.
+- Migration: none.
 
 ## [1.16.1] - 2026-12-01
 

@@ -1,6 +1,6 @@
 {
   "name": "crisol",
-  "version": "1.16.1",
+  "version": "1.16.3",
   "description": "The Crisol host in WebAssembly: a spec-driven canvas and a remote UI client.",
   "type": "module",
   "main": "./js/index.js",

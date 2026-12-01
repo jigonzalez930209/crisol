@@ -124,7 +124,8 @@ fn pressing_a_window_edge_starts_a_resize() {
         (pos2(300.0, 398.0), Some(ResizeDirection::South)),
         (pos2(1.0, 398.0), Some(ResizeDirection::SouthWest)),
         (pos2(598.0, 398.0), Some(ResizeDirection::SouthEast)),
-        (pos2(300.0, 1.0), None),
+        (pos2(300.0, 1.0), Some(ResizeDirection::North)),
+        (pos2(1.0, 1.0), Some(ResizeDirection::NorthWest)),
         (pos2(300.0, 200.0), None),
     ] {
         common::press_at(&harness, pos);
