@@ -1,6 +1,6 @@
 [package]
 name = "crisol-c"
-version = "1.16.2"
+version = "1.16.3"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -14,7 +14,7 @@ name = "crisol_c"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-crisol-host = { path = "../crisol-host", version = "1.16.2", features = ["ui"] }
+crisol-host = { path = "../crisol-host", version = "1.16.3", features = ["ui"] }
 crisol-core = { path = "../crisol-core", version = "=1.4.0", default-features = false, features = ["data", "arrow"] }
 arrow = { version = "60", default-features = false, features = ["ffi"] }
 serde_json = "1"
