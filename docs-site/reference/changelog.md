@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.2] - 2026-12-01
+
+### Fixed
+
+- Republish the crates so crates.io carries the same 1.16 fixes as the Python wheels
+  and the npm package.
+- Migration: none.
+
 ## [1.16.1] - 2026-12-01
 
 ### Fixed
