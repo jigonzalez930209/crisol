@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-01
+
 ### Fixed
 
 - **Crisp text and icons at fractional scales.** At zooms like 80%, 110%, or a 1.25

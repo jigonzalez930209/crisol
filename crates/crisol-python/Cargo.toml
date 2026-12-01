@@ -1,6 +1,6 @@
 [package]
 name = "crisol-python"
-version = "1.16.0"
+version = "1.16.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -17,10 +17,10 @@ crate-type = ["cdylib", "rlib"]
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-crisol = { path = "../..", version = "1.16.0", default-features = false, features = ["serde", "plot", "plot3d", "viewer", "csv", "workbook", "ring", "channel", "lucide-icons", "arrow"] }
-crisol-host = { path = "../crisol-host", version = "1.16.0", features = ["ui", "plot", "data"] }
-crisol-plot-core = { path = "../crisol-plot-core", version = "=1.16.0", features = ["serde"] }
-crisol-plot-render = { path = "../crisol-plot-render", version = "=1.16.0" }
+crisol = { path = "../..", version = "1.16.1", default-features = false, features = ["serde", "plot", "plot3d", "viewer", "csv", "workbook", "ring", "channel", "lucide-icons", "arrow"] }
+crisol-host = { path = "../crisol-host", version = "1.16.1", features = ["ui", "plot", "data"] }
+crisol-plot-core = { path = "../crisol-plot-core", version = "=1.16.1", features = ["serde"] }
+crisol-plot-render = { path = "../crisol-plot-render", version = "=1.16.1" }
 pyo3 = { version = "0.30", features = ["abi3-py39"] }
 serde_json = "1"
 arrow = { version = "60", default-features = false, features = ["ffi"] }

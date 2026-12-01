@@ -19,7 +19,7 @@ gpu = ["dep:egui-wgpu", "dep:bytemuck"]
 
 [dependencies]
 egui = "0.37"
-crisol-chem-core = { package = "crisol-chem-model", path = "../crisol-chem-model", version = "1.16.0" }
+crisol-chem-core = { package = "crisol-chem-model", path = "../crisol-chem-model", version = "1.16.1" }
 serde = { version = "1", features = ["derive"] }
 egui-wgpu = { version = "0.37", optional = true }
 bytemuck = { version = "1", features = ["derive"], optional = true }
