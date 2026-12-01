@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-01
+
+### Fixed
+
+- Republish the crates so crates.io carries the same 1.16 fixes as the Python wheels
+  and the npm package.
+- Migration: none.
+
 ## [1.16.1] - 2026-12-01
 
 ### Fixed
