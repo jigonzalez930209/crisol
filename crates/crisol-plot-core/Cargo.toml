@@ -23,7 +23,7 @@ default = ["serde"]
 serde = ["dep:serde", "crisol-core/serde"]
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=1.4.0", default-features = false, features = ["data"] }
+crisol-core = { path = "../crisol-core", version = "=1.4.1", default-features = false, features = ["data"] }
 jiff = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"], optional = true }
 

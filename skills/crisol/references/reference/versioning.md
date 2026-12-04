@@ -24,7 +24,7 @@ pinned. The MSRV is Rust 1.95, checked before each tag by `cargo xtask check`; r
 requires a minor release and a changelog note.
 
 The UI line and the core version independently: `crisol 1.16.4` uses
-`crisol-core 1.4.0`. The chemistry views are on `1.0.1`; `crisol-chem-model` is part of
+`crisol-core 1.4.1`. The chemistry views are on `1.0.1`; `crisol-chem-model` is part of
 the UI line. Host, extensions, and agent are headless by default; remote and fuzz do not link
 egui.
 

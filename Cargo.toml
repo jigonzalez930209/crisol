@@ -116,7 +116,7 @@ wgpu-renderer = ["eframe/wgpu"]
 [dependencies]
 # Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
 egui = "0.37"
-crisol-core = { path = "crates/crisol-core", version = "=1.4.0", default-features = false, features = ["data", "storage", "state", "threads"] }
+crisol-core = { path = "crates/crisol-core", version = "=1.4.1", default-features = false, features = ["data", "storage", "state", "threads"] }
 crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.16.4", default-features = false, optional = true }
 crisol-window = { path = "crates/crisol-window", version = "=1.16.4" }
 crisol-ui-kit = { path = "crates/crisol-ui-kit", version = "=1.16.4", default-features = false }

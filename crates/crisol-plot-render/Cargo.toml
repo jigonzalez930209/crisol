@@ -17,7 +17,7 @@ include = ["/src/**", "/assets/**", "/README.md", "/CHANGELOG.md", "/LICENSE-APA
 all-features = true
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=1.4.0", default-features = false, features = ["data"] }
+crisol-core = { path = "../crisol-core", version = "=1.4.1", default-features = false, features = ["data"] }
 crisol-plot-core = { path = "../crisol-plot-core", version = "=1.16.4", default-features = false, features = ["serde"] }
 tiny-skia = "0.12"
 ab_glyph = "0.2"

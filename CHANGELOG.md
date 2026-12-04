@@ -19,6 +19,12 @@ All notable changes to this project are documented here. The format follows
 - Migration: none. Plots whose labels are narrower than `-0000` get a slightly wider
   left margin; the plot snapshots were regenerated.
 
+### Security
+
+- **`crisol-core` 1.4.1** and `crisol-viewer` read spreadsheets with `calamine` 0.39,
+  fixing RUSTSEC-2026-0628 (DoS from crafted `.xls` / `.xlsb` / `.ods`). The UI line
+  pins `crisol-core =1.4.1`. `pin-project-lite` moves off a yanked release.
+
 ## [1.16.3] - 2026-12-01
 
 ### Added

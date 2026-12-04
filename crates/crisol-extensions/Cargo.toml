@@ -17,7 +17,7 @@ wasm = ["dep:wasmi"]
 component = ["dep:wasmtime"]
 
 [dependencies]
-crisol-core = { path = "../crisol-core", version = "=1.4.0", default-features = false, features = ["extensions", "threads"] }
+crisol-core = { path = "../crisol-core", version = "=1.4.1", default-features = false, features = ["extensions", "threads"] }
 egui = { version = "0.37", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
