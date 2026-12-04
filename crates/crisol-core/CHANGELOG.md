@@ -1,5 +1,11 @@
 # Changelog: crisol-core
 
+## 1.4.1
+
+- **Security:** the `workbook` feature uses `calamine` 0.39, which fixes
+  RUSTSEC-2026-0628 (crafted `.xls` / `.xlsb` / `.ods` files could panic or drive an
+  unbounded allocation). No API change.
+
 ## 1.4.0
 
 Security hardening. The full audit matrix lives in `SECURITY_AUDIT.md`.

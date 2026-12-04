@@ -349,7 +349,7 @@ impl Plot<'_> {
         let view = state.view.unwrap_or_else(|| self.auto_bounds(state));
         let y2 = self.second_axis(state);
         let mode = self.chart_mode();
-        let layout = overlay::layout(&measure, &self.config, rect, view, y2, mode);
+        let layout = overlay::layout(&measure, &self.config, rect, view, y2, mode, [0.0; 2]);
         let transform = Transform {
             frame: layout.frame,
             view,

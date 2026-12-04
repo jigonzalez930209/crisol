@@ -1,6 +1,6 @@
 [package]
 name = "crisol-core"
-version = "1.4.0"
+version = "1.4.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -69,7 +69,7 @@ zarr = ["data", "threads", "dep:serde_json"]
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"], optional = true }
 serde_json = { version = "1", optional = true }
-calamine = { version = "0.38", default-features = false, optional = true }
+calamine = { version = "0.39", default-features = false, optional = true }
 zip = { version = "9", default-features = false, optional = true }
 arrow = { version = "60", optional = true, default-features = false, features = ["ipc"] }
 parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }

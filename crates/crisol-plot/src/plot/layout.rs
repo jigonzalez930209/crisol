@@ -14,7 +14,14 @@ pub(super) struct Layout {
     pub frame: Rect,
     /// Points per x tick that keeps the labels 12 pt apart.
     pub x_spacing: f32,
+    /// Width of the left and right vertical-axis margins (the right one is the y2
+    /// axis margin, 0 without one), so the caller can keep them steady.
+    pub margins: [f32; 2],
 }
+
+/// The narrowest room kept for y tick labels: labels up to this wide ("100", "-2.5",
+/// "1e-3") never move the frame when the zoom or the data changes their digits.
+const RESERVED_TICK_LABEL: &str = "-0000";
 
 /// The colors of one frame: config overrides over the theme.
 pub(super) struct Colors {
@@ -59,7 +66,8 @@ pub(super) fn label_size(config: &PlotConfig, axis: &AxisConfig) -> f32 {
 /// Room beside the frame for a vertical axis: tick marks, tick labels, and title.
 fn vertical_margin(measure: &Measure, config: &PlotConfig, axis: &AxisConfig, ticks: &[Tick]) -> f32 {
     let labels = if axis.tick_labels {
-        widest(measure, ticks, config.tick_size) + TICK_GAP
+        let reserved = measure.text(RESERVED_TICK_LABEL, config.tick_size).0;
+        widest(measure, ticks, config.tick_size).max(reserved) + TICK_GAP
     } else {
         0.0
     };
@@ -73,7 +81,8 @@ fn vertical_margin(measure: &Measure, config: &PlotConfig, axis: &AxisConfig, ti
 
 /// Margins from measured text: the y tick labels set the left margin (and the right
 /// axis the right one), the x labels the bottom one, and x ticks are thinned until no
-/// two labels are closer than 12 pt.
+/// two labels are closer than 12 pt. `floor` is the least room for the left and right
+/// axes: a caller passes the last frame's margins so they only grow while zooming.
 pub(super) fn layout(
     measure: &Measure,
     config: &PlotConfig,
@@ -81,6 +90,7 @@ pub(super) fn layout(
     view: Bounds,
     y2: Option<SecondAxis>,
     mode: super::ChartMode,
+    floor: [f32; 2],
 ) -> Layout {
     if mode != super::ChartMode::Cartesian {
         let mut top = 8.0;
@@ -95,6 +105,7 @@ pub(super) fn layout(
             rect,
             frame,
             x_spacing: 64.0,
+            margins: [0.0; 2],
         };
     }
     let tick_height = measure.text("0", config.tick_size).1;
@@ -118,7 +129,7 @@ pub(super) fn layout(
         36.0,
         tick_rules(&config.y),
     );
-    let left = vertical_margin(measure, config, &config.y, &y_ticks);
+    let left = vertical_margin(measure, config, &config.y, &y_ticks).max(floor[0]);
     let y2_margin = y2.map(|axis| {
         let y2_ticks = ticks(
             axis.scale,
@@ -128,7 +139,7 @@ pub(super) fn layout(
             36.0,
             tick_rules(&config.y2),
         );
-        vertical_margin(measure, config, &config.y2, &y2_ticks)
+        vertical_margin(measure, config, &config.y2, &y2_ticks).max(floor[1])
     });
 
     let frame_width = (rect.width() - left - y2_margin.unwrap_or(12.0)).max(40.0);
@@ -173,6 +184,7 @@ pub(super) fn layout(
         rect,
         frame,
         x_spacing: spacing,
+        margins: [left, y2_margin.unwrap_or(0.0)],
     }
 }
 
