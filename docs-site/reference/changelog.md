@@ -13,6 +13,18 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.4] - 2026-12-04
+
+### Fixed
+
+- **The plot frame no longer jumps sideways when the y tick labels change width.**
+  The vertical-axis margin reserves room for labels up to `-0000`, so going from
+  `50` to `100` or `-2.5` to `-10` keeps the frame still; and while the view is
+  zoomed or panned the margins only grow, so a label gaining a digit mid-gesture does
+  not shift the frame back and forth. An automatic view measures again.
+- Migration: none. Plots whose labels are narrower than `-0000` get a slightly wider
+  left margin; the plot snapshots were regenerated.
+
 ## [1.16.3] - 2026-12-01
 
 ### Added

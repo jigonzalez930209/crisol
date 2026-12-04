@@ -291,7 +291,19 @@ impl Plot<'_> {
         let view = state.view.unwrap_or_else(|| self.auto_bounds(state));
         let y2 = self.second_axis(state);
         let mode = self.chart_mode();
-        let layout = overlay::layout(&measure, &self.config, rect, view, y2, mode);
+        // While the view is zoomed or panned the axis margins only grow, so a tick label
+        // gaining a digit mid-gesture does not shift the frame back and forth. An
+        // automatic view (new data, reset) starts from the measured margins again.
+        let margins_id = self.id.with("axis-margins");
+        let floor = match state.view {
+            Some(_) => ui
+                .ctx()
+                .data(|data| data.get_temp::<[f32; 2]>(margins_id))
+                .unwrap_or_default(),
+            None => [0.0; 2],
+        };
+        let layout = overlay::layout(&measure, &self.config, rect, view, y2, mode, floor);
+        ui.ctx().data_mut(|data| data.insert_temp(margins_id, layout.margins));
         let transform = Transform {
             frame: layout.frame,
             view,

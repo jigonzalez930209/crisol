@@ -1,11 +1,11 @@
 ---
 title: Roadmap
-description: The current 1.16.3 line, the completed tracks, the excluded NO-GO work, and the next decisions.
+description: The current 1.16.4 line, the completed tracks, the excluded NO-GO work, and the next decisions.
 ---
 
 # Roadmap
 
-Crisol is on the **1.16.3** line. The repository has no open 0.x plan and no major
+Crisol is on the **1.16.4** line. The repository has no open 0.x plan and no major
 release is scheduled. This page is the source of truth for what shipped and what is
 deliberately out of scope in this sprint.
 
@@ -25,6 +25,7 @@ deliberately out of scope in this sprint.
 | `1.16.1` | Crisp text and icons at fractional scales | pixel-aligned glyphs and icons, exact-size rasters | published |
 | `1.16.2` | Crate republish | crates aligned with the wheels and npm | published |
 | `1.16.3` | Window frame | borderless Windows frame (`crisol-window`), resizing from every edge | published |
+| `1.16.4` | Steady axis margin | y tick labels no longer shift the plot frame when they gain or lose a digit | published |
 
 `crisol-core` is **1.4.0**; the UI line and the split crates are **1.16.2**; the chemistry
 views publish **1.0.1**. The full changelog is in
