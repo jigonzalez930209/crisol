@@ -58,6 +58,8 @@ fn a_token_cancels_and_checks() {
 fn the_queue_runs_reports_and_joins() {
     let mut queue = JobQueue::new();
     let handle = queue.spawn(Work(41));
+    // With threads the job may already be running and have set its total.
+    #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
     assert_eq!(handle.progress().total(), None);
     #[cfg(all(feature = "threads", not(target_family = "wasm")))]
     let results = queue.wait();
