@@ -1,0 +1,55 @@
+[package]
+name = "crisol-circuit"
+# Independent version line, like the chemistry plugins: it does not follow the UI line.
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "A Boukamp DSL circuit editor for crisol: parser, validation, layout, SVG export, and an egui canvas for electrochemical impedance circuits."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-circuit"
+keywords = ["circuit", "impedance", "eis", "boukamp", "egui"]
+categories = ["science", "gui", "parser-implementations"]
+include = ["/src/**", "/examples/**", "/README.md"]
+publish = true
+
+[[example]]
+name = "editor"
+path = "examples/editor/main.rs"
+required-features = ["egui"]
+
+[features]
+default = ["egui", "png"]
+egui = ["dep:egui"]
+png = ["dep:resvg", "dep:tiny-skia", "dep:png"]
+
+[dependencies]
+egui = { version = "0.37", optional = true }
+png = { version = "0.18", optional = true }
+resvg = { version = "0.48", default-features = false, features = ["text"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = { version = "0.12", optional = true }
+
+[dev-dependencies]
+eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
+# Goldens hold floats printed by JavaScript; parse them exactly.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"

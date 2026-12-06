@@ -58,7 +58,7 @@ strip = "symbols"
 inherits = "dev"
 
 [workspace]
-members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-plot", "crates/crisol-plot-render", "crates/crisol-geo", "crates/crisol-viewer", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-extension-sdk", "crates/crisol-chem-core", "crates/crisol-chem-model", "crates/crisol-chem2d", "crates/crisol-mol3d", "crates/crisol-headless", "crates/crisol-window"]
+members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-plot", "crates/crisol-plot-render", "crates/crisol-geo", "crates/crisol-viewer", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-extension-sdk", "crates/crisol-chem-core", "crates/crisol-chem-model", "crates/crisol-chem2d", "crates/crisol-mol3d", "crates/crisol-headless", "crates/crisol-window", "crates/crisol-circuit"]
 resolver = "3"
 
 [features]

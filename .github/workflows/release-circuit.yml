@@ -1,0 +1,107 @@
+name: Release crisol-circuit
+
+# Circuit editor releases are independent from the UI line: `crisol-circuit-vX.Y.Z`
+# publishes only `crisol-circuit`.
+on:
+  push:
+    tags: ["crisol-circuit-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-circuit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  versions:
+    name: versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Tag matches the circuit manifest
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "crisol-circuit") | .version')
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            expected="${GITHUB_REF_NAME#crisol-circuit-v}"
+            [ "$version" = "$expected" ] || {
+              echo "::error::tag $GITHUB_REF_NAME != crisol-circuit $version"
+              exit 1
+            }
+          fi
+
+  publish:
+    name: publish crisol-circuit
+    if: startsWith(github.ref, 'refs/tags/crisol-circuit-v')
+    needs: versions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.97.1"
+      - uses: Swatinem/rust-cache@e9d7b9f1e587218970671bac74e5511ed9506e6a # v2
+        with:
+          shared-key: release-circuit
+          save-if: false
+      - name: Dry run
+        run: cargo publish --dry-run -p crisol-circuit --locked
+      - name: Publish (idempotent)
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#crisol-circuit-v}"
+          if curl -sf -A "crisol-release (github actions)" \
+            "https://crates.io/api/v1/crates/crisol-circuit/$version" > /dev/null; then
+            echo "crisol-circuit $version is already published"
+            exit 0
+          fi
+          for attempt in $(seq 1 30); do
+            cargo publish -p crisol-circuit --locked && exit 0
+            echo "waiting for crates.io (attempt $attempt)"
+            sleep 30
+          done
+          exit 1
+      - name: GitHub release
+        if: startsWith(github.ref, 'refs/tags/crisol-circuit-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#crisol-circuit-v}"
+          gh release create "$GITHUB_REF_NAME" \
+            --title "crisol-circuit $version" \
+            --notes "crisol-circuit $version: Boukamp DSL parser, validation, layout, SVG/PNG export, SI units, egui canvas with presets (Minimal/Lite/Extended), syntax-highlighted DSL editor & equation chips, and catalog grid view."
+
+  verify:
+    name: verify from crates.io
+    if: startsWith(github.ref, 'refs/tags/crisol-circuit-v')
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.97.1"
+      - name: Install the published crate in a fresh project
+        run: |
+          version="${GITHUB_REF_NAME#crisol-circuit-v}"
+          for attempt in $(seq 1 40); do
+            if cargo search crisol-circuit --limit 1 | grep -q "^crisol-circuit = \"$version\""; then
+              break
+            fi
+            echo "waiting for the crates.io index (attempt $attempt)"
+            sleep 30
+          done
+          cargo new --quiet /tmp/verify-circuit
+          cd /tmp/verify-circuit
+          cargo add --quiet "crisol-circuit@$version" --no-default-features
+          cat > src/main.rs <<'RS'
+          fn main() {
+              let ast = crisol_circuit::parse_boukamp("R0{10}-p(R1{100},C1{1e-5})").expect("valid DSL");
+              println!("crisol-circuit {} elements", ast.elements().len());
+          }
+          RS
+          cargo run --quiet

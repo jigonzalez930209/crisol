@@ -40,6 +40,7 @@ jobs:
               - 'crates/crisol-viewer/**'
               - 'crates/crisol-chem2d/**'
               - 'crates/crisol-mol3d/**'
+              - 'crates/crisol-circuit/**'
               - 'crates/crisol-geo/**'
               - 'tests/**'
               - 'examples/**'
@@ -129,9 +130,11 @@ jobs:
       - name: 3D viewer features
         run: |
           cargo test -p crisol-mol3d --all-features
+          cargo test -p crisol-circuit --no-default-features
           rustup target add wasm32-unknown-unknown
           cargo check -p crisol-mol3d --target wasm32-unknown-unknown
           cargo check -p crisol-mol3d --all-features --target wasm32-unknown-unknown
+          cargo check -p crisol-circuit --no-default-features --target wasm32-unknown-unknown
 
   snapshots:
     name: UI snapshots

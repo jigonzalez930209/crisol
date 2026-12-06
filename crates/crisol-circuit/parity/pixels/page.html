@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; src: url(/fonts/Inter-Regular.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 500; src: url(/fonts/Inter-Medium.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 600; src: url(/fonts/Inter-SemiBold.ttf); }
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url(/fonts/Inter-Bold.ttf); }
+  @font-face { font-family: 'Fira Code'; font-weight: 400; src: url(/fonts/FiraCode-Regular.ttf); }
+  @font-face { font-family: 'Fira Code'; font-weight: 500; src: url(/fonts/FiraCode-Medium.ttf); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  #editor { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script type="module">
+  import { createEditor, resolvePlugins } from '/velo-circuit.js';
+  const s = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+  await document.fonts.load('400 12px Inter');
+  await Promise.all(['500', '600', '700'].map((w) => document.fonts.load(`${w} 12px Inter`)));
+  await Promise.all(['400', '500'].map((w) => document.fonts.load(`${w} 12px "Fira Code"`)));
+  const editor = createEditor({ plugins: resolvePlugins(s.preset) });
+  window.editor = editor;
+  editor.mount(document.getElementById('editor'), {
+    initialDsl: s.dsl, themeMode: s.theme, width: s.mountWidth, height: s.mountHeight,
+  });
+  const frames = (n) => new Promise((r) => { const f = () => (n-- <= 0 ? r() : requestAnimationFrame(f)); f(); });
+  await frames(3);
+  for (const a of s.actions ?? []) {
+    if (a.click) document.querySelector(`[data-element-id="${a.click}"]`)
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    if (a.contextmenu) {
+      const el = a.contextmenu === '__canvas__' ? document.querySelector('.ce-canvas')
+        : document.querySelector(`[data-element-id="${a.contextmenu}"]`);
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: a.x, clientY: a.y }));
+    }
+    if (a.picker) document.querySelector(`.ce-st-btn[data-act="${a.picker}"]`).click();
+    if (a.wheel) document.querySelector('.ce-canvas').dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: a.wheel, clientX: a.x, clientY: a.y }));
+    if (a.toggle) document.querySelector(`[data-act="${a.toggle}"]`).click();
+    if (a.mode) document.querySelector(`.ce-tb-mode[data-mode="${a.mode}"]`).click();
+    await frames(3);
+  }
+  await new Promise((r) => setTimeout(r, 400));
+  await frames(3);
+  document.title = 'ready';
+</script>
+</body>
+</html>
