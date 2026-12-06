@@ -193,12 +193,23 @@ fn tab_button(ui: &mut Ui, label: &str, selected: bool) -> bool {
     } else {
         visuals.text_color()
     };
-    ui.painter().text(
-        egui::pos2(rect.right() - 14.0, rect.center().y),
-        egui::Align2::RIGHT_CENTER,
-        label,
-        crate::style::get(ui.ctx()).font(12.5),
-        color,
+    // Left-aligned like every other list, and centred optically: the cap height of the
+    // font (measured on "H0", the same for every tab) sits in the middle of the row.
+    // Centring the galley box would leave the text high, because the box includes the
+    // descender space.
+    let font = crate::style::get(ui.ctx()).font(12.5);
+    let galley = ui.painter().layout_no_wrap(label.to_owned(), font.clone(), color);
+    let cap_mid = ui
+        .painter()
+        .layout_no_wrap("H0".to_owned(), font, color)
+        .mesh_bounds
+        .center()
+        .y;
+    let ppp = ui.ctx().pixels_per_point();
+    let pos = egui::pos2(
+        ((rect.left() + 12.0) * ppp).round() / ppp,
+        ((rect.center().y - cap_mid) * ppp).round() / ppp,
     );
+    ui.painter().galley(pos, galley, color);
     response.clicked()
 }
