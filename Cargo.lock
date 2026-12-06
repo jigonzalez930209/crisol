@@ -1185,7 +1185,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "arrow",
  "bytes",
@@ -1211,7 +1211,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-agent"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "base64 0.22.1",
  "crisol-core",
@@ -1223,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-c"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -1241,7 +1241,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-chem-model"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol-chem-core",
  "serde",
@@ -1288,7 +1288,7 @@ version = "1.12.0"
 
 [[package]]
 name = "crisol-extensions"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1303,7 +1303,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -1311,7 +1311,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-headless"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -1321,7 +1321,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -1351,7 +1351,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "bytemuck",
  "crisol-core",
@@ -1370,7 +1370,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol-core",
  "criterion",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-render"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "ab_glyph",
  "crisol-core",
@@ -1394,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-python"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "arrow",
  "crisol",
@@ -1407,7 +1407,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-remote"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "base64 0.22.1",
  "crisol-host",
@@ -1417,7 +1417,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "crisol-core",
  "egui",
@@ -1430,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -1448,7 +1448,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.16.4"
+version = "1.16.5"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
