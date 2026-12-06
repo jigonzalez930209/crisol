@@ -81,12 +81,12 @@ The same interactive gallery app (`examples/editor/app.rs`) runs natively on the
 </div>
 
 Open an example directly in a new tab:
-[Extended](/demo/circuit/index.html?example=extended) ·
-[Lite](/demo/circuit/index.html?example=lite) ·
-[Minimal](/demo/circuit/index.html?example=minimal) ·
-[DSL & Chips](/demo/circuit/index.html?example=dsl) ·
-[Catalog](/demo/circuit/index.html?example=catalog) ·
-[All 11 Kinds](/demo/circuit/index.html?example=all-elements)
+<a href="/demo/circuit/index.html?example=extended" target="_blank" rel="noopener">Extended</a> ·
+<a href="/demo/circuit/index.html?example=lite" target="_blank" rel="noopener">Lite</a> ·
+<a href="/demo/circuit/index.html?example=minimal" target="_blank" rel="noopener">Minimal</a> ·
+<a href="/demo/circuit/index.html?example=dsl" target="_blank" rel="noopener">DSL &amp; Chips</a> ·
+<a href="/demo/circuit/index.html?example=catalog" target="_blank" rel="noopener">Catalog</a> ·
+<a href="/demo/circuit/index.html?example=all-elements" target="_blank" rel="noopener">All 11 Kinds</a>
 
 ### Local desktop app
 
