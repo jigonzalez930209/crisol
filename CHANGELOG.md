@@ -13,8 +13,13 @@ All notable changes to this project are documented here. The format follows
   drew labels right-aligned and centred their line box, which includes descender space,
   so the text sat high above the selection underline. It now starts 12 pt from the left
   edge and centres the font's cap height.
-- Migration: none. The `settings-light` / `settings-dark` doc-scene snapshots were
-  regenerated.
+- Migration: none. The settings snapshots (`settings-github-light` / `-dark`,
+  doc scenes `settings-light` / `-dark`) were regenerated.
+
+### Security
+
+- **wasmtime 48.0.11** (from 48.0.10, lockfile only): fixes RUSTSEC-2026-0633 … 0648
+  (host panics, segfaults and memory corruption reachable from guest code).
 
 ## [1.16.4] - 2026-12-04
 
