@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.5] - 2026-12-06
+
 ### Fixed
 
 - **Settings dialog tabs: the label is left-aligned and centred in its row.** The rail

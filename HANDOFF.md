@@ -9,10 +9,10 @@ cd crisol
 
 ## Current state
 
-- Version: **1.16.4** on the UI line. The split crates (`crisol-plot-core`,
+- Version: **1.16.5** on the UI line. The split crates (`crisol-plot-core`,
   `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`,
   `crisol-geo`, `crisol-chem-model`, `crisol-headless`, `crisol-wasm`) are also
-  `1.16.4`.
+  `1.16.5`.
 - `crisol-core` is **1.4.1** and is published independently. The UI depends on the
   core with an exact pin. The chemistry views publish **1.0.1**;
   `crisol-extension-sdk` is **1.12.0**.
