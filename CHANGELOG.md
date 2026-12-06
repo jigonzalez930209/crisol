@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings dialog tabs: the label is left-aligned and centred in its row.** The rail
+  drew labels right-aligned and centred their line box, which includes descender space,
+  so the text sat high above the selection underline. It now starts 12 pt from the left
+  edge and centres the font's cap height.
+- Migration: none. The `settings-light` / `settings-dark` doc-scene snapshots were
+  regenerated.
+
 ## [1.16.4] - 2026-12-04
 
 ### Fixed
