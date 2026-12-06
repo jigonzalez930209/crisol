@@ -7,6 +7,7 @@
     "build": "vitepress build",
     "preview": "vitepress preview",
     "build:demo": "bash scripts/build-web-demo.sh",
+    "build:circuit-demo": "bash ../crates/crisol-circuit/web/build.sh",
     "check-examples": "bash scripts/check-examples.sh"
   },
   "devDependencies": {

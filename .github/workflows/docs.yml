@@ -68,7 +68,9 @@ jobs:
         working-directory: docs-site
         env:
           DOCS_BASE: /${{ github.event.repository.name }}/
-        run: npm run build:demo
+        run: |
+          npm run build:demo
+          npm run build:circuit-demo
       - name: Performance dashboard
         run: cargo xtask perf --record --quick
       - name: Build the site

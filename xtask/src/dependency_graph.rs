@@ -29,6 +29,7 @@ pub const LAYERS: [&[&str]; 5] = [
         "crisol-viewer",
         "crisol-chem2d",
         "crisol-mol3d",
+        "crisol-circuit",
         "crisol-host",
     ],
     &["crisol", "crisol-agent", "crisol-remote", "crisol-c", "crisol-headless"],

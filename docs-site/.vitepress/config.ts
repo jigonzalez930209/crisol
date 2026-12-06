@@ -46,6 +46,7 @@ export default defineConfig({
             { text: 'Extensions', link: '/guide/extensions' },
             { text: 'Extension SDK', link: '/guide/extensions-sdk' },
             { text: 'Chemistry plugins', link: '/guide/chemistry' },
+            { text: 'Circuit editor', link: '/guide/circuits' },
             { text: 'Theme Studio and global', link: '/guide/theme-and-global' },
             { text: 'Build your first app', link: '/guide/first-app' },
             { text: 'Live demo', link: '/guide/live-demo' },

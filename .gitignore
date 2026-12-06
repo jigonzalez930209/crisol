@@ -9,6 +9,7 @@ node_modules/
 docs-site/.vitepress/cache/
 docs-site/.vitepress/dist/
 docs-site/public/demo/pkg/
+docs-site/public/demo/circuit/pkg/
 
 # Snapshot test output: only the reference PNGs are tracked.
 *.new.png

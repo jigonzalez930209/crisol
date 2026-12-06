@@ -203,6 +203,7 @@ See the [Extensions guide](https://jigonzalez930209.github.io/crisol/guide/exten
 [dependencies]
 crisol-chem2d = "1.0"   # 2D structure editor, SMILES and molfile, SVG/PNG export
 crisol-mol3d = "1.0"    # 3D molecular and crystal viewer, offscreen renderer
+crisol-circuit = "1.0"  # Boukamp DSL EIS circuit editor, SVG export, egui canvas
 ```
 
 Four optional crates: `crisol-chem-core` (the shared document model, reactions, spectra,

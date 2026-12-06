@@ -1,0 +1,8 @@
+[
+  { "name": "minimal-light-basic", "preset": "minimal", "theme": "light", "width": 800, "height": 600, "dsl": "R0-p(R1,C1)-Wo2" },
+  { "name": "minimal-dark-params", "preset": "minimal", "theme": "dark", "width": 800, "height": 600, "dsl": "R0{10}-p(R1{100},C1{1e-5})-Wo2{0.05,0.1}" },
+  { "name": "minimal-light-nested", "preset": "minimal", "theme": "light", "width": 900, "height": 500, "dsl": "R0{1}-p(R1{2}-p(R2{3},C2{1e-6}),C1{1e-5})-p(Wo3{1,2},Ws4{1,2},G5{1,2})" },
+  { "name": "minimal-dark-kinds", "preset": "minimal", "theme": "dark", "width": 1200, "height": 400, "dsl": "R0{1}-C1{1e-5}-L2{1e-3}-Q3{1e-5,0.8}-W4{50}-Ws5{1,2}-Wo6{1,2}-G7{1,2}-Pdw8{1,2,0.5}-CC9{10,1e-3,0.2}-HN10{10,1e-3,0.8,0.9}" },
+  { "name": "minimal-light-selected", "preset": "minimal", "theme": "light", "width": 800, "height": 600, "dsl": "R0{10}-p(R1{100},C1{1e-5})", "actions": [{ "click": "R1" }] },
+  { "name": "minimal-light-zoomed", "preset": "minimal", "theme": "light", "width": 800, "height": 600, "dsl": "R0{10}-p(R1{100},C1{1e-5})", "actions": [{ "wheel": -100, "x": 300, "y": 250 }, { "wheel": -100, "x": 300, "y": 250 }] }
+]

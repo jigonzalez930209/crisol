@@ -1,0 +1,4 @@
+# Standalone workspace: share the root `target/` cache.
+[build]
+target-dir = "../../../target"
+jobs = 6

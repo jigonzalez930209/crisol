@@ -214,6 +214,7 @@ jobs:
           publish -p crisol-chem-model
           publish -p crisol-chem2d
           publish -p crisol-mol3d
+          publish -p crisol-circuit
           publish -p crisol-extension-sdk
           publish -p crisol-extensions
           publish -p crisol-agent

@@ -1260,6 +1260,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "crisol-circuit"
+version = "1.0.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "egui_kittest",
+ "flate2",
+ "image",
+ "png",
+ "resvg",
+ "serde",
+ "serde_json",
+ "tiny-skia",
+]
+
+[[package]]
 name = "crisol-core"
 version = "1.4.1"
 dependencies = [

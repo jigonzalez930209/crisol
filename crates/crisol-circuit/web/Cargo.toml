@@ -1,0 +1,39 @@
+[package]
+name = "crisol-circuit-web"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "WebAssembly entry point for crisol-circuit interactive examples."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Standalone workspace: the native workspace must not build this cdylib.
+[workspace]
+
+[dependencies]
+crisol-circuit = { path = "..", default-features = false, features = ["egui", "png"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts"] }
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+wasm-bindgen = "0.2.126"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3.103", features = [
+  "Blob",
+  "BlobPropertyBag",
+  "Document",
+  "Element",
+  "HtmlAnchorElement",
+  "HtmlCanvasElement",
+  "Url",
+  "Window",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
