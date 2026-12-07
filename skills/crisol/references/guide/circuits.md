@@ -75,7 +75,7 @@ The same interactive gallery app (`examples/editor/app.rs`) runs natively on the
 
 <div style="border: 1px solid var(--vp-c-divider); border-radius: 8px; overflow: hidden; margin: 16px 0;">
   <iframe
-    src="/demo/circuit/index.html?example=extended&embedded=0"
+    src="../demo/circuit/index.html?example=extended&embedded=0"
     title="crisol-circuit interactive examples"
     style="width: 100%; height: 680px; border: 0; display: block;"
     loading="lazy"
@@ -83,12 +83,12 @@ The same interactive gallery app (`examples/editor/app.rs`) runs natively on the
 </div>
 
 Open an example directly in a new tab:
-<a href="/demo/circuit/index.html?example=extended" target="_blank" rel="noopener">Extended</a> ·
-<a href="/demo/circuit/index.html?example=lite" target="_blank" rel="noopener">Lite</a> ·
-<a href="/demo/circuit/index.html?example=minimal" target="_blank" rel="noopener">Minimal</a> ·
-<a href="/demo/circuit/index.html?example=dsl" target="_blank" rel="noopener">DSL &amp; Chips</a> ·
-<a href="/demo/circuit/index.html?example=catalog" target="_blank" rel="noopener">Catalog</a> ·
-<a href="/demo/circuit/index.html?example=all-elements" target="_blank" rel="noopener">All 11 Kinds</a>
+<a href="../demo/circuit/index.html?example=extended" target="_blank" rel="noopener">Extended</a> ·
+<a href="../demo/circuit/index.html?example=lite" target="_blank" rel="noopener">Lite</a> ·
+<a href="../demo/circuit/index.html?example=minimal" target="_blank" rel="noopener">Minimal</a> ·
+<a href="../demo/circuit/index.html?example=dsl" target="_blank" rel="noopener">DSL &amp; Chips</a> ·
+<a href="../demo/circuit/index.html?example=catalog" target="_blank" rel="noopener">Catalog</a> ·
+<a href="../demo/circuit/index.html?example=all-elements" target="_blank" rel="noopener">All 11 Kinds</a>
 
 ### Local desktop app
 
