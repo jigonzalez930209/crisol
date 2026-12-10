@@ -301,7 +301,7 @@ impl Showcase {
                 if tool_button(ui, icons, "history", "Quick Open", false) {
                     out = Some(Cmd::QuickOpen);
                 }
-                menu_tool_button(ui, icons, "more", "Tab actions", 210.0, |ui, _icons| {
+                menu_tool_button(ui, icons, "more", "Tab actions", 0.0, |ui, _icons| {
                     for (label, cmd) in [
                         ("Close Tab", Cmd::CloseTab),
                         ("Close Other Tabs", Cmd::CloseOthers),

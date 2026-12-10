@@ -310,7 +310,7 @@ impl Catalog {
 
     fn section_menus(&mut self, ui: &mut egui::Ui) {
         let mut chosen = None;
-        Menu::new("Actions").width(170.0).show(ui, |ui| {
+        Menu::new("Actions").show(ui, |ui| {
             if MenuButton::new("Open settings").show(ui) {
                 chosen = Some("Open settings");
             }
