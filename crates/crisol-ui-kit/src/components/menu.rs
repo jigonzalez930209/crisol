@@ -96,12 +96,12 @@ pub struct Menu<'a> {
 }
 
 impl<'a> Menu<'a> {
-    /// A menu with a minimum popup width.
+    /// A menu whose popup fits its widest row.
     pub fn new(label: &'a str) -> Self {
-        Self { label, width: 160.0 }
+        Self { label, width: 0.0 }
     }
 
-    /// Set the popup width.
+    /// Set a minimum popup width; by default the popup fits its widest row.
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
         self
@@ -150,11 +150,11 @@ impl<'a> MenuIconButton<'a> {
         Self {
             icon,
             tooltip,
-            width: 160.0,
+            width: 0.0,
         }
     }
 
-    /// Set the popup width.
+    /// Set a minimum popup width; by default the popup fits its widest row.
     pub fn width(mut self, width: f32) -> Self {
         self.width = width;
         self

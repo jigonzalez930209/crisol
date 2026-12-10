@@ -1,11 +1,11 @@
 ---
 title: Roadmap
-description: The current 1.16.5 line, the completed tracks, the excluded NO-GO work, and the next decisions.
+description: The current 1.16.6 line, the completed tracks, the excluded NO-GO work, and the next decisions.
 ---
 
 # Roadmap
 
-Crisol is on the **1.16.5** line. The repository has no open 0.x plan and no major
+Crisol is on the **1.16.6** line. The repository has no open 0.x plan and no major
 release is scheduled. This page is the source of truth for what shipped and what is
 deliberately out of scope in this sprint.
 
@@ -27,6 +27,7 @@ deliberately out of scope in this sprint.
 | `1.16.3` | Window frame | borderless Windows frame (`crisol-window`), resizing from every edge | published |
 | `1.16.4` | Steady axis margin | y tick labels no longer shift the plot frame when they gain or lose a digit | published |
 | `1.16.5` | Settings tabs, wasmtime | settings-dialog tabs left-aligned and centred; wasmtime 48.0.11 security fixes | published |
+| `1.16.6` | Popup menus | menu rows sized to their icon, label and shortcut instead of the full screen width | published |
 
 `crisol-core` is **1.4.0**; the UI line and the split crates are **1.16.2**; the chemistry
 views publish **1.0.1**. The full changelog is in

@@ -10,8 +10,13 @@
 //! is restored (edge resizing then comes from the app, see `crisol::handle_window_edges`),
 //! answers `WM_NCCALCSIZE` so the client area is the whole window, nudges the size by one
 //! pixel after every frame change so the GL surface is re-created, and keeps a parked
-//! maximize clear of the taskbar. winit rewrites the styles on maximize and restore, so
-//! call [`BorderlessFrame::maintain`] once per frame.
+//! maximize clear of the taskbar. winit writes the caption back on every flag change
+//! (maximize, restore, minimize, focus); the window procedure filters it in
+//! `WM_STYLECHANGING` so it never reaches the driver, and [`BorderlessFrame::maintain`],
+//! called once per frame, stays as a backstop.
+//!
+//! Never force continuous repaint to diagnose a frame problem: repainting every frame
+//! re-runs the backstop and hides exactly the driver bug the filter exists for.
 //!
 //! `CRISOL_FRAME_FIX=0` turns every correction off, to compare against plain winit.
 //!
@@ -51,6 +56,20 @@ impl BorderlessFrame {
         }
     }
 
+    /// Keeps the resize border while the edge drag that is about to start runs, so
+    /// Windows' sizing loop has a frame to resize. Call right before sending
+    /// `BeginResize`; the window procedure clears it when the drag ends.
+    pub fn begin_resize(&self) {
+        #[cfg(windows)]
+        {
+            win32::ALLOW_RESIZE_BORDER.store(true, std::sync::atomic::Ordering::Relaxed);
+            let style = win32::style(self.hwnd);
+            if style & win32::RESIZE_BORDER_STYLE == 0 {
+                win32::set_style(self.hwnd, style | win32::RESIZE_BORDER_STYLE);
+            }
+        }
+    }
+
     /// Re-strips the styles and keeps a parked maximize clear of the taskbar. Cheap when
     /// nothing changed; call once per frame.
     pub fn maintain(&self) {
@@ -65,8 +84,9 @@ impl BorderlessFrame {
 #[cfg(windows)]
 fn strip(hwnd: isize) {
     let style = win32::style(hwnd);
-    let mut remove = win32::CAPTION_STYLES;
-    if !win32::is_maximized(hwnd) {
+    let allow = win32::ALLOW_RESIZE_BORDER.load(std::sync::atomic::Ordering::Relaxed);
+    let mut remove = win32::filtered_styles(style, allow);
+    if !allow && !win32::is_maximized(hwnd) {
         remove |= win32::RESIZE_BORDER_STYLE;
     }
     let borderless = style & !remove;

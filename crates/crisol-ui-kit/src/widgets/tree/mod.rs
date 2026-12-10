@@ -232,9 +232,7 @@ impl<K: Clone + PartialEq + Hash + std::fmt::Debug, M: FnMut(&mut Ui, &mut Icons
             .at_position(egui::pos2(response.rect.left(), response.rect.bottom() + 1.0))
             .show(|ui| {
                 crate::compact_menu(ui);
-                ui.set_min_width(196.0);
-                // Rows fill the available width; without a cap the menu spreads.
-                ui.set_max_width(220.0);
+                // No minimum: the popup is as wide as its widest row.
                 menu(ui, icons, node);
             });
         if node.expanded

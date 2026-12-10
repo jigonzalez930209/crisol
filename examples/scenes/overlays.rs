@@ -155,7 +155,7 @@ impl Scene for Menus {
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         let mut chosen: Option<String> = None;
         ui.horizontal(|ui| {
-            Menu::new("File").width(170.0).show(ui, |ui| {
+            Menu::new("File").show(ui, |ui| {
                 if MenuItem::new("file-plus", "New file")
                     .shortcut("Ctrl+N")
                     .show(ui, host.icons)
@@ -170,7 +170,7 @@ impl Scene for Menus {
                     chosen = Some("Delete".into());
                 }
             });
-            Menu::new("View").width(170.0).show(ui, |ui| {
+            Menu::new("View").show(ui, |ui| {
                 if MenuToggle::new("Word wrap", self.wrap).show(ui) {
                     self.wrap = !self.wrap;
                     chosen = Some(format!("Word wrap: {}", self.wrap));
