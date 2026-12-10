@@ -1,13 +1,13 @@
 //! The Win32 calls behind [`crate::BorderlessFrame`].
 
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed,
+    CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed, STYLESTRUCT,
     SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW,
-    SetWindowPos, WM_NCCALCSIZE, WS_BORDER, WS_CAPTION, WS_THICKFRAME,
+    SetWindowPos, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_STYLECHANGING, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
 };
 
 /// The caption styles a custom title bar must not carry.
@@ -16,6 +16,9 @@ pub(crate) const CAPTION_STYLES: u32 = WS_CAPTION | WS_BORDER;
 pub(crate) const RESIZE_BORDER_STYLE: u32 = WS_THICKFRAME;
 
 static ORIGINAL_PROC: AtomicIsize = AtomicIsize::new(0);
+/// Set while an app-driven edge drag runs: the restored window keeps `WS_THICKFRAME`
+/// until Windows leaves its size/move loop.
+pub(crate) static ALLOW_RESIZE_BORDER: AtomicBool = AtomicBool::new(false);
 
 /// Reads the Win32 window style.
 pub(crate) fn style(hwnd: isize) -> u32 {
@@ -87,6 +90,17 @@ pub(crate) fn hide_resize_border(hwnd: isize) {
 }
 
 unsafe extern "system" fn frame_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if message == WM_STYLECHANGING && wparam as i32 == GWL_STYLE && lparam != 0 {
+        // winit writes the caption back on every flag change (maximize, restore, focus).
+        // Filter it before it lands: some Intel GL drivers place the surface below a caption
+        // the style only describes and squash it into what is left (issue #12).
+        // SAFETY: for WM_STYLECHANGING, lparam points to a STYLESTRUCT owned by Windows.
+        let change = unsafe { &mut *(lparam as *mut STYLESTRUCT) };
+        change.styleNew &= !filtered_styles(change.styleNew, ALLOW_RESIZE_BORDER.load(Ordering::Relaxed));
+    }
+    if message == WM_EXITSIZEMOVE {
+        ALLOW_RESIZE_BORDER.store(false, Ordering::Relaxed);
+    }
     if message == WM_NCCALCSIZE && wparam != 0 && unsafe { IsZoomed(hwnd) } == 0 {
         // The proposed window rect (rgrc[0]) stays the client rect.
         return 0;
@@ -95,6 +109,16 @@ unsafe extern "system" fn frame_proc(hwnd: HWND, message: u32, wparam: WPARAM, l
     // SAFETY: `original` is the procedure GetWindowLongPtrW returned for this window.
     let original: windows_sys::Win32::UI::WindowsAndMessaging::WNDPROC = unsafe { std::mem::transmute(original) };
     unsafe { CallWindowProcW(original, hwnd, message, wparam, lparam) }
+}
+
+/// The style bits to remove from `style`: the caption always, the resize border on a
+/// restored window unless an edge drag is running.
+pub(crate) fn filtered_styles(style: u32, allow_resize_border: bool) -> u32 {
+    let mut remove = CAPTION_STYLES;
+    if style & WS_MAXIMIZE == 0 && !allow_resize_border {
+        remove |= RESIZE_BORDER_STYLE;
+    }
+    remove
 }
 
 /// Whether the window is maximized.
@@ -186,4 +210,17 @@ pub(crate) fn find_window_by_handle(target: isize) -> Option<isize> {
 
 fn rect_tuple(rect: RECT) -> (i32, i32, i32, i32) {
     (rect.left, rect.top, rect.right, rect.bottom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_caption_is_always_filtered() {
+        let restored = WS_CAPTION | WS_THICKFRAME;
+        assert_eq!(filtered_styles(restored, false), CAPTION_STYLES | WS_THICKFRAME);
+        assert_eq!(filtered_styles(restored, true), CAPTION_STYLES);
+        assert_eq!(filtered_styles(restored | WS_MAXIMIZE, false), CAPTION_STYLES);
+    }
 }

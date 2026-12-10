@@ -9,7 +9,7 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.16.5** centres the settings-dialog tabs and ships wasmtime 48.0.11; **1.16.4** kept the y-axis margin steady when tick labels change digits; **1.16.3** kept text and icons crisp at fractional zooms; **1.16.0** made measurement labels draggable; **1.15.0** was the security-hardening release for the 1.x line. It closes all
+> **Crisol 1.16.6** sizes popup menus to their content; **1.16.5** centred the settings-dialog tabs and ships wasmtime 48.0.11; **1.16.4** kept the y-axis margin steady when tick labels change digits; **1.16.3** kept text and icons crisp at fractional zooms; **1.16.0** made measurement labels draggable; **1.15.0** was the security-hardening release for the 1.x line. It closes all
 > 58 findings in [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md), keeps **`crisol-core 1.4.1`**
 > on its exact pin, and publishes the UI line, extension SDK, and chemistry patches
 > together. The workbench still re-exports every old path, and the remote server,
@@ -255,7 +255,7 @@ See the [host guide](https://jigonzalez930209.github.io/crisol/app/host.html).
 
 ```toml
 [dependencies]
-crisol = "1.16.5"
+crisol = "1.16.6"
 # or the latest main:
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```

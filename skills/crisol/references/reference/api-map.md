@@ -2,7 +2,7 @@
 
 > The public surface grouped by module, with links to the guide pages. Live page: <https://jigonzalez930209.github.io/crisol/reference/api-map.html>
 
-This page maps the **1.16.5** surface. Everything below is re-exported by `crisol`
+This page maps the **1.16.6** surface. Everything below is re-exported by `crisol`
 unless a crate path is shown. The crate root keeps the original function API;
 `components` adds builders. Optional crates (`crisol-core`, `crisol-plot-core`,
 `crisol-plot-render`, `crisol-ui-kit`, `crisol-extensions`, `crisol-chem-*`) are named

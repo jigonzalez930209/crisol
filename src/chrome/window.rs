@@ -161,6 +161,12 @@ pub fn handle_window_edges(ctx: &Context) {
     }
     ctx.set_cursor_icon(resize_cursor(direction));
     if pressed {
+        #[cfg(target_os = "windows")]
+        if let Some(frame) =
+            ctx.data(|data| data.get_temp::<std::sync::Arc<crisol_window::BorderlessFrame>>(frame_id()))
+        {
+            frame.begin_resize();
+        }
         ctx.send_viewport_cmd(ViewportCommand::BeginResize(direction));
     }
 }

@@ -271,7 +271,25 @@ pub fn menu_item(
     shortcut: Option<&str>,
     danger: bool,
 ) -> bool {
-    let width = ui.available_width().max(140.0);
+    // Size the row to its content (icon, label, shortcut) and the menu's minimum width.
+    // `available_width` inside a popup is the whole screen, which stretched every menu.
+    let style = crate::style::get(ui.ctx());
+    let text_width = |text: &str, size: f32| {
+        ui.painter()
+            .layout_no_wrap(text.to_owned(), style.font(size), egui::Color32::PLACEHOLDER)
+            .size()
+            .x
+    };
+    let content =
+        25.0 + text_width(label, 12.0) + shortcut.map_or(0.0, |shortcut| 24.0 + text_width(shortcut, 10.5)) + 10.0;
+    // Rows of one menu share the widest row's width, remembered from the last frame.
+    let shared = ui.scope_id().with("crisol_menu_row_width");
+    let widest = ui.data(|data| data.get_temp::<f32>(shared)).unwrap_or(0.0);
+    let width = content.max(widest).max(ui.min_rect().width()).max(140.0);
+    if width > widest {
+        ui.data_mut(|data| data.insert_temp(shared, width));
+        ui.ctx().request_repaint();
+    }
     let enabled = ui.is_enabled();
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(width, crate::style::get(ui.ctx()).menu_row_height()),

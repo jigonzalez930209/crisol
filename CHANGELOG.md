@@ -7,6 +7,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.6] - 2026-12-10
+
+### Fixed
+
+- **Popup menus size to their content.** `menu_item` used the popup's available width,
+  which is the whole screen, so every menu (including rows with icons and shortcuts)
+  stretched across the window. A row is now as wide as its icon, label and shortcut, and
+  the rows of one menu share the widest row's width.
+- **Context menus no longer pad past their rows.** The explorer tree's right-click menu
+  forced a 196 pt minimum, and `Menu` / `ToolMenu` defaulted to 160 pt, so the popup was
+  wider than its items. They now fit the widest row; `.width(w)` still sets a minimum.
+- **Windows: undecorated windows no longer drawn offset and squashed on Intel HD
+  OpenGL** (#12). winit writes `WS_CAPTION | WS_BORDER` back on every flag change, and
+  the legacy Intel GL driver placed the surface below that caption until the next frame.
+  `crisol-window` now filters the caption (and, on a restored window, `WS_THICKFRAME`) in
+  `WM_STYLECHANGING`, so it never reaches the driver; the per-frame strip stays as a
+  backstop. `BorderlessFrame::begin_resize` keeps the resize border for an edge drag, and
+  `handle_window_edges` calls it. No-op off Windows.
+- **Plots example:** the scrolling sensor plot no longer draws direction arrows.
+- Migration: none. Menu snapshots may differ in width (`context-menu-github-dark` was
+  regenerated). Apps that relied on the old default menu width call `.width(160.0)`.
+
+### Security
+
+- **serde_json 1.0.157** and **serde 1.0.230** (lockfile only): fixes RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and replaces the yanked serde releases.
+
 ## [1.16.5] - 2026-12-06
 
 ### Fixed
