@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.16.6] - 2026-12-10
+
+### Fixed
+
+- **Popup menus size to their content.** `menu_item` used the popup's available width,
+  which is the whole screen, so every menu (including rows with icons and shortcuts)
+  stretched across the window. A row is now as wide as its icon, label and shortcut, and
+  the rows of one menu share the widest row's width.
+- **Plots example:** the scrolling sensor plot no longer draws direction arrows.
+- Migration: none. Menu snapshots may differ in width.
+
 ## [1.16.5] - 2026-12-06
 
 ### Fixed
