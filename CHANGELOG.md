@@ -18,6 +18,11 @@ All notable changes to this project are documented here. The format follows
 - **Plots example:** the scrolling sensor plot no longer draws direction arrows.
 - Migration: none. Menu snapshots may differ in width.
 
+### Security
+
+- **serde_json 1.0.157** and **serde 1.0.230** (lockfile only): fixes RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and replaces the yanked serde releases.
+
 ## [1.16.5] - 2026-12-06
 
 ### Fixed

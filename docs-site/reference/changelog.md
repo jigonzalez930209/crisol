@@ -13,6 +13,22 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html): the project stays on the
 1.x line, features land in a minor, fixes in a patch, and each entry says how to migrate.
 
+## [1.16.6] - 2026-12-10
+
+### Fixed
+
+- **Popup menus size to their content.** `menu_item` used the popup's available width,
+  which is the whole screen, so every menu (including rows with icons and shortcuts)
+  stretched across the window. A row is now as wide as its icon, label and shortcut, and
+  the rows of one menu share the widest row's width.
+- **Plots example:** the scrolling sensor plot no longer draws direction arrows.
+- Migration: none. Menu snapshots may differ in width.
+
+### Security
+
+- **serde_json 1.0.157** and **serde 1.0.230** (lockfile only): fixes RUSTSEC-2026-0649,
+  RUSTSEC-2026-0650 and RUSTSEC-2026-0659, and replaces the yanked serde releases.
+
 ## [1.16.5] - 2026-12-06
 
 ### Fixed
