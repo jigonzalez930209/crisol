@@ -7,8 +7,8 @@ from gen import Film, ROOT, INK, BLUE, LIGHT
 SHOTS = {
     "shell":   ("shell", 0.8, 6.0, ["A real <b>workbench shell</b>", "explorer, tabs, menus"],
                 [(0, 240, 150, 480, 0)], [(0, 330, 150, 700, 0)]),
-    "menus":   ("menus", 0.6, 8.3, ["Menus and", "<b>context menus</b>"],
-                [(0, 130, 90, 420, 0), (5.0, 560, 180, 420, 0.6)], [(0, 300, 120, 640, 0), (5.0, 560, 180, 600, 0.6)]),
+    "menus":   ("menus", 0.8, 10.2, ["Menus and", "<b>context menus</b>"],
+                [(0, 130, 90, 420, 0), (6.6, 560, 180, 420, 0.6)], [(0, 300, 120, 640, 0), (6.6, 560, 180, 600, 0.6)]),
     "toasts":  ("toasts", 0.6, 7.0, ["Toasts: info, success,", "<b>warning and error</b>"],
                 [(0, 200, 70, 480, 0), (0.9, 850, 420, 380, 0.6)], [(0, 250, 90, 620, 0), (0.9, 800, 400, 460, 0.6)]),
     "dialogs": ("dialogs", 3.0, 7.2, ["Dialogs, prompts", "and <b>progress</b>"],
@@ -30,10 +30,57 @@ SHOTS = {
 }
 
 
+# Motion map of each capture (tools/motion.sh): one char per 0.1 s, '#' = something moves.
+MOTION = {}
+_mp = os.path.join(os.path.dirname(__file__), "motion.txt")
+if os.path.exists(_mp):
+    for _l in open(_mp):
+        if ": " in _l:
+            _k, _v = _l.split(": ", 1)
+            MOTION[_k] = _v.strip()
+
+HOLD = 0.7      # seconds an animation's end state stays on screen before a cut
+LEAD = 0.3      # seconds of stillness before the first animation of a shot
+
+
+def _events(clip):
+    m, ev, i = MOTION.get(clip, ""), [], 0
+    while i < len(m):
+        if m[i] == "#":
+            j = i
+            while j < len(m) and m[j] == "#":
+                j += 1
+            ev.append((i / 10, j / 10))
+            i = j
+        else:
+            i += 1
+    return ev
+
+
+def fit(clip, ms, dur, max_extend=2.0):
+    """Move a shot window so no animation is cut: never start or end mid-animation, and
+    hold each animation's end state for HOLD seconds. Continuous clips are left alone."""
+    ev = _events(clip)
+    if not ev or (len(ev) == 1 and ev[0][1] - ev[0][0] > 5):
+        return ms, dur
+    for a, b in ev:                      # start: not inside an animation
+        if a < ms < b + 0.1:
+            ms = max(0.0, a - LEAD)
+    end = ms + dur
+    for a, b in ev:                      # end: after the hold of the last animation started
+        if a < end and b + HOLD > end:
+            if b + HOLD - end <= max_extend:
+                end = b + HOLD
+            else:                        # too long: cut before it starts instead
+                end = a - 0.1
+    return round(ms, 2), round(max(end - ms, 1.5), 2)
+
+
 def shot(film, key, sid=None, lines=None, dur=None, box=None, square=None):
     clip, ms, d, ln, cs, cw = SHOTS[key]
     sq = film.W == film.H if square is None else square
-    film.shot(sid or f"s-{key}", clip, ln if lines is None else lines, dur or d, cs if sq else cw, ms, box=box)
+    ms, d = fit(clip, ms, dur or d)
+    film.shot(sid or f"s-{key}", clip, ln if lines is None else lines, d, cs if sq else cw, ms, box=box)
 
 
 def tour(film, keys):
@@ -101,7 +148,7 @@ B.raw("needs", 6.0,
 B.word("reveal", 2.4, "Or add one crate.", bg=BLUE, size=150, sub="crisol: the workbench, built on egui")
 for key, l1 in [("shell", "Title bar, tabs, explorer"), ("menus", "Menus"), ("dialogs", "Dialogs and progress"),
                 ("toasts", "Toasts"), ("live", "Live plots"), ("surface", "3D plots"), ("viewer", "Excel, CSV, TSV viewer"), ("icons", "2,410 icons")]:
-    d = min(SHOTS[key][2], 5.0)
+    d = min(SHOTS[key][2], 5.5)
     shot(B, key, lines=[f"<b>✓</b> {l1}", "built in, no plumbing"], dur=d)
 B.themes("themes")
 B.word("claim", 2.6, "Same egui.", bg=INK, color="#ffffff", size=170, sub="Less plumbing. More app.")
@@ -115,14 +162,15 @@ FULL = (0, 0, 1920, 1080)
 C.word("cmd", 2.0, first=True, text='<span style="color:#7ee787">$</span> cargo add crisol', bg=INK, color="#e6edf3", size=120, mono=True)
 # Kinetic shots: (media start, focus x, focus y, visible css width), each on its busiest moment.
 KIN = {"menus": (1.3, 200, 110, 480), "toasts": (4.6, 800, 400, 440), "dialogs": (4.0, 480, 260, 560),
-       "icons": (2.0, 300, 200, 640), "live": (1.0, 470, 280, 900), "surface": (1.2, 480, 300, 640),
+       "icons": (2.0, 300, 200, 640), "live": (1.0, 470, 280, 900), "surface": (2.5, 480, 300, 640),
        "anim": (2.0, 600, 320, 760), "viewer": (2.0, 200, 110, 420), "circuit": (1.5, 400, 260, 760)}
 beats = [("MENUS", "menus"), ("TOASTS", "toasts"), ("DIALOGS", "dialogs"), ("2,410 ICONS", "icons"),
          ("LIVE PLOTS", "live"), ("3D", "surface"), ("13 LEGEND ANIMATIONS", "anim"), ("EXCEL · CSV · TSV", "viewer"), ("CIRCUITS", "circuit")]
 for i, (w, key) in enumerate(beats):
     C.word(f"w{i}", 0.8 if len(w.split()) < 3 else 1.4, w, bg=BLUE if i % 2 == 0 else INK, size=200 if len(w) < 12 else 130)
     ms, fx, fy, wc = KIN[key]
-    C.shot(f"k{i}", SHOTS[key][0], None, 2.2, [(0, fx, fy, wc, 0)], ms, box=FULL, bg=INK)
+    kms, kd = fit(SHOTS[key][0], ms, 2.2, max_extend=1.0)
+    C.shot(f"k{i}", SHOTS[key][0], None, kd, [(0, fx, fy, wc, 0)], kms, box=FULL, bg=INK)
     if key == "toasts":
         C.word("wthemes", 0.8, "9 THEMES", bg=BLUE, size=200)
         C.themes("themes", 2.2)
