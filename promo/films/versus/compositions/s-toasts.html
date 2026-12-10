@@ -1,0 +1,15 @@
+<template>
+<style>
+#root { position:absolute; inset:0; background:#eef2f8; overflow:hidden; font-family:Inter, sans-serif; }
+.tt { position:absolute; left:96px; top:64px; width:1728px; color:#0d1117; font-weight:900; font-size:68px; line-height:1.14; letter-spacing:-0.03em; z-index:5; } .tt b { color:#2f6fdc; font-weight:900; } .mk { display:block; overflow:hidden; padding-bottom:0.22em; margin-bottom:-0.22em; } .ln { display:block; } #s-toasts-win { position:absolute; left:240px; top:280px; width:1440px; height:760px; border-radius:22px; overflow:hidden; z-index:1; background:#0d1117; box-shadow:0 30px 60px rgba(13,17,23,.25); } #s-toasts-v { position:absolute; left:0; top:0; width:2560px; height:1440px; transform-origin:0 0; }
+</style>
+<div id="root" data-composition-id="s-toasts" data-width="1920" data-height="1080">
+<div id="s-toasts-win"><video id="s-toasts-v" class="clip" src="assets/hq/toasts.mp4" data-start="0" data-duration="5.0" data-media-start="0.6" data-track-index="0" muted playsinline></video></div>
+<div id="s-toasts-t" class="tt clip" data-start="0" data-duration="5.0" data-track-index="2"><span class="mk"><span id="s-toasts-t-l0" class="ln"><b>✓</b> Toasts</span></span><span class="mk"><span id="s-toasts-t-l1" class="ln">built in, no plumbing</span></span></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s-toasts-win",{y:38},{y:0,duration:0.38,ease:"power4.out"},0);tl.set("#s-toasts-v",{x:0.0,y:0.0,scale:0.8710},0);tl.to("#s-toasts-v",{x:-1565.2,y:-872.2,scale:1.1739,duration:0.6,ease:"power3.inOut"},0.9);tl.fromTo("#s-toasts-t-l0",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.05);tl.fromTo("#s-toasts-t-l1",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.17);
+window.__timelines["s-toasts"] = tl;
+</script>
+</template>

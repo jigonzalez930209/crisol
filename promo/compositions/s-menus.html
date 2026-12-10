@@ -1,0 +1,15 @@
+<template>
+<style>
+#root { position:absolute; inset:0; background:#eef2f8; overflow:hidden; font-family:Inter, sans-serif; }
+.tt { position:absolute; left:54px; top:70px; width:972px; color:#0d1117; font-weight:900; font-size:68px; line-height:1.14; letter-spacing:-0.03em; z-index:5; } .tt b { color:#2f6fdc; font-weight:900; } .mk { display:block; overflow:hidden; padding-bottom:0.22em; margin-bottom:-0.22em; } .ln { display:block; } #s-menus-win { position:absolute; left:40px; top:300px; width:1000px; height:740px; border-radius:22px; overflow:hidden; z-index:1; background:#0d1117; box-shadow:0 30px 60px rgba(13,17,23,.25); } #s-menus-v { position:absolute; left:0; top:0; width:2560px; height:1440px; transform-origin:0 0; }
+</style>
+<div id="root" data-composition-id="s-menus" data-width="1080" data-height="1080">
+<div id="s-menus-win"><video id="s-menus-v" class="clip" src="assets/hq/menus.mp4" data-start="0" data-duration="8.3" data-media-start="0.6" data-track-index="0" muted playsinline></video></div>
+<div id="s-menus-t" class="tt clip" data-start="0" data-duration="8.3" data-track-index="2"><span class="mk"><span id="s-menus-t-l0" class="ln">Menus and</span></span><span class="mk"><span id="s-menus-t-l1" class="ln"><b>context menus</b></span></span></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#s-menus-win",{y:37},{y:0,duration:0.38,ease:"power4.out"},0);tl.set("#s-menus-v",{x:0.0,y:0.0,scale:0.8929},0);tl.to("#s-menus-v",{x:-833.3,y:-58.6,scale:0.8929,duration:0.6,ease:"power3.inOut"},5.0);tl.fromTo("#s-menus-t-l0",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.05);tl.fromTo("#s-menus-t-l1",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.17);
+window.__timelines["s-menus"] = tl;
+</script>
+</template>

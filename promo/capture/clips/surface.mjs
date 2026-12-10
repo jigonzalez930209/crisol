@@ -1,0 +1,1 @@
+export default async ({drag,sleep,move}) => { await sleep(600); await drag(480,300,640,320,1800); await sleep(300); await drag(640,320,380,260,2200); await sleep(400); await move(470,290,600); await sleep(1600); };

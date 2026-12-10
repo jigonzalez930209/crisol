@@ -1,0 +1,14 @@
+<template>
+<style>
+#root { position:absolute; inset:0; background:#0d1117; overflow:hidden; font-family:Inter, sans-serif; }
+#cmd-w { position:absolute; left:0; top:0; width:1920px; height:1080px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:'JetBrains Mono', monospace; font-weight:900; font-size:120px; letter-spacing:-0.04em; line-height:1; color:#e6edf3; text-align:center; } #cmd-sub { font-size:31px; letter-spacing:-0.01em; margin-top:21px; opacity:.9; }
+</style>
+<div id="root" data-composition-id="cmd" data-width="1920" data-height="1080">
+<div id="cmd-w" class="clip" data-start="0" data-duration="2.0" data-track-index="1"><div id="cmd-big"><span style="color:#7ee787">$</span> cargo add crisol</div></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#cmd-big",{scale:1.06},{scale:1,duration:0.4,ease:"power2.out"},0);
+window.__timelines["cmd"] = tl;
+</script>
+</template>

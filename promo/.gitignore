@@ -1,0 +1,8 @@
+# Generated or heavy: re-record with capture/capture.sh, render with npx hyperframes render.
+assets/hq/
+assets/ui/
+renders/
+.hyperframes/
+films/*/.hyperframes/
+capture/node_modules/
+tools/__pycache__/
