@@ -1,0 +1,1 @@
+export default async ({click,sleep}) => { await sleep(700); await click(85,102,700); await sleep(1100); await click(36,102); await sleep(900); await click(147,27); await sleep(1300); await click(191,27); await sleep(1300); await click(36,27-0+0,500); await sleep(300); await click(52,27); await sleep(1400); };

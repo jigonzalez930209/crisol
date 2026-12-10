@@ -1,0 +1,1 @@
+export default async ({click,sleep,move}) => { await sleep(800); for (const x of [48,79,110]) { await click(x,43,600); await sleep(700); } await click(656,43,700); await sleep(600); await click(656,43,300); await sleep(600); await move(300,300,800); await sleep(1500); };

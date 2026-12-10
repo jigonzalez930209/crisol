@@ -1,0 +1,14 @@
+<template>
+<style>
+#root { position:absolute; inset:0; background:#eef2f8; overflow:hidden; font-family:Inter, sans-serif; }
+.tt { position:absolute; left:96px; top:64px; width:1728px; color:#0d1117; font-weight:900; font-size:68px; line-height:1.14; letter-spacing:-0.03em; z-index:5; } .tt b { color:#2f6fdc; font-weight:900; } .mk { display:block; overflow:hidden; padding-bottom:0.22em; margin-bottom:-0.22em; } .ln { display:block; } #code { position:absolute; left:96px; top:300px; width:1000px; padding:44px 48px; background:#0d1117; border-radius:22px; box-shadow:0 30px 60px rgba(13,17,23,.25); font-family:'JetBrains Mono', monospace; font-size:30px; line-height:50px; color:#e6edf3; white-space:pre; } #code .c{color:#8b949e} #code .k{color:#ff7b72} #code .s{color:#a5d6ff} #code .n{color:#79c0ff} #side { position:absolute; left:1180px; top:330px; width:640px; font-weight:900; font-size:64px; line-height:1.15; letter-spacing:-0.03em; color:#0d1117; } #side b { color:#2f6fdc; }
+</style>
+<div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+<div id="hook-t" class="tt clip" data-start="0" data-duration="6.0" data-track-index="2"><span class="mk"><span id="hook-t-l0" class="ln">egui gives you</span></span><span class="mk"><span id="hook-t-l1" class="ln"><b>great widgets.</b></span></span></div><div id="code" class="clip" data-start="0" data-duration="6.0" data-track-index="3"><div class="cl"><span class="c">// egui: immediate-mode widgets</span></div><div class="cl"><span class="k">egui::CentralPanel</span>::default().show(ctx, |ui| {</div><div class="cl">    ui.heading(<span class="s">"My app"</span>);</div><div class="cl">    <span class="k">if</span> ui.button(<span class="s">"Save"</span>).clicked() { }</div><div class="cl">    ui.add(egui::Slider::new(&amp;mut x, <span class="n">0.0</span>..=<span class="n">1.0</span>));</div><div class="cl">});</div></div><div id="side" class="clip" data-start="0" data-duration="6.0" data-track-index="4"><span class="mk"><span id="side-l0" class="ln">Buttons, sliders,</span></span><span class="mk"><span id="side-l1" class="ln">text, windows.</span></span></div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#hook-t-l0",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.05);tl.fromTo("#hook-t-l1",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.17);tl.fromTo("#code",{y:60,opacity:0},{y:0,opacity:1,duration:0.4,ease:"power4.out"},0.3);tl.fromTo("#code .cl",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:0.45,ease:"steps(18)",stagger:0.55},0.6);tl.fromTo("#side-l0",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},1.40);tl.fromTo("#side-l1",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},1.52);
+window.__timelines["hook"] = tl;
+</script>
+</template>

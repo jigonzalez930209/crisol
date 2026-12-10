@@ -1,0 +1,14 @@
+<template>
+<style>
+#root { position:absolute; inset:0; background:#ffffff; overflow:hidden; font-family:Inter, sans-serif; }
+.tt { position:absolute; left:54px; top:70px; width:972px; color:#0d1117; font-weight:900; font-size:68px; line-height:1.14; letter-spacing:-0.03em; z-index:5; } .tt b { color:#2f6fdc; font-weight:900; } .mk { display:block; overflow:hidden; padding-bottom:0.22em; margin-bottom:-0.22em; } .ln { display:block; } .next-row { position:absolute; left:54px; width:972px; border-top:3px solid #0d1117; padding-top:22px; } .next-n { font-weight:900; font-size:52px; letter-spacing:-0.02em; color:#0d1117; } .next-c { font-family:'JetBrains Mono', monospace; font-size:30px; color:#2f6fdc; margin-top:8px; } #next-foot { position:absolute; left:54px; top:930px; font-family:'JetBrains Mono', monospace; font-size:30px; color:#57606a; }
+</style>
+<div id="root" data-composition-id="next" data-width="1080" data-height="1080">
+<div id="next-t" class="tt clip" data-start="0" data-duration="4.0" data-track-index="2"><span class="mk"><span id="next-t-l0" class="ln">Next up:</span></span><span class="mk"><span id="next-t-l1" class="ln"><b>chemistry</b></span></span></div><div id="next-r1" class="next-row clip" style="top:420px" data-start="0" data-duration="4.0" data-track-index="3"><div class="next-n">2D structure editor</div><div class="next-c">crisol-chem2d · SMILES, Molfile, CDXML</div></div><div id="next-r2" class="next-row clip" style="top:640px" data-start="0" data-duration="4.0" data-track-index="4"><div class="next-n">3D molecular viewer</div><div class="next-c">crisol-mol3d · PDB, CIF, XYZ</div></div><div id="next-foot" class="clip" data-start="0" data-duration="4.0" data-track-index="5">coming in a future release</div>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.fromTo("#next-t-l0",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.05);tl.fromTo("#next-t-l1",{yPercent:115},{yPercent:0,duration:0.42,ease:"power4.out"},0.17);tl.fromTo("#next-r1",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:0.5,ease:"power3.out"},0.5);tl.fromTo("#next-r2",{clipPath:"inset(0 100% 0 0)"},{clipPath:"inset(0 0% 0 0)",duration:0.5,ease:"power3.out"},0.8);tl.fromTo("#next-foot",{opacity:0},{opacity:1,duration:0.3},1.3);
+window.__timelines["next"] = tl;
+</script>
+</template>
