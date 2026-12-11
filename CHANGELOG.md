@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`storage::write_document`: crash-safe saving for user documents** (crisol-core). Unlike
+  `atomic_write`, which makes every file private (`0600`) for the application's own state,
+  it keeps an existing file's Unix mode, creates new files with the normal mode, replaces
+  the file a symbolic link points to (the link stays), retries the rename on Windows while
+  a scanner holds the file (never removing the target first), falls back to a data flush on
+  shares that refuse a full flush, and flushes the directory after the rename on Unix.
+- Migration: none. Editors that saved user files with `atomic_write` should switch to
+  `write_document` to stop changing their permissions.
+
 ## [1.16.6] - 2026-12-10
 
 ### Fixed
