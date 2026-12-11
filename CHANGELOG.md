@@ -9,6 +9,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **`locale::catalog`: translation catalogs keyed by the English source text** (crisol-core
+  feature `i18n`; `crisol` feature `i18n`). `Catalogs::new(&[(code, text)])` reads
+  `context<TAB>source<TAB>translation` rows, skips and reports bad ones (column count,
+  escapes, placeholders that differ, duplicates), and `t` / `tc` fall back to English.
+  `from_code` accepts BCP 47 and POSIX tags, `languages`, `code`, `name` (native names)
+  and `system_lang` (`LANGUAGE`, then the OS locale through `sys-locale`) pick the language.
+  Reads the catalog format of `craft-i18n` for apps that move from it.
+
 - **`settings`: an application's `config.toml`** (crisol-core feature `settings`; `crisol`
   feature `settings`). `SettingsStore<T: Settings>` finds the file (an override directory,
   `<APP>_CONFIG_DIR`, portable mode beside the executable, or the platform config folder),

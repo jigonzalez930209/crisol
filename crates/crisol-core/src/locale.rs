@@ -10,6 +10,10 @@
 //! assert_eq!(localizer.text("app.save"), "Guardar");
 //! ```
 
+#[cfg(feature = "i18n")]
+#[cfg_attr(docsrs, doc(cfg(feature = "i18n")))]
+pub mod catalog;
+
 use std::collections::BTreeMap;
 #[cfg(feature = "threads")]
 use std::path::Path;
