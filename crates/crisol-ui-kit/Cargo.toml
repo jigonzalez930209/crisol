@@ -21,6 +21,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 default = []
 # Rasterize SVG glyphs. The icon packs need it.
 svg = ["dep:resvg", "dep:usvg"]
+# `crisol_ui_kit::svg`: usvg behind bounded checks, for SVG files from anywhere.
+svg-tree = ["dep:usvg", "dep:roxmltree", "dep:flate2", "dep:thiserror"]
 # The VS Code Material Icon Theme (MIT, ~5 MB of SVG) for file and folder icons.
 material-icons = ["svg", "dep:serde", "dep:serde_json"]
 # The Lucide icon set (ISC, ~1 MB of SVG) available by name to every component.
@@ -34,6 +36,9 @@ crisol-core = { path = "../crisol-core", version = "=1.4.1", default-features = 
 rust-embed = "8"
 resvg = { version = "0.48", optional = true }
 usvg = { version = "0.48", optional = true }
+roxmltree = { version = "0.21.2", optional = true }
+flate2 = { version = "1", default-features = false, features = ["rust_backend"], optional = true }
+thiserror = { version = "2", optional = true }
 serde = { version = "1", features = ["derive", "rc"], optional = true }
 serde_json = { version = "1", optional = true }
 
