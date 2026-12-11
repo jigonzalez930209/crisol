@@ -1,6 +1,6 @@
 [package]
 name = "crisol-viewer"
-version = "1.16.6"
+version = "1.17.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -30,8 +30,8 @@ serde = ["dep:serde", "crisol-core/serde"]
 
 [dependencies]
 egui = { version = "0.37", features = ["default_fonts"] }
-crisol-core = { path = "../crisol-core", version = "=1.4.1", default-features = false, features = ["data", "threads"] }
-crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.16.6", default-features = false, features = ["lucide-icons"] }
+crisol-core = { path = "../crisol-core", version = "=1.5.0", default-features = false, features = ["data", "threads"] }
+crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.17.0", default-features = false, features = ["lucide-icons"] }
 calamine = { version = "0.39", default-features = false, optional = true }
 zip = { version = "9", default-features = false, optional = true }
 serde_json = { version = "1", optional = true }

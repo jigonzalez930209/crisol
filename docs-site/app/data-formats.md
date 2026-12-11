@@ -28,7 +28,7 @@ with every one of them.
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol-core = { version = "1.4", features = ["polars", "hdf5", "netcdf", "zarr"] }
+crisol-core = { version = "1.5", features = ["polars", "hdf5", "netcdf", "zarr"] }
 ```
 
 ## HDF5, NetCDF, and Zarr

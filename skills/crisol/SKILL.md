@@ -5,7 +5,7 @@ license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
   crate: crisol
-  version: "1.16.6"
+  version: "1.17.0"
   repository: https://github.com/jigonzalez930209/crisol
   docs: https://jigonzalez930209.github.io/crisol/
 ---
@@ -25,7 +25,7 @@ Add the crate and use its re-exports so the project has exactly one copy of egui
 
 ```toml
 [dependencies]
-crisol = "1.16"
+crisol = "1.17"
 ```
 
 ```rust

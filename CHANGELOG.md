@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-11
+
+The application services an editor needs: document-safe saving, document link checks,
+native dialogs, a settings store, translation catalogs and bounded SVG parsing.
+`crisol-core` 1.5.0. Migration: none; every addition is new API behind its own feature.
+
 ### Added
 
 - `crisol::core` re-exports `docpath` and, with the `settings` feature, `settings`.

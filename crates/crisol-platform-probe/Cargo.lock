@@ -444,7 +444,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "crisol-geo",
@@ -462,7 +462,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "1.4.1"
+version = "1.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -471,7 +471,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -479,7 +479,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-platform-probe"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol",
  "eframe",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "jiff",
@@ -515,7 +515,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -528,7 +528,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "crisol-ui-kit",
@@ -538,7 +538,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
