@@ -55,11 +55,20 @@ pub fn native_options_sized(title: &str, size: [f32; 2], min_size: [f32; 2]) -> 
 pub fn ensure_undecorated(ctx: &Context) {
     #[cfg(target_os = "windows")]
     {
-        if let Some(frame) =
-            ctx.data(|data| data.get_temp::<std::sync::Arc<crisol_window::BorderlessFrame>>(frame_id()))
-        {
+        let frame = ctx.data(|data| data.get_temp::<std::sync::Arc<crisol_window::BorderlessFrame>>(frame_id()));
+        if let Some(frame) = &frame {
             frame.maintain();
+            // The driver shows the last frame stretched over the new geometry until fresh
+            // frames arrive; keep drawing briefly after a change, then go idle again.
+            if frame.repaint_pending() {
+                ctx.request_repaint();
+            }
         }
+        super::frame_debug::show(
+            ctx,
+            frame.as_ref().and_then(|frame| frame.window_rect()),
+            frame.as_ref().map_or(0, |frame| frame.style()),
+        );
         let id = egui::Id::unique("workbench_force_undecorated");
         let sent = ctx.data(|data| data.get_temp::<bool>(id).unwrap_or(false));
         if !sent {
@@ -68,7 +77,7 @@ pub fn ensure_undecorated(ctx: &Context) {
         }
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = ctx;
+    super::frame_debug::show(ctx, None, 0);
 }
 
 /// Whether the window is maximized.
@@ -178,6 +187,8 @@ pub fn handle_window_edges(ctx: &Context) {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn start_window_frame(cc: &eframe::CreationContext<'_>) {
     if let Some(frame) = crisol_window::BorderlessFrame::new(cc) {
+        let ctx = cc.egui_ctx.clone();
+        frame.on_frame_change(move || ctx.request_repaint());
         let frame = std::sync::Arc::new(frame);
         cc.egui_ctx.data_mut(|data| data.insert_temp(frame_id(), frame));
     }

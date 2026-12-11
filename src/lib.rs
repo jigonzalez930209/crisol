@@ -84,6 +84,7 @@ pub use foundation::material::MaterialIcons;
 pub use foundation::{fonts, localization, metrics, style, theme};
 pub use localization::{LocalizationState, Localizer};
 
+pub use chrome::frame_debug;
 pub use chrome::split::{STACK_BELOW, split_panes};
 pub use chrome::status::{
     StatusItem, editor_scroll_style, ellipsize_start, show_empty_state, show_status_bar, with_editor_scrollbars,

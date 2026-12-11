@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-11
+
+### Fixed
+
+- **Windows: no stale, offset frame after a maximize, restore or move.** Some Intel HD
+  OpenGL drivers keep presenting the last frame stretched over the new geometry until a
+  new frame is drawn, and egui only redraws on input. `crisol-window`'s window procedure
+  now runs `BorderlessFrame::on_frame_change` on `WM_WINDOWPOSCHANGED`, `WM_SIZE`,
+  `WM_STYLECHANGED` and `WM_DPICHANGED`; `start_window_frame` requests a repaint there and
+  `ensure_undecorated` keeps repainting for `REPAINT_AFTER_CHANGE` (300 ms), then idles.
+  `CRISOL_FRAME_REPAINT=0` turns it off for comparisons.
+
+### Added
+
+- **`CRISOL_FRAME_DEBUG=1`** (`crisol::frame_debug`): a magenta frame on egui's
+  content edge, a green crosshair at egui's pointer, and a geometry log in
+  `crisol-frame.log` in the temp folder. It never forces repaints.
+- Migration: none.
+
 ## [1.17.0] - 2026-12-11
 
 The application services an editor needs: document-safe saving, document link checks,

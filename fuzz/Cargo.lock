@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.17.0"
+version = "1.17.1"
 dependencies = [
  "crisol-core",
  "jiff",

@@ -15,14 +15,44 @@
 //! `WM_STYLECHANGING` so it never reaches the driver, and [`BorderlessFrame::maintain`],
 //! called once per frame, stays as a backstop.
 //!
+//! Some drivers also keep presenting the **last frame stretched over the new geometry**
+//! until a fresh frame is drawn, and egui only redraws on input: the content looks a few
+//! pixels off after a maximize, restore or move. [`BorderlessFrame::on_frame_change`] runs
+//! a callback from the window procedure on every geometry, style or DPI change, and
+//! [`BorderlessFrame::repaint_pending`] stays true for [`REPAINT_AFTER_CHANGE`] after it;
+//! `crisol` uses both to repaint at once and for that short while, then goes idle again.
+//!
 //! Never force continuous repaint to diagnose a frame problem: repainting every frame
 //! re-runs the backstop and hides exactly the driver bug the filter exists for.
 //!
-//! `CRISOL_FRAME_FIX=0` turns every correction off, to compare against plain winit.
+//! `CRISOL_FRAME_FIX=0` turns every correction off, to compare against plain winit;
+//! `CRISOL_FRAME_REPAINT=0` keeps the style filter but drops the repaint after a change.
 //!
 //! Outside Windows everything is a no-op.
 
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
 use raw_window_handle::HasWindowHandle;
+
+/// How long the window keeps repainting after it moved, resized, or changed style or DPI.
+pub const REPAINT_AFTER_CHANGE: Duration = Duration::from_millis(300);
+
+/// When the window procedure last saw a frame change.
+#[cfg_attr(not(windows), allow(dead_code))]
+static LAST_FRAME_CHANGE: Mutex<Option<Instant>> = Mutex::new(None);
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn note_frame_change() {
+    if let Ok(mut last) = LAST_FRAME_CHANGE.lock() {
+        *last = Some(Instant::now());
+    }
+}
+
+/// Whether a frame change at `last` still needs repainting at `now`.
+fn within_repaint_window(last: Option<Instant>, now: Instant) -> bool {
+    last.is_some_and(|at| now.saturating_duration_since(at) < REPAINT_AFTER_CHANGE)
+}
 
 /// A top-level window kept borderless across winit's style changes.
 #[derive(Debug)]
@@ -68,6 +98,49 @@ impl BorderlessFrame {
                 win32::set_style(self.hwnd, style | win32::RESIZE_BORDER_STYLE);
             }
         }
+    }
+
+    /// Runs `callback` from the window procedure after the window moves, resizes, or
+    /// changes style or DPI (typically `egui::Context::request_repaint`). The callback
+    /// runs on the UI thread inside a Win32 message, so it must not block. Only the first
+    /// registration counts. `CRISOL_FRAME_REPAINT=0` turns it off, to compare.
+    pub fn on_frame_change(&self, callback: impl Fn() + Send + Sync + 'static) {
+        if std::env::var_os("CRISOL_FRAME_REPAINT").is_some_and(|value| value == "0") {
+            return;
+        }
+        #[cfg(windows)]
+        {
+            let _ = win32::FRAME_CHANGE.set(Box::new(move || {
+                note_frame_change();
+                callback();
+            }));
+        }
+        #[cfg(not(windows))]
+        let _ = callback;
+    }
+
+    /// True for [`REPAINT_AFTER_CHANGE`] after a frame change: keep requesting repaints
+    /// until the driver has presented fresh frames at the new geometry.
+    pub fn repaint_pending(&self) -> bool {
+        let last = LAST_FRAME_CHANGE.lock().ok().and_then(|last| *last);
+        within_repaint_window(last, Instant::now())
+    }
+
+    /// The outer window rect `(left, top, right, bottom)` in physical pixels, for
+    /// diagnostics. `None` off Windows.
+    pub fn window_rect(&self) -> Option<(i32, i32, i32, i32)> {
+        #[cfg(windows)]
+        return win32::window_rect(self.hwnd);
+        #[cfg(not(windows))]
+        None
+    }
+
+    /// The raw Win32 style bits, for diagnostics. `0` off Windows.
+    pub fn style(&self) -> u32 {
+        #[cfg(windows)]
+        return win32::style(self.hwnd);
+        #[cfg(not(windows))]
+        0
     }
 
     /// Re-strips the styles and keeps a parked maximize clear of the taskbar. Cheap when
@@ -163,7 +236,20 @@ mod win32;
 
 #[cfg(test)]
 mod tests {
-    use super::clamped_rect;
+    use super::{REPAINT_AFTER_CHANGE, clamped_rect, within_repaint_window};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn repainting_after_a_frame_change_is_bounded() {
+        let at = Instant::now();
+        assert!(!within_repaint_window(None, at));
+        assert!(within_repaint_window(Some(at), at));
+        assert!(within_repaint_window(
+            Some(at),
+            at + REPAINT_AFTER_CHANGE - Duration::from_millis(1)
+        ));
+        assert!(!within_repaint_window(Some(at), at + REPAINT_AFTER_CHANGE));
+    }
 
     #[test]
     fn a_maximize_respects_taskbars_on_every_edge() {
