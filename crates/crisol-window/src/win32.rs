@@ -7,7 +7,8 @@ use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEARES
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed, STYLESTRUCT,
     SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW,
-    SetWindowPos, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_STYLECHANGING, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
+    SetWindowPos, WM_DPICHANGED, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_SIZE, WM_STYLECHANGED, WM_STYLECHANGING,
+    WM_WINDOWPOSCHANGED, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
 };
 
 /// The caption styles a custom title bar must not carry.
@@ -19,6 +20,8 @@ static ORIGINAL_PROC: AtomicIsize = AtomicIsize::new(0);
 /// Set while an app-driven edge drag runs: the restored window keeps `WS_THICKFRAME`
 /// until Windows leaves its size/move loop.
 pub(crate) static ALLOW_RESIZE_BORDER: AtomicBool = AtomicBool::new(false);
+/// Run from the window procedure after every geometry, style or DPI change.
+pub(crate) static FRAME_CHANGE: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
 
 /// Reads the Win32 window style.
 pub(crate) fn style(hwnd: isize) -> u32 {
@@ -108,7 +111,18 @@ unsafe extern "system" fn frame_proc(hwnd: HWND, message: u32, wparam: WPARAM, l
     let original = ORIGINAL_PROC.load(Ordering::Acquire);
     // SAFETY: `original` is the procedure GetWindowLongPtrW returned for this window.
     let original: windows_sys::Win32::UI::WindowsAndMessaging::WNDPROC = unsafe { std::mem::transmute(original) };
-    unsafe { CallWindowProcW(original, hwnd, message, wparam, lparam) }
+    let result = unsafe { CallWindowProcW(original, hwnd, message, wparam, lparam) };
+    if is_frame_change(message)
+        && let Some(callback) = FRAME_CHANGE.get()
+    {
+        callback();
+    }
+    result
+}
+
+/// Messages after which the GL surface shows a stale frame until a new one is drawn.
+pub(crate) fn is_frame_change(message: u32) -> bool {
+    matches!(message, WM_WINDOWPOSCHANGED | WM_SIZE | WM_STYLECHANGED | WM_DPICHANGED)
 }
 
 /// The style bits to remove from `style`: the caption always, the resize border on a
@@ -222,5 +236,14 @@ mod tests {
         assert_eq!(filtered_styles(restored, false), CAPTION_STYLES | WS_THICKFRAME);
         assert_eq!(filtered_styles(restored, true), CAPTION_STYLES);
         assert_eq!(filtered_styles(restored | WS_MAXIMIZE, false), CAPTION_STYLES);
+    }
+
+    #[test]
+    fn geometry_style_and_dpi_changes_are_frame_changes() {
+        for message in [WM_WINDOWPOSCHANGED, WM_SIZE, WM_STYLECHANGED, WM_DPICHANGED] {
+            assert!(is_frame_change(message));
+        }
+        assert!(!is_frame_change(WM_STYLECHANGING));
+        assert!(!is_frame_change(WM_NCCALCSIZE));
     }
 }
