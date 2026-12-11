@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-11
+
 ### Fixed
 
 - **Windows: no stale, offset frame after a maximize, restore or move.** Some Intel HD
