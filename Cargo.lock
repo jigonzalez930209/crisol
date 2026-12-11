@@ -1453,10 +1453,13 @@ version = "1.16.6"
 dependencies = [
  "crisol-core",
  "egui",
+ "flate2",
  "resvg",
+ "roxmltree 0.21.2",
  "rust-embed",
  "serde",
  "serde_json",
+ "thiserror 2.0.21",
  "usvg",
 ]
 

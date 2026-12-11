@@ -60,6 +60,10 @@ pub mod commands;
 pub use crisol_dialogs as dialogs;
 #[cfg(feature = "geo")]
 pub use crisol_geo as geo;
+/// Bounded SVG parsing for files from anywhere: usvg behind size, depth and entity checks.
+#[cfg(feature = "svg-tree")]
+#[cfg_attr(docsrs, doc(cfg(feature = "svg-tree")))]
+pub use crisol_ui_kit::svg;
 pub mod components;
 pub mod core;
 pub mod data;

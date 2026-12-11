@@ -10,6 +10,9 @@
 pub mod components;
 pub mod foundation;
 pub mod status;
+#[cfg(feature = "svg-tree")]
+#[cfg_attr(docsrs, doc(cfg(feature = "svg-tree")))]
+pub mod svg;
 pub mod tabs;
 pub mod widgets;
 

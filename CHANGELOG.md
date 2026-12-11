@@ -9,6 +9,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **`svg`: usvg behind bounded checks, for SVG files from anywhere** (crisol-ui-kit feature
+  `svg-tree`; `crisol::svg` with the `crisol` feature `svg-tree`). `svg::tree::parse(bytes, &Limits, &options)`
+  unpacks SVGZ within a byte limit, decodes UTF-8/UTF-16/ISO 8859-1, refuses entity bombs,
+  too many attributes and nesting deeper than the limit (references and style sheets
+  followed, as usvg walks them) before usvg sees the file, so a small hostile file cannot
+  exhaust memory or overflow the stack. `image_resolver` bounds SVGs embedded in `<image>`,
+  and `tree::draw::check` bounds what drawing a tree allocates. Ported from `craft-svg`
+  (MIT OR Apache-2.0) with its tests; its CAD path import is not included.
+
 - **`locale::catalog`: translation catalogs keyed by the English source text** (crisol-core
   feature `i18n`; `crisol` feature `i18n`). `Catalogs::new(&[(code, text)])` reads
   `context<TAB>source<TAB>translation` rows, skips and reports bad ones (column count,
