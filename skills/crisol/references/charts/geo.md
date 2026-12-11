@@ -11,7 +11,7 @@ into ordinary series.
 
 ```toml
 [dependencies]
-crisol = { version = "1.16", features = ["geo"] }
+crisol = { version = "1.17", features = ["geo"] }
 ```
 
 ## Project a layer

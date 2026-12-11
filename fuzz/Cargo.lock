@@ -124,7 +124,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "1.4.1"
+version = "1.5.0"
 dependencies = [
  "calamine",
  "serde",
@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.16.6"
+version = "1.17.0"
 dependencies = [
  "crisol-core",
  "jiff",

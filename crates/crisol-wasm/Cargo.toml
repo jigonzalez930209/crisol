@@ -1,6 +1,6 @@
 [package]
 name = "crisol-wasm"
-version = "1.16.6"
+version = "1.17.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
