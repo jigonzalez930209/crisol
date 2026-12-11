@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `crisol::core` re-exports `docpath` and, with the `settings` feature, `settings`.
+
 - **`svg`: usvg behind bounded checks, for SVG files from anywhere** (crisol-ui-kit feature
   `svg-tree`; `crisol::svg` with the `crisol` feature `svg-tree`). `svg::tree::parse(bytes, &Limits, &options)`
   unpacks SVGZ within a byte limit, decodes UTF-8/UTF-16/ISO 8859-1, refuses entity bombs,

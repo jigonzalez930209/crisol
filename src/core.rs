@@ -13,9 +13,12 @@
 pub use crisol_core::color;
 pub use crisol_core::commands;
 pub use crisol_core::data;
+pub use crisol_core::docpath;
 pub use crisol_core::error;
 pub use crisol_core::locale;
 pub use crisol_core::metrics;
+#[cfg(feature = "settings")]
+pub use crisol_core::settings;
 pub use crisol_core::state;
 pub use crisol_core::storage;
 pub use crisol_core::theme;
