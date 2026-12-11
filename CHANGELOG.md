@@ -17,6 +17,12 @@ All notable changes to this project are documented here. The format follows
   shares that refuse a full flush, and flushes the directory after the rename on Unix.
 - Migration: none. Editors that saved user files with `atomic_write` should switch to
   `write_document` to stop changing their permissions.
+- **`docpath`: decide whether a path stored in a document may be opened** (crisol-core).
+  `classify`, `is_local`, `resolve` and `resolve_absolute` accept local paths and `file:`
+  URLs relative to the document, and refuse other computers, device paths (`\\.\`, `NUL`)
+  and non-file URLs, so opening a document never makes the app contact a server the user
+  did not choose. The check is lexical and gives the same answer on every platform.
+  Ported from `craft-docpath` (MIT OR Apache-2.0) with its tests.
 
 ## [1.16.6] - 2026-12-10
 
