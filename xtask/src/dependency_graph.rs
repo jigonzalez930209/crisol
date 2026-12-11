@@ -19,6 +19,7 @@ pub const LAYERS: [&[&str]; 5] = [
         "crisol-plot-core",
         "crisol-ui-kit",
         "crisol-window",
+        "crisol-dialogs",
         "crisol-extensions",
         "crisol-chem-model",
         "crisol-geo",

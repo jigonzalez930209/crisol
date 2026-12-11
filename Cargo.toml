@@ -58,7 +58,7 @@ strip = "symbols"
 inherits = "dev"
 
 [workspace]
-members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-plot", "crates/crisol-plot-render", "crates/crisol-geo", "crates/crisol-viewer", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-extension-sdk", "crates/crisol-chem-core", "crates/crisol-chem-model", "crates/crisol-chem2d", "crates/crisol-mol3d", "crates/crisol-headless", "crates/crisol-window", "crates/crisol-circuit"]
+members = ["xtask", "crates/crisol-core", "crates/crisol-plot-core", "crates/crisol-ui-kit", "crates/crisol-plot", "crates/crisol-plot-render", "crates/crisol-geo", "crates/crisol-viewer", "crates/crisol-host", "crates/crisol-python", "crates/crisol-remote", "crates/crisol-c", "crates/crisol-agent", "crates/crisol-extensions", "crates/crisol-extension-sdk", "crates/crisol-chem-core", "crates/crisol-chem-model", "crates/crisol-chem2d", "crates/crisol-mol3d", "crates/crisol-headless", "crates/crisol-window", "crates/crisol-dialogs", "crates/crisol-circuit"]
 resolver = "3"
 
 [features]
@@ -87,6 +87,8 @@ plot = ["svg", "dep:crisol-plot-core", "dep:crisol-plot"]
 # `Plot3D` and `Series3D`; implies `plot`.
 plot3d = ["plot", "crisol-plot/plot3d"]
 # The read-only workbook and delimited-file viewer.
+# Native file and message dialogs that never block the event loop (`crisol::dialogs`).
+dialogs = ["dep:crisol-dialogs"]
 viewer = ["dep:crisol-viewer", "viewer-formats", "crisol-viewer/workbook"]
 # JSON/YAML/TOML trees, Markdown, and PNG/JPEG in the viewer registry.
 viewer-formats = ["crisol-viewer/formats"]
@@ -119,6 +121,7 @@ egui = "0.37"
 crisol-core = { path = "crates/crisol-core", version = "=1.4.1", default-features = false, features = ["data", "storage", "state", "threads"] }
 crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.16.6", default-features = false, optional = true }
 crisol-window = { path = "crates/crisol-window", version = "=1.16.6" }
+crisol-dialogs = { path = "crates/crisol-dialogs", version = "=1.16.6", optional = true }
 crisol-ui-kit = { path = "crates/crisol-ui-kit", version = "=1.16.6", default-features = false }
 crisol-plot = { path = "crates/crisol-plot", version = "=1.16.6", default-features = false, optional = true }
 crisol-geo = { path = "crates/crisol-geo", version = "=1.16.6", optional = true }
