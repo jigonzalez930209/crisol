@@ -87,6 +87,8 @@ plot = ["svg", "dep:crisol-plot-core", "dep:crisol-plot"]
 # `Plot3D` and `Series3D`; implies `plot`.
 plot3d = ["plot", "crisol-plot/plot3d"]
 # The read-only workbook and delimited-file viewer.
+# Translation catalogs (`crisol::core::locale::catalog`).
+i18n = ["crisol-core/i18n"]
 # An application's `config.toml` store (`crisol::core::settings`).
 settings = ["crisol-core/settings"]
 # Native file and message dialogs that never block the event loop (`crisol::dialogs`).

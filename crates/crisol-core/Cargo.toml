@@ -26,6 +26,8 @@ threads = []
 serde = ["dep:serde", "dep:serde_json"]
 # Atomic persistence and versioned workspace files.
 storage = ["serde"]
+# Translation catalogs keyed by English source text, and the system language.
+i18n = ["dep:sys-locale"]
 # An application's `config.toml`: where it lives, migrations, backups, debounced saves.
 settings = ["serde", "threads", "dep:toml_edit"]
 # Documents, history, layout, workspace, and recovery.
@@ -81,6 +83,7 @@ polars-core = { version = "0.55", optional = true, default-features = false }
 hdf5-pure = { version = "0.48", optional = true }
 netcdf-reader = { version = "0.13", optional = true, default-features = false, features = ["netcdf4"] }
 schemars = { version = "0.8", optional = true }
+sys-locale = { version = "0.3", optional = true }
 toml_edit = { version = "0.25", optional = true, features = ["serde"] }
 
 [dev-dependencies]
