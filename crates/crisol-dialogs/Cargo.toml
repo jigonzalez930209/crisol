@@ -1,0 +1,35 @@
+[package]
+name = "crisol-dialogs"
+version = "1.16.6"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Native file and message dialogs for egui/winit apps that never block the event loop."
+repository = "https://github.com/jigonzalez930209/crisol"
+keywords = ["egui", "winit", "dialog", "file-dialog"]
+categories = ["gui"]
+include = ["/src/**", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[dependencies]
+raw-window-handle = "0.6.2"
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
+
+# The free-standing Open and Folder panel (`beginWithCompletionHandler:`). rfd and winit already
+# use these.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+objc2 = { version = "0.6.4", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "NSApplication", "NSOpenPanel", "NSPanel", "NSResponder", "NSSavePanel", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSURL"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unimplemented = "deny"
+todo = "deny"
+unreachable = "deny"

@@ -9,6 +9,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **`crisol-dialogs` (`crisol::dialogs`, feature `dialogs`): native file and message dialogs
+  that never block the event loop.** `Dialogs::ask` / `ask_message` queue a request,
+  `show_pending` shows it at the end of the frame, and `take_answers` returns
+  `(then, Answer)` later. A blocking `rfd` dialog runs AppKit's modal loop inside winit's
+  handler on macOS and aborts the app when an event arrives meanwhile; this avoids it. On
+  macOS, Open and Folder are free-standing panels and Save and messages are sheets; elsewhere
+  every dialog is modal to the parent window. An `Override` answers requests in tests.
+  Ported from `craft-dialogs` (MIT OR Apache-2.0) with its tests.
+
 - **`storage::write_document`: crash-safe saving for user documents** (crisol-core). Unlike
   `atomic_write`, which makes every file private (`0600`) for the application's own state,
   it keeps an existing file's Unix mode, creates new files with the normal mode, replaces

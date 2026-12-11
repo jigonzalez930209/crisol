@@ -54,6 +54,10 @@
 
 pub mod app;
 pub mod commands;
+/// Native file and message dialogs that never block the event loop.
+#[cfg(feature = "dialogs")]
+#[cfg_attr(docsrs, doc(cfg(feature = "dialogs")))]
+pub use crisol_dialogs as dialogs;
 #[cfg(feature = "geo")]
 pub use crisol_geo as geo;
 pub mod components;
