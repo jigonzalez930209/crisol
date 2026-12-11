@@ -84,14 +84,14 @@ pub use foundation::material::MaterialIcons;
 pub use foundation::{fonts, localization, metrics, style, theme};
 pub use localization::{LocalizationState, Localizer};
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use chrome::frame_debug;
 pub use chrome::split::{STACK_BELOW, split_panes};
 pub use chrome::status::{
     StatusItem, editor_scroll_style, ellipsize_start, show_empty_state, show_status_bar, with_editor_scrollbars,
 };
 pub use chrome::tabs::{TabEvent, TabIcon, TabItem, show_tab_strip};
 pub use chrome::title_bar::{Pill, TitleBar, TitleBarOutput, WindowLabels, show_title_bar, title_menu};
-#[cfg(not(target_arch = "wasm32"))]
-pub use chrome::frame_debug;
 pub use chrome::window::start_window_frame;
 pub use chrome::window::{
     WINDOW_RESIZE_EDGE, WindowAction, apply_window_action, ensure_undecorated, handle_window_edges, is_maximized,
