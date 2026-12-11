@@ -9,6 +9,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **`settings`: an application's `config.toml`** (crisol-core feature `settings`; `crisol`
+  feature `settings`). `SettingsStore<T: Settings>` finds the file (an override directory,
+  `<APP>_CONFIG_DIR`, portable mode beside the executable, or the platform config folder),
+  loads it without ever failing, migrates old schema versions, keeps a backup, moves a
+  damaged file aside, and saves atomically with a debounce while the app runs. Hand edits,
+  comments and unknown keys survive saves. A new file is owner-only; an existing one keeps
+  the mode the user gave it, and a read-only one makes the save fail visibly. Same file
+  locations and format as `craft-settings` (MIT OR Apache-2.0), ported with its tests.
+
 - **`crisol-dialogs` (`crisol::dialogs`, feature `dialogs`): native file and message dialogs
   that never block the event loop.** `Dialogs::ask` / `ask_message` queue a request,
   `show_pending` shows it at the end of the frame, and `take_answers` returns
