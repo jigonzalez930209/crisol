@@ -26,6 +26,8 @@ threads = []
 serde = ["dep:serde", "dep:serde_json"]
 # Atomic persistence and versioned workspace files.
 storage = ["serde"]
+# An application's `config.toml`: where it lives, migrations, backups, debounced saves.
+settings = ["serde", "threads", "dep:toml_edit"]
 # Documents, history, layout, workspace, and recovery.
 state = ["serde", "storage"]
 # The versioned host spec and its patches.
@@ -79,11 +81,13 @@ polars-core = { version = "0.55", optional = true, default-features = false }
 hdf5-pure = { version = "0.48", optional = true }
 netcdf-reader = { version = "0.13", optional = true, default-features = false, features = ["netcdf4"] }
 schemars = { version = "0.8", optional = true }
+toml_edit = { version = "0.25", optional = true, features = ["serde"] }
 
 [dev-dependencies]
 rayon = "1"
 netcdf-writer = { version = "0.13", default-features = false }
 sha2 = "0.10"
+tempfile = "3"
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 proptest = "1"
