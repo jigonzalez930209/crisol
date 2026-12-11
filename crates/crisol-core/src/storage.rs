@@ -9,6 +9,10 @@
 //! ```
 
 #[cfg(feature = "threads")]
+mod document;
+#[cfg(feature = "threads")]
+pub use document::write_document;
+#[cfg(feature = "threads")]
 use std::io::Write;
 use std::path::{Path, PathBuf};
 #[cfg(feature = "threads")]
