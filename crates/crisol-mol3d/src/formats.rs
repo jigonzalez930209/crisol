@@ -126,7 +126,7 @@ pub fn parse_pdb(text: &str) -> Result<Mol3dScene, FormatError> {
                 if scene
                     .bonds
                     .iter()
-                    .any(|bond| (bond.a.min(bond.b), bond.a.max(bond.b)) == (*from, *to))
+                    .any(|bond| (bond.a.min(bond.b), bond.a.max(bond.b)) == ((*from).min(*to), (*from).max(*to)))
                 {
                     continue;
                 }
@@ -142,9 +142,9 @@ pub fn parse_pdb(text: &str) -> Result<Mol3dScene, FormatError> {
     if scene.atoms.is_empty() {
         return Err(error("no PDB atoms"));
     }
-    if scene.bonds.is_empty() {
-        scene.infer_bonds();
-    }
+    // CONECT usually lists only ligands and unusual links; the rest are inferred around
+    // the ones it declares.
+    scene.infer_bonds();
     Ok(scene)
 }
 
@@ -307,10 +307,12 @@ pub fn parse_poscar(text: &str) -> Result<Mol3dScene, FormatError> {
         .filter_map(|part| part.parse::<usize>().ok())
         .collect::<Vec<_>>();
     let mut cursor = 7;
-    let direct = lines[cursor].trim().to_ascii_lowercase().starts_with('d');
-    if !direct {
+    let mode = |line: &str| line.trim().chars().next().map(|first| first.to_ascii_lowercase());
+    // VASP allows a "Selective dynamics" line before the coordinate mode.
+    if mode(lines[cursor]) == Some('s') {
         cursor += 1;
     }
+    let direct = lines.get(cursor).is_some_and(|line| mode(line) == Some('d'));
     cursor += 1;
     let mut scene = Mol3dScene::default().with_cell(cell);
     let mut atom_index = 0;
@@ -430,5 +432,39 @@ mod tests {
         let scene = parse_mol(text).expect("mol");
         assert_eq!(scene.atoms.len(), 3);
         assert_eq!(scene.bonds.len(), 2);
+    }
+
+    #[test]
+    fn a_conect_record_does_not_stop_bond_inference() {
+        let atom = |serial: u32, x: f64| {
+            format!(
+                "HETATM{serial:>5}  C   LIG A   1    {x:>8.3}{:>8.3}{:>8.3}{:>6.2}{:>6.2}           C\n",
+                0.0, 0.0, 1.0, 0.0
+            )
+        };
+        let text = [
+            atom(1, 0.0),
+            atom(2, 1.5),
+            atom(3, 20.0),
+            atom(4, 21.5),
+            "CONECT    4    3\n".to_owned(),
+        ]
+        .concat();
+        assert_eq!(parse_pdb(&text).expect("pdb").bonds.len(), 2);
+    }
+
+    #[test]
+    fn poscar_reads_cartesian_and_selective_dynamics() {
+        let head = "c\n1.0\n10 0 0\n0 10 0\n0 0 10\nSi\n2\n";
+        for body in [
+            "Cartesian\n0 0 0\n5 5 5\n",
+            "Direct\n0 0 0\n0.5 0.5 0.5\n",
+            "Selective dynamics\nDirect\n0 0 0 T T T\n0.5 0.5 0.5 T T T\n",
+            "Selective dynamics\nCartesian\n0 0 0 T T T\n5 5 5 F F F\n",
+        ] {
+            let scene = parse_poscar(&format!("{head}{body}")).unwrap_or_else(|error| panic!("{body}: {error}"));
+            assert_eq!(scene.atoms.len(), 2, "{body}");
+            assert!((scene.atoms[1].position.x - 5.0).abs() < 1.0e-9, "{body}");
+        }
     }
 }
