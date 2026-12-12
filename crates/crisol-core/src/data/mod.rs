@@ -23,6 +23,7 @@ mod arrow_export;
 #[cfg(feature = "arrow")]
 mod arrow_ipc;
 mod bounds;
+mod calendar;
 #[cfg(feature = "channel")]
 mod channel;
 mod column;

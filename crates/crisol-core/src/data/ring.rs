@@ -64,6 +64,16 @@ impl RingBuffer {
                 self.schema.len()
             )));
         }
+        // Storing another type would turn it into 0, false, or "" when read back.
+        for (value, column) in row.iter().zip(&self.schema) {
+            if !fits(value, column.kind) {
+                return Err(DataError::Connector(format!(
+                    "column `{}` takes {} values, not {value:?}",
+                    column.name,
+                    column.kind.label()
+                )));
+            }
+        }
         if self.rows.len() == self.capacity {
             self.rows.pop_front();
         }
@@ -99,6 +109,22 @@ impl RingBuffer {
             ));
         }
         Dataset::from_columns(columns)
+    }
+}
+
+fn fits(value: &DataValue, kind: super::column::ColumnType) -> bool {
+    use super::column::ColumnType;
+    match value {
+        DataValue::Null => true,
+        DataValue::Float(_) => kind == ColumnType::Float,
+        DataValue::Int(_) => matches!(kind, ColumnType::Int | ColumnType::Float),
+        DataValue::Bool(_) => kind == ColumnType::Bool,
+        DataValue::Date(_) => kind == ColumnType::Date,
+        DataValue::Time(_) => kind == ColumnType::Time,
+        DataValue::Text(_) => !matches!(
+            kind,
+            ColumnType::Float | ColumnType::Int | ColumnType::Bool | ColumnType::Date | ColumnType::Time
+        ),
     }
 }
 
@@ -218,5 +244,16 @@ mod tests {
         let mut ring = ring();
         assert!(ring.push([DataValue::Float(1.0)]).is_err());
         assert!(ring.is_empty());
+    }
+
+    #[test]
+    fn a_value_of_the_wrong_type_is_rejected() {
+        let mut ring = ring();
+        assert!(ring.push([DataValue::Int(1), DataValue::Null]).is_ok());
+        assert!(
+            ring.push([DataValue::Float(1.0), DataValue::Text("x".to_owned())])
+                .is_err()
+        );
+        assert_eq!(ring.len(), 1);
     }
 }

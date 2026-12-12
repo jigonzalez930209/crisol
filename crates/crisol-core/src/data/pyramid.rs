@@ -134,23 +134,23 @@ impl MinMaxPyramid {
         if end <= start {
             return Ok(Vec::new());
         }
-        let span = end - start;
+        // Count the tiles the range touches: a partial one at either end counts too.
+        let touched = |level: usize| {
+            let size = self.block << level;
+            (end - 1) / size - start / size + 1
+        };
         let mut level = 0;
-        while (span / (self.block << level)).max(1) > budget.max(1) {
+        while touched(level) > budget.max(1) {
             level += 1;
         }
         self.build_level(level)?;
         let mut tiles = Vec::new();
         if let Some(Some(level_tiles)) = self.levels.borrow().get(level) {
-            for (index, tile) in level_tiles.iter().enumerate() {
-                if tile.row_end > start && tile.row_start < end {
-                    tiles.push(*tile);
-                    if tiles.len() >= budget {
-                        break;
-                    }
-                }
-                let _ = index;
-            }
+            tiles.extend(
+                level_tiles
+                    .iter()
+                    .filter(|tile| tile.row_end > start && tile.row_start < end),
+            );
         }
         Ok(tiles)
     }
@@ -345,5 +345,19 @@ mod tests {
         pyramid.invalidate();
         assert_ne!(pyramid.revision(), revision);
         assert!(pyramid.tile(0, 0).expect("tile").is_some());
+    }
+
+    #[test]
+    fn a_partial_range_keeps_its_last_rows() {
+        let pyramid = MinMaxPyramid::new(source(), 0, 1, 2);
+        for (start, end) in [(1, 21), (3, 4_001), (0, 10_000), (9_999, 10_000)] {
+            let tiles = pyramid.range(start..end, 10).expect("tiles");
+            assert!(tiles.len() <= 10);
+            assert!(
+                tiles.first().is_some_and(|tile| tile.row_start <= start),
+                "{start}..{end}"
+            );
+            assert!(tiles.last().is_some_and(|tile| tile.row_end >= end), "{start}..{end}");
+        }
     }
 }
