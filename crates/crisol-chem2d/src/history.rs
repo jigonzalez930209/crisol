@@ -4,7 +4,7 @@ use crisol_chem_core::{AtomId, BondId, BondOrder, BondStereo, ChemSelection, Ele
 
 use crate::Chem2dError;
 use crate::annotations::Annotation;
-use crate::document::ChemDocument;
+use crate::document::{ChemDocument, Molecule2D};
 use crate::fragment::Fragment;
 use crate::superatom::SuperatomGroup;
 use crate::templates::RingTemplate;
@@ -639,6 +639,22 @@ impl History {
         }
         self.redo.clear();
         Ok(())
+    }
+
+    /// Replace the molecule as one undoable step.
+    pub(crate) fn replace(&mut self, document: &mut ChemDocument, selection: &mut ChemSelection, molecule: Molecule2D) {
+        self.undo.push(Snapshot {
+            document: document.clone(),
+            selection: selection.clone(),
+        });
+        if let Some(limit) = self.limit
+            && self.undo.len() > limit
+        {
+            self.undo.remove(0);
+        }
+        self.redo.clear();
+        document.molecule = molecule;
+        selection.clear();
     }
 
     /// Undo the last command. Returns whether anything changed.

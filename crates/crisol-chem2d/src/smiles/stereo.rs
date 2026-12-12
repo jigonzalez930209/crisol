@@ -134,7 +134,7 @@ impl Marks {
 }
 
 /// Put a wedge or a hash on one bond of `center` so that it reads as `wanted`.
-fn mark_center(molecule: &mut Molecule2D, center: AtomId, order: &[Option<AtomId>; 4], wanted: bool) {
+pub(crate) fn mark_center(molecule: &mut Molecule2D, center: AtomId, order: &[Option<AtomId>; 4], wanted: bool) {
     let degree = |molecule: &Molecule, id| molecule.neighbors(id).len();
     let mut candidates = order.iter().flatten().copied().collect::<Vec<_>>();
     // A bond to a hydrogen or a chain end reads best; one already marked is kept free.
@@ -172,7 +172,7 @@ fn mark_center(molecule: &mut Molecule2D, center: AtomId, order: &[Option<AtomId
 }
 
 /// Mirror everything on the `b` side of the double bond through its axis.
-fn mirror_side(molecule: &mut Molecule2D, a: AtomId, b: AtomId) {
+pub(crate) fn mirror_side(molecule: &mut Molecule2D, a: AtomId, b: AtomId) {
     let mut side = BTreeSet::from([b]);
     let mut pending = vec![b];
     while let Some(atom) = pending.pop() {

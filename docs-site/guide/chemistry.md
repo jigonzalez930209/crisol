@@ -327,11 +327,32 @@ builder.show(ui);
 Wedges and hashes give the chirality of the 3D shape, and the geometry of a double bond
 keeps it cis or trans. The same marks are read from and written to SMILES.
 
+## Linking 2D and 3D
+
+`StructureLink` keeps a `Chem2dEditor` and a 3D model in step. Call `sync` each frame: a
+change of chemistry in the drawing returns a new model to show, and a change of the model
+is drawn back with `flatten`, keeping the layout of the atoms already there. Moving atoms
+in the drawing without changing what they are rebuilds nothing.
+
+```rust
+use crisol_chem2d::{LinkUpdate, StructureLink};
+
+let mut link = StructureLink::new();
+// Each frame, with `engine` a `SciForm`:
+if let LinkUpdate::Model(model) =
+    link.sync(&mut editor, builder.molecule(), builder.revision(), &engine)?
+{
+    builder.set_molecule(model);
+    link.model_shown(builder.revision());
+}
+```
+
 ## Examples
 
 ```bash
 cargo run -p crisol-chem2d --example editor
 cargo run -p crisol-mol3d --example builder3d
+cargo run -p crisol-chem2d --example studio
 cargo run -p crisol-mol3d --example viewer -- molecule.cif
 cargo run -p crisol-mol3d --example render -- figure.png molecule.pdb 3840 2160
 ```

@@ -20,6 +20,7 @@ resvg = { version = "0.48", default-features = false, features = ["text", "syste
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
+crisol-mol3d = { path = "../crisol-mol3d" }
 crisol-sciform = { path = "../crisol-sciform", default-features = false }
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
 serde_json = "1"

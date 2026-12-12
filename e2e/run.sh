@@ -14,7 +14,8 @@ pip install --quiet -r e2e/requirements.txt
 cargo build -p crisol-host --features ui --bins
 cargo build -p crisol-agent -p crisol-remote --bins
 cargo build -p crisol --features viewer --example viewer --example e2e_probe
-cargo build -p crisol-chem2d --example smiles_echo
+cargo build -p crisol-chem2d --example smiles_echo --example studio
+cargo build -p crisol-mol3d --example builder3d
 (cd crates/crisol-python && maturin develop)
 
 python -m pytest -p no:cacheprovider e2e "$@"

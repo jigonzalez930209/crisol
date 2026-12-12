@@ -405,7 +405,7 @@ pub(crate) fn insert_molecule(
     ids
 }
 
-mod stereo;
+pub(crate) mod stereo;
 
 #[cfg(test)]
 mod tests;

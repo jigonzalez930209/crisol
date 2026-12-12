@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
   trans, `to_smiles` writes them back, and `crisol-sciform` keeps them in 3D.
 - Copy and cut in the 2D editor, pasted back as drawn; isotope field in the atom dialog;
   `Command::SetAtomIdentity` and `Command::PasteFragment`.
+- `StructureLink` and `flatten` keep a 2D drawing and a 3D model in step, shown by the
+  `studio` example; `Chem2dEditor::set_molecule`.
 - `open_directions`, `bond_length` and `add_hydrogens` in `crisol-chem-core`.
 - `to_smiles`, `to_smiles_with_order`, `implicit_hydrogens`, `target_valence` and
   `valence_issues` in `crisol-chem-core`, so they no longer need the editor.

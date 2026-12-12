@@ -403,6 +403,12 @@ impl Chem2dEditor {
         self.history.undo(&mut self.document, &mut self.selection)
     }
 
+    /// Show another molecule, as one undoable step.
+    pub fn set_molecule(&mut self, molecule: crate::document::Molecule2D) {
+        self.atom_editor = None;
+        self.history.replace(&mut self.document, &mut self.selection, molecule);
+    }
+
     /// Redo one command.
     pub fn redo(&mut self) -> bool {
         self.history.redo(&mut self.document, &mut self.selection)
