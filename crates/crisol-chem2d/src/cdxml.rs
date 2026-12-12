@@ -10,8 +10,11 @@ pub fn to_cdxml(molecule: &Molecule2D) -> String {
     let mut output =
         String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CDXML><page id=\"1\"><fragment id=\"2\">\n");
     for (index, atom) in molecule.atoms.iter().enumerate() {
+        let isotope = molecule
+            .isotope(atom.id)
+            .map_or_else(String::new, |mass_number| format!(" Isotope=\"{mass_number}\""));
         output.push_str(&format!(
-            "  <n id=\"{}\" p=\"{:.4} {:.4}\" Element=\"{}\" Charge=\"{}\"/>\n",
+            "  <n id=\"{}\" p=\"{:.4} {:.4}\" Element=\"{}\" Charge=\"{}\"{isotope}/>\n",
             index + 3,
             atom.position[0],
             atom.position[1],
@@ -70,6 +73,9 @@ pub fn from_cdxml(text: &str) -> Result<Molecule2D, MolfileError> {
             && let Some(entry) = molecule.atom_mut(atom)
         {
             entry.charge = charge;
+        }
+        if let Some(mass_number @ 1..=999) = attribute(&tag, "Isotope").and_then(|value| value.parse::<u16>().ok()) {
+            molecule.set_isotope(atom, Some(mass_number));
         }
         ids.push(atom);
         by_xml.insert(id, ids.len() - 1);

@@ -39,18 +39,32 @@ pub fn properties(molecule: &Molecule) -> MolecularProperties {
     }
     let formula = hill_formula(&counts);
     let hydrogen_mass = Element::from_symbol("H").map_or(0.0, Element::atomic_mass);
-    let molecular_weight = molecule
+    let implicit_mass = implicit_hydrogens as f64 * hydrogen_mass;
+    let mut element_masses = BTreeMap::<String, f64>::new();
+    for atom in &molecule.atoms {
+        let mass = molecule.isotope(atom.id).map_or_else(
+            || atom.element.atomic_mass(),
+            |number| isotope_mass(atom.element, number),
+        );
+        *element_masses.entry(atom.element.symbol().to_owned()).or_default() += mass;
+    }
+    if implicit_hydrogens > 0 {
+        *element_masses.entry("H".to_owned()).or_default() += implicit_mass;
+    }
+    let molecular_weight = element_masses.values().sum::<f64>();
+    let exact_mass = molecule
         .atoms
         .iter()
-        .map(|atom| atom.element.atomic_mass())
+        .map(|atom| {
+            molecule
+                .isotope(atom.id)
+                .map_or_else(|| exact_mass(atom.element), |number| isotope_mass(atom.element, number))
+        })
         .sum::<f64>()
-        + implicit_hydrogens as f64 * hydrogen_mass;
-    let exact_mass = molecule.atoms.iter().map(|atom| exact_mass(atom.element)).sum::<f64>()
         + implicit_hydrogens as f64 * exact_mass(Element::from_symbol("H").unwrap_or(Element::UNKNOWN));
-    let elemental_analysis = counts
+    let elemental_analysis = element_masses
         .iter()
-        .map(|(symbol, count)| {
-            let mass = Element::from_symbol(symbol).map_or(0.0, Element::atomic_mass) * *count as f64;
+        .map(|(symbol, mass)| {
             let percentage = if molecular_weight > 0.0 {
                 mass / molecular_weight * 100.0
             } else {
@@ -201,6 +215,27 @@ fn common_valence(element: Element) -> Option<i16> {
         53 => 1,
         _ => return None,
     })
+}
+
+/// The mass of one isotope: tabulated for the common labels, else its mass number.
+fn isotope_mass(element: Element, mass_number: u16) -> f64 {
+    match (element.symbol(), mass_number) {
+        ("H", 2) => 2.014_101_778,
+        ("H", 3) => 3.016_049_278,
+        ("C", 11) => 11.011_433,
+        ("C", 13) => 13.003_354_835,
+        ("C", 14) => 14.003_241_988,
+        ("N", 15) => 15.000_108_899,
+        ("O", 17) => 16.999_131_757,
+        ("O", 18) => 17.999_159_613,
+        ("F", 18) => 18.000_937,
+        ("P", 32) => 31.973_907,
+        ("S", 35) => 34.969_032,
+        ("Cl", 37) => 36.965_902_602,
+        ("I", 125) => 124.904_630,
+        ("I", 131) => 130.906_126,
+        _ => f64::from(mass_number),
+    }
 }
 
 fn hill_formula(counts: &BTreeMap<String, usize>) -> String {

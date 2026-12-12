@@ -105,6 +105,10 @@ pub struct Molecule {
     pub bonds: Vec<Bond>,
     atom_ids: IdPool,
     bond_ids: IdPool,
+    /// Mass numbers of the atoms that are a specific isotope. Kept beside the atoms so
+    /// that `Atom` stays as it was for code that builds one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    isotopes: Vec<(AtomId, u16)>,
 }
 
 impl Molecule {
@@ -173,7 +177,27 @@ impl Molecule {
             self.bond_ids.release(bond.slot());
         }
         self.atom_ids.release(id.slot());
+        self.isotopes.retain(|(atom, _)| *atom != id);
         Some(atom)
+    }
+
+    /// The mass number of an atom that is a specific isotope; `None` for the natural mix.
+    pub fn isotope(&self, id: AtomId) -> Option<u16> {
+        self.isotopes
+            .iter()
+            .find(|(atom, _)| *atom == id)
+            .map(|(_, mass_number)| *mass_number)
+    }
+
+    /// Make an atom a specific isotope, or the natural mix again with `None`. An unknown
+    /// atom is ignored.
+    pub fn set_isotope(&mut self, id: AtomId, mass_number: Option<u16>) {
+        self.isotopes.retain(|(atom, _)| *atom != id);
+        if let Some(mass_number) = mass_number
+            && self.atom(id).is_some()
+        {
+            self.isotopes.push((id, mass_number));
+        }
     }
 
     /// Remove one bond.

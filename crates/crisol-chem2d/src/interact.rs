@@ -128,7 +128,8 @@ pub fn atom_label(molecule: &Molecule2D, id: AtomId) -> String {
     if atom.element == Element::UNKNOWN {
         return format!("?{charge}");
     }
-    if atom.element.atomic_number() == 6 && atom.charge == 0 {
+    let isotope = molecule.isotope(id);
+    if atom.element.atomic_number() == 6 && atom.charge == 0 && isotope.is_none() {
         return String::new();
     }
     let hydrogen = match hydrogens {
@@ -140,10 +141,14 @@ pub fn atom_label(molecule: &Molecule2D, id: AtomId) -> String {
     let prefix = hydrogens > 0
         && matches!(atom.element.symbol(), "N" | "O" | "S" | "P")
         && neighbour_centroid(molecule, &neighbours).is_some_and(|[x, _]| x > atom.position[0]);
+    let symbol = isotope.map_or_else(
+        || atom.element.symbol().to_owned(),
+        |mass_number| format!("{mass_number}{}", atom.element.symbol()),
+    );
     if prefix {
-        format!("{hydrogen}{}{charge}", atom.element.symbol())
+        format!("{hydrogen}{symbol}{charge}")
     } else {
-        format!("{}{hydrogen}{charge}", atom.element.symbol())
+        format!("{symbol}{hydrogen}{charge}")
     }
 }
 
