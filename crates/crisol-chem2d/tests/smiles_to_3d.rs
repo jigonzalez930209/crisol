@@ -1,5 +1,7 @@
 //! SMILES read by the editor, shaped in 3D by `crisol-sciform`.
 
+use crisol_chem_core::stereo::{clockwise, has_wedge, same_side};
+use crisol_chem_core::{AtomId, Molecule};
 use crisol_chem2d::parse_smiles;
 use crisol_sciform::SciForm;
 
@@ -51,4 +53,57 @@ fn every_molecule_of_the_corpus_gets_a_sound_shape() {
         }
     }
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// The chirality at `center`, with its neighbours taken in the order of the drawing.
+fn chirality(molecule: &Molecule, center: AtomId, order: &[Option<AtomId>; 4]) -> bool {
+    clockwise(molecule, center, order).expect("a chiral centre")
+}
+
+#[test]
+fn every_wedge_keeps_its_chirality_in_3d() {
+    for smiles in [
+        "C[C@H](N)C(=O)O",
+        "C[C@@H](N)C(=O)O",
+        "F[C@](Cl)(Br)I",
+        "F[C@@](Cl)(Br)I",
+        "C[C@@H](O)[C@H](O)C",
+        "C[C@H](Cl)CC",
+        "O[C@H]1CCC[C@@H]1C",
+    ] {
+        let drawn = parse_smiles(smiles).expect("parse").to_molecule().into_core();
+        let shaped = SciForm::default().embed(&drawn).expect("embed");
+        let mut centers = 0;
+        for atom in drawn.atoms.iter().filter(|atom| has_wedge(&drawn, atom.id)) {
+            let order: Vec<_> = drawn.neighbors(atom.id).into_iter().map(Some).collect();
+            // A hydrogen the SMILES gave is an atom of the drawing, so there are four.
+            let order: [_; 4] = order.try_into().expect("four neighbours");
+            let flat = chirality(&drawn, atom.id, &order);
+            assert_eq!(flat, chirality(&shaped, atom.id, &order), "{smiles}");
+            centers += 1;
+        }
+        assert!(centers > 0, "{smiles} drew no wedge");
+    }
+}
+
+#[test]
+fn cis_and_trans_stay_apart_in_3d() {
+    for (smiles, together) in [("C/C=C\\C", true), ("C/C=C/C", false)] {
+        let drawn = parse_smiles(smiles).expect("parse").to_molecule().into_core();
+        let shaped = SciForm::default().embed(&drawn).expect("embed");
+        let carbons = drawn
+            .atoms
+            .iter()
+            .filter(|atom| atom.element.symbol() == "C")
+            .map(|atom| atom.id)
+            .collect::<Vec<_>>();
+        let [first, second, third, fourth] = carbons[..] else {
+            panic!("butene has four carbons");
+        };
+        assert_eq!(
+            same_side(&shaped, second, third, first, fourth),
+            Some(together),
+            "{smiles}"
+        );
+    }
 }

@@ -10,6 +10,9 @@ use crate::interact::Hit;
 use crate::templates::RingTemplate;
 use crate::{Annotation, SuperatomGroup};
 
+mod clipboard;
+#[cfg(test)]
+mod clipboard_tests;
 mod view;
 use crate::Chem2dError;
 
@@ -98,6 +101,8 @@ enum Drag {
 struct AtomEditorState {
     atom: AtomId,
     symbol: String,
+    /// Zero is the natural mixture.
+    isotope: u16,
     charge: i32,
     label: String,
 }
@@ -126,6 +131,8 @@ pub struct Chem2dEditor {
     pub fragment_smiles: String,
     drag: Option<Drag>,
     atom_editor: Option<AtomEditorState>,
+    /// The last copy, so that pasting it back keeps the drawing.
+    clipboard: Option<(String, crate::fragment::Fragment)>,
     element_buffer: String,
     element_buffer_time: f64,
     viewport: Rect,
@@ -147,6 +154,7 @@ impl Chem2dEditor {
             fragment_smiles: String::new(),
             drag: None,
             atom_editor: None,
+            clipboard: None,
             element_buffer: String::new(),
             element_buffer_time: 0.0,
             viewport: Rect::from_min_size(pos2(0.0, 0.0), vec2(640.0, 420.0)),

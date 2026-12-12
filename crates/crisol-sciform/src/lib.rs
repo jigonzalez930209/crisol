@@ -3,8 +3,11 @@
 //! [`SciForm::embed`] turns a connectivity (a 2D drawing, a SMILES) into a 3D conformer;
 //! [`SciFormBridge::optimize`] relaxes a structure that is already three-dimensional.
 //! Both keep the ids of the atoms they were given and append the missing hydrogens.
+//! Embedding also keeps the chirality and the cis or trans the drawing states.
 
 #![doc = include_str!("../README.md")]
+
+mod stereo;
 
 use crisol_chem_core::{AtomId, BridgeError, Element, Molecule, SciFormBridge, to_smiles_with_order};
 
@@ -43,25 +46,64 @@ impl SciForm {
         check(molecule)?;
         let mut shaped = molecule.clone();
         add_hydrogens(&mut shaped);
+        let centers = stereo::centers(molecule);
         let mut offset = 0.0;
-        for fragment in fragments(&shaped) {
-            let (graph, ids) = graph_of(&fragment)?;
-            let coordinates =
-                sci_form_conformer::conformer::generate_3d_conformer(&graph, self.seed).map_err(BridgeError::Failed)?;
-            let points = (0..ids.len())
-                .map(|row| [0, 1, 2].map(|axis| f64::from(coordinates[(row, axis)])))
+        // The engine reads the drawing itself: its wedges give the chirality, which
+        // hydrogens placed in the drawing plane would blur.
+        for fragment in fragments(molecule) {
+            let (mut graph, ids) = graph_of(&fragment, &shaped)?;
+            stereo::forget_bond_stereo(&mut graph);
+            let own = centers
+                .iter()
+                .filter(|center| ids.contains(&center.atom))
                 .collect::<Vec<_>>();
+            let points = self.place(&mut graph, &ids, &mut shaped, &own)?;
             // Fragments are embedded one by one, so they are set side by side.
             let low = points.iter().map(|point| point[0]).fold(f64::INFINITY, f64::min);
             let high = points.iter().map(|point| point[0]).fold(f64::NEG_INFINITY, f64::max);
-            for (id, point) in ids.iter().zip(&points) {
+            for id in &ids {
                 if let Some(atom) = shaped.atom_mut(*id) {
-                    atom.position = [point[0] - low + offset, point[1], point[2]];
+                    atom.position[0] += offset - low;
                 }
             }
             offset += high - low + FRAGMENT_GAP;
         }
+        stereo::turn_double_bonds(molecule, &mut shaped);
+        if !stereo::kept(&shaped, &centers) {
+            return Err(BridgeError::Failed(
+                "the chirality of the drawing could not be kept".to_owned(),
+            ));
+        }
         Ok(shaped)
+    }
+
+    /// Embed one fragment into the atoms `ids` of `shaped`, retrying while a centre has
+    /// the wrong hand, and return the positions.
+    fn place(
+        &self,
+        graph: &mut Graph,
+        ids: &[AtomId],
+        shaped: &mut Molecule,
+        centers: &[&stereo::Center],
+    ) -> Result<Vec<[f64; 3]>, BridgeError> {
+        /// A flipped tag settles on the second try; the third is slack.
+        const ATTEMPTS: usize = 3;
+        for attempt in 1.. {
+            let coordinates =
+                sci_form_conformer::conformer::generate_3d_conformer(graph, self.seed).map_err(BridgeError::Failed)?;
+            let points = (0..ids.len())
+                .map(|row| [0, 1, 2].map(|axis| f64::from(coordinates[(row, axis)])))
+                .collect::<Vec<_>>();
+            for (id, point) in ids.iter().zip(&points) {
+                if let Some(atom) = shaped.atom_mut(*id) {
+                    atom.position = *point;
+                }
+            }
+            if !stereo::retag(graph, ids, shaped, centers) || attempt == ATTEMPTS {
+                return Ok(points);
+            }
+        }
+        unreachable!("the loop returns on its last attempt")
     }
 }
 
@@ -75,7 +117,7 @@ impl SciFormBridge for SciForm {
             if fragment.atoms.len() < 2 {
                 continue;
             }
-            let (graph, ids) = graph_of(&fragment)?;
+            let (graph, ids) = graph_of(&fragment, &fragment)?;
             let mut coordinates = ids
                 .iter()
                 .filter_map(|id| fragment.atom(*id))
@@ -160,18 +202,48 @@ fn fragments(molecule: &Molecule) -> Vec<Molecule> {
 }
 
 /// The `sci-form` graph of one fragment, and the id behind each of its atoms.
-fn graph_of(fragment: &Molecule) -> Result<(Graph, Vec<AtomId>), BridgeError> {
+///
+/// The hydrogens `fragment` only implies get the ids of those `full` has for them.
+fn graph_of(fragment: &Molecule, full: &Molecule) -> Result<(Graph, Vec<AtomId>), BridgeError> {
     let mut plain = fragment.clone();
     // Isotopes change no geometry, and leaving them out keeps the SMILES simple.
     for atom in &fragment.atoms {
         plain.set_isotope(atom.id, None);
     }
-    let (smiles, ids) = to_smiles_with_order(&plain);
+    let (smiles, mut ids) = to_smiles_with_order(&plain);
     let graph = Graph::from_smiles_all(&smiles).map_err(BridgeError::InvalidInput)?;
-    if graph.graph.node_count() != ids.len() {
-        return Err(BridgeError::InvalidInput(format!(
-            "sci-form reads {smiles} with a different number of hydrogens"
-        )));
+    let mismatch =
+        || BridgeError::InvalidInput(format!("sci-form reads {smiles} with a different number of hydrogens"));
+    let nodes = graph.graph.node_indices().collect::<Vec<_>>();
+    let written = ids.len();
+    for node in nodes.iter().skip(written) {
+        let parent = graph
+            .graph
+            .neighbors(*node)
+            .find(|other| other.index() < written)
+            .and_then(|other| ids.get(other.index()).copied())
+            .ok_or_else(mismatch)?;
+        let hydrogen = full
+            .neighbors(parent)
+            .into_iter()
+            .find(|id| fragment.atom(*id).is_none() && !ids.contains(id))
+            .ok_or_else(mismatch)?;
+        ids.push(hydrogen);
+    }
+    // Every hydrogen the drawing implies must have found its place.
+    let expected = full
+        .atoms
+        .iter()
+        .filter(|atom| {
+            fragment.atom(atom.id).is_some()
+                || full
+                    .neighbors(atom.id)
+                    .iter()
+                    .any(|other| fragment.atom(*other).is_some())
+        })
+        .count();
+    if ids.len() != expected {
+        return Err(mismatch());
     }
     // A ring drawn with alternating bonds is still aromatic, and must embed regular.
     let graph = sci_form_core::rings::aromaticity::perceived_aromaticity(&graph).unwrap_or(graph);

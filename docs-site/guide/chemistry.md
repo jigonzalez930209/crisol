@@ -168,8 +168,9 @@ For keyboard editing, the canvas takes focus after a click. Typing an element sy
 a selection or a hovered atom changes it (`Cl` works as a two-letter symbol), `+` and `-`
 adjust the formal charge, `1`–`4` set the bond order of the selected or hovered bond, `W`
 and `H` set a wedge or hash, the arrow keys nudge by 0.1 Å (1 Å with Shift), and `Ctrl+A`
-selects everything. Double-clicking an atom opens fields for its element, charge, and
-custom label. `Ctrl+V` attaches clipboard SMILES to the hovered atom, or inserts it at the
+selects everything. Double-clicking an atom opens fields for its element, isotope, charge,
+and custom label. `Ctrl+C` and `Ctrl+X` copy the
+selection as SMILES, and pasting it back keeps the drawing. `Ctrl+V` attaches clipboard SMILES to the hovered atom, or inserts it at the
 pointer when no atom is hovered.
 
 The same operations are available to a custom toolbar through `Chem2dEditor::execute` and
@@ -323,7 +324,8 @@ builder.toolbar(ui);
 builder.show(ui);
 ```
 
-Stereochemistry is not carried from the drawing to the 3D shape yet.
+Wedges and hashes give the chirality of the 3D shape, and the geometry of a double bond
+keeps it cis or trans. The same marks are read from and written to SMILES.
 
 ## Examples
 

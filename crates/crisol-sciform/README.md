@@ -23,6 +23,7 @@ assert_eq!(shaped.atoms.len(), 9); // three heavy atoms and six hydrogens
 
 ## Limits
 
-- Stereochemistry is not carried over yet: wedge bonds do not fix the chirality of the result.
+- Chirality comes from wedges and hashes, cis or trans from the drawn geometry. A centre
+  inside fused rings that `sci-form` cannot satisfy makes `embed` fail rather than guess.
 - Aromatic N, O, S and Se written without a Kekulé structure keep the hydrogens they were
   given: draw `[nH]` explicitly.

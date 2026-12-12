@@ -28,6 +28,7 @@ pub mod reaction;
 pub mod selection;
 pub mod smiles;
 pub mod spectrum;
+pub mod stereo;
 pub mod valence;
 
 pub use bridge::{BridgeError, SciFormBridge, XtalBridge};

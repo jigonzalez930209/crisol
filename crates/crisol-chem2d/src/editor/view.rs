@@ -465,6 +465,7 @@ impl Chem2dEditor {
             self.atom_editor = Some(AtomEditorState {
                 atom,
                 symbol: entry.element.symbol().to_owned(),
+                isotope: self.document.molecule.isotope(atom).unwrap_or(0),
                 charge: i32::from(entry.charge),
                 label: entry.label.clone().unwrap_or_default(),
             });
@@ -745,53 +746,17 @@ impl Chem2dEditor {
                             changed |= self.type_element(&text, hovered_atom, now);
                         }
                     }
-                    Event::Paste(text) => {
-                        changed |= self.paste_smiles(&text, hovered_atom, world, viewport);
-                    }
-                    _ => {}
+                    other => changed |= self.clipboard_event(ui, &other, hovered_atom, world, viewport),
                 }
             }
         } else {
-            // Command shortcuts still accept a SMILES paste.
+            // Command shortcuts still reach the clipboard.
             let events = ui.input(|input| input.events.clone());
             for event in events {
-                if let Event::Paste(text) = event {
-                    changed |= self.paste_smiles(&text, hovered_atom, world, viewport);
-                }
+                changed |= self.clipboard_event(ui, &event, hovered_atom, world, viewport);
             }
         }
         (changed, selection_changed)
-    }
-
-    fn paste_smiles(
-        &mut self,
-        text: &str,
-        hovered_atom: Option<AtomId>,
-        world: Option<[f64; 2]>,
-        viewport: Rect,
-    ) -> bool {
-        let text = text.trim();
-        if text.is_empty() || crate::smiles::parse_smiles(text).is_err() {
-            return false;
-        }
-        // Hovering an atom means "attach this fragment here"; with no hovered atom the
-        // fragment is inserted at the pointer. A single selected atom is the fallback.
-        let anchor = hovered_atom.or_else(|| {
-            let mut atoms = self.selection.atoms().iter();
-            match (atoms.next(), atoms.next()) {
-                (Some(atom), None) => Some(*atom),
-                _ => None,
-            }
-        });
-        if let Some(anchor) = anchor {
-            return self.attach_smiles(text, anchor).is_ok();
-        }
-        let center = world.unwrap_or_else(|| self.camera.screen_to_world(viewport.center(), viewport));
-        self.execute(&Command::InsertSmiles {
-            text: text.to_owned(),
-            center,
-        })
-        .is_ok()
     }
 
     fn type_element(&mut self, text: &str, hovered: Option<AtomId>, now: f64) -> bool {
@@ -992,6 +957,10 @@ impl Chem2dEditor {
                         ui.label("Element");
                         ui.text_edit_singleline(&mut state.symbol);
                         ui.end_row();
+                        ui.label("Isotope");
+                        ui.add(egui::DragValue::new(&mut state.isotope).range(0..=999))
+                            .on_hover_text("Mass number; 0 is the natural mixture");
+                        ui.end_row();
                         ui.label("Charge");
                         ui.add(egui::DragValue::new(&mut state.charge).range(-15..=15));
                         ui.end_row();
@@ -1018,11 +987,12 @@ impl Chem2dEditor {
         if apply && let Some(element) = Element::from_symbol(state.symbol.trim()) {
             let label = normalized_label(Some(state.label.as_str()));
             let charge = state.charge.clamp(i32::from(i8::MIN), i32::from(i8::MAX)) as i8;
-            let result = self.execute(&Command::SetAtomProperties {
+            let result = self.execute(&Command::SetAtomIdentity {
                 atom: state.atom,
                 element,
                 charge,
                 label,
+                isotope: (state.isotope > 0).then_some(state.isotope),
             });
             self.atom_editor = None;
             return result.is_ok();

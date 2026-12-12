@@ -5,6 +5,7 @@ use crisol_chem_core::{AtomId, BondId, BondOrder, BondStereo, ChemSelection, Ele
 use crate::Chem2dError;
 use crate::annotations::Annotation;
 use crate::document::ChemDocument;
+use crate::fragment::Fragment;
 use crate::superatom::SuperatomGroup;
 use crate::templates::RingTemplate;
 
@@ -106,6 +107,28 @@ pub enum Command {
         label: Option<String>,
     },
     /// Set or clear a custom display label on atoms.
+    /// [`Self::SetAtomProperties`] with the isotope. A mass number of `None` is the
+    /// natural mixture.
+    SetAtomIdentity {
+        /// Atom to edit.
+        atom: AtomId,
+        /// Element.
+        element: Element,
+        /// Formal charge.
+        charge: i8,
+        /// Custom label.
+        label: Option<String>,
+        /// Mass number.
+        isotope: Option<u16>,
+    },
+    /// Add a copied piece of a drawing around `center` and select it.
+    PasteFragment {
+        /// What was copied.
+        fragment: Fragment,
+        /// Where its middle goes.
+        center: [f64; 2],
+    },
+    /// Give atoms a custom label, or clear it.
     SetAtomLabels {
         /// Atoms to edit.
         atoms: Vec<AtomId>,
@@ -524,6 +547,28 @@ impl Command {
                 }
                 selection.select_bond(bond, crisol_chem_core::SelectionMode::Add);
             }
+            Self::SetAtomIdentity {
+                atom,
+                element,
+                charge,
+                label,
+                isotope,
+            } => {
+                if isotope.is_some_and(|mass_number| !(1..=999).contains(&mass_number)) {
+                    return Err(Chem2dError::Chemistry(
+                        "the mass number must be from 1 to 999".to_owned(),
+                    ));
+                }
+                Self::SetAtomProperties {
+                    atom: *atom,
+                    element: *element,
+                    charge: *charge,
+                    label: label.clone(),
+                }
+                .apply(document, selection)?;
+                document.molecule.set_isotope(*atom, *isotope);
+            }
+            Self::PasteFragment { fragment, center } => fragment.paste(document, selection, *center)?,
             Self::CleanLayout => {
                 crate::layout::optimize_layout(&mut document.molecule);
             }

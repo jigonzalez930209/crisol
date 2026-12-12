@@ -21,6 +21,7 @@ pub mod delta;
 pub mod document;
 pub mod editor;
 pub mod export;
+pub mod fragment;
 pub mod history;
 pub mod interact;
 pub mod layout;

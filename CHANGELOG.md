@@ -15,12 +15,17 @@ All notable changes to this project are documented here. The format follows
   [`sci-form`](https://crates.io/crates/sci-form), implementing `SciFormBridge`.
 - `crisol-mol3d` 1.1.0: `Mol3dBuilder`, a 3D structure builder with automatic
   hydrogens, undo, and geometry cleanup through `SciFormBridge`.
+- Stereochemistry: `parse_smiles` draws `@`, `@@`, `/` and `\` as wedges and cis or
+  trans, `to_smiles` writes them back, and `crisol-sciform` keeps them in 3D.
+- Copy and cut in the 2D editor, pasted back as drawn; isotope field in the atom dialog;
+  `Command::SetAtomIdentity` and `Command::PasteFragment`.
 - `open_directions`, `bond_length` and `add_hydrogens` in `crisol-chem-core`.
 - `to_smiles`, `to_smiles_with_order`, `implicit_hydrogens`, `target_valence` and
   `valence_issues` in `crisol-chem-core`, so they no longer need the editor.
 
 ### Fixed
 
+- Inserting a SMILES dropped the wedge of its bonds.
 - The 3D viewer drew distant atoms translucent, and drew bonds without depth order.
   Ball-and-stick atoms are smaller, so bonds between neighbours show.
 

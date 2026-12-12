@@ -1,5 +1,7 @@
 //! Writing a molecule as SMILES. Reading it lives in the 2D editor crate.
 
+mod marks;
+
 use std::collections::BTreeMap;
 
 use crate::id::AtomId;
@@ -80,6 +82,14 @@ pub fn to_smiles_with_order(molecule: &Molecule) -> (String, Vec<AtomId>) {
         }
     }
 
+    let tree = marks::Tree {
+        adjacency: &adjacency,
+        children: &children,
+        closures: &closures,
+        roots: &roots,
+    };
+    let directions = marks::directions(molecule, &tree);
+
     enum Step {
         Atom(usize, Option<usize>),
         Text(char),
@@ -103,10 +113,15 @@ pub fn to_smiles_with_order(molecule: &Molecule) -> (String, Vec<AtomId>) {
                 Step::Atom(atom, via) => (atom, via),
             };
             if let Some(bond) = via {
-                output.push_str(bond_symbol(orders[bond], aromatic[parents[atom]], aromatic[atom]));
+                match directions.get(&bond) {
+                    Some(rising) => output.push(if *rising { '/' } else { '\\' }),
+                    None => output.push_str(bond_symbol(orders[bond], aromatic[parents[atom]], aromatic[atom])),
+                }
             }
             written.push(molecule.atoms[atom].id);
-            write_atom(molecule, &molecule.atoms[atom], aromatic[atom], &mut output);
+            let parent = via.map(|_| parents[atom]);
+            let chirality = marks::chirality(molecule, &tree, atom, parent);
+            write_atom(molecule, &molecule.atoms[atom], aromatic[atom], chirality, &mut output);
             let mut closed = Vec::new();
             for bond in &closures[atom] {
                 let digit = if let Some(digit) = open.remove(bond) {
@@ -151,7 +166,7 @@ pub fn to_smiles_with_order(molecule: &Molecule) -> (String, Vec<AtomId>) {
     (output, written)
 }
 
-fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, output: &mut String) {
+fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, chirality: Option<&str>, output: &mut String) {
     let symbol = if aromatic {
         atom.element.symbol().to_lowercase()
     } else {
@@ -159,6 +174,7 @@ fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, output: &mut Str
     };
     let isotope = molecule.isotope(atom.id);
     let bracket = atom.charge != 0
+        || chirality.is_some()
         || isotope.is_some()
         || !matches!(
             atom.element.symbol(),
@@ -173,6 +189,7 @@ fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, output: &mut Str
         output.push_str(&mass_number.to_string());
     }
     output.push_str(&symbol);
+    output.push_str(chirality.unwrap_or_default());
     // A bracket atom has no implied hydrogens, so the ones the model implies are spelled
     // out. Only for the organic elements: nobody means `[H+]` or a metal to gain any.
     let implied = match atom.element.symbol() {

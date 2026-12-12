@@ -30,6 +30,8 @@ struct SmilesAtom {
     aromatic: bool,
     hydrogens: usize,
     isotope: Option<u16>,
+    /// `Some(true)` for `@@`, `Some(false)` for `@`.
+    clockwise: Option<bool>,
 }
 
 /// A parsed SMILES graph.
@@ -45,6 +47,7 @@ pub struct SmilesGraph {
     pub bonds: Vec<(usize, usize, BondOrder)>,
     hydrogens: Vec<usize>,
     isotopes: Vec<Option<u16>>,
+    stereo: stereo::Marks,
 }
 
 /// Parse a SMILES string.
@@ -64,6 +67,7 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
     let mut branches = Vec::<usize>::new();
     let mut rings = BTreeMap::<u8, (usize, Option<BondOrder>)>::new();
     let mut pending = None::<BondOrder>;
+    let mut marks = stereo::Marks::default();
     let mut index = 0;
     while index < chars.len() {
         let character = chars[index];
@@ -93,12 +97,14 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 index += 1;
             }
             '/' | '\\' => {
+                marks.pending = Some(character == '/');
                 pending = Some(BondOrder::Single);
                 index += 1;
             }
             '.' => {
                 current = None;
                 pending = None;
+                marks.pending = None;
                 index += 1;
             }
             '0'..='9' | '%' => {
@@ -120,9 +126,12 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                         .or(stored)
                         .unwrap_or_else(|| default_order(atoms[atom].aromatic, atoms[other].aromatic));
                     bonds.push((other, atom, order));
+                    marks.close(number, other, atom);
                 } else {
                     rings.insert(number, (atom, pending));
+                    marks.open(number, atom);
                 }
+                marks.pending = None;
                 pending = None;
             }
             '[' => {
@@ -138,7 +147,9 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 let atom = parse_bracket(&body)?;
                 let atom_index = atoms.len();
                 let aromatic = atom.aromatic;
+                let hydrogen = atom.hydrogens == 1;
                 atoms.push(atom);
+                marks.atom(current, atom_index, hydrogen);
                 if let Some(previous) = current {
                     let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, aromatic));
                     bonds.push((previous, atom_index, order));
@@ -161,7 +172,9 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                     aromatic: false,
                     hydrogens: 0,
                     isotope: None,
+                    clockwise: None,
                 });
+                marks.atom(current, atom_index, false);
                 if let Some(previous) = current {
                     bonds.push((previous, atom_index, pending.unwrap_or(BondOrder::Single)));
                 }
@@ -179,7 +192,9 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                     aromatic: true,
                     hydrogens: 0,
                     isotope: None,
+                    clockwise: None,
                 });
+                marks.atom(current, atom_index, false);
                 if let Some(previous) = current {
                     let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, true));
                     bonds.push((previous, atom_index, order));
@@ -204,6 +219,7 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
         return Err(error("empty SMILES"));
     }
     let hydrogens = atoms.iter().map(|atom| atom.hydrogens).collect::<Vec<_>>();
+    marks.clockwise = atoms.iter().map(|atom| atom.clockwise).collect();
     Ok(SmilesGraph {
         atoms: atoms.iter().map(|atom| atom.element).collect(),
         charges: atoms.iter().map(|atom| atom.charge).collect(),
@@ -211,6 +227,7 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
         bonds,
         hydrogens,
         isotopes: atoms.iter().map(|atom| atom.isotope).collect(),
+        stereo: marks,
     })
 }
 
@@ -247,6 +264,7 @@ fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
     let mut hydrogens = 0;
     let mut charge = 0;
     let rest = chars.collect::<String>();
+    let clockwise = rest.find('@').map(|at| rest[at + 1..].starts_with('@'));
     if let Some(position) = rest.find('H') {
         let suffix = &rest[position + 1..];
         let digits = suffix
@@ -285,6 +303,7 @@ fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
         aromatic,
         hydrogens,
         isotope,
+        clockwise,
     })
 }
 
@@ -339,6 +358,7 @@ impl SmilesGraph {
             }
         }
         crate::layout::relax(&mut molecule);
+        self.stereo.apply(&mut molecule, &ids);
         molecule
     }
 
@@ -374,11 +394,18 @@ pub(crate) fn insert_molecule(
         if let (Some(a), Some(b)) = (a, b)
             && let (Some(a), Some(b)) = (ids.get(a), ids.get(b))
         {
-            let _ = document.molecule.add_bond(*a, *b, bond.order);
+            let Ok(added) = document.molecule.add_bond(*a, *b, bond.order) else {
+                continue;
+            };
+            if let Some(added) = document.molecule.bonds.iter_mut().find(|other| other.id == added) {
+                added.stereo = bond.stereo;
+            }
         }
     }
     ids
 }
+
+mod stereo;
 
 #[cfg(test)]
 mod tests;
