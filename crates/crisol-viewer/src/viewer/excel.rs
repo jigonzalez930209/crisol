@@ -2,7 +2,7 @@
 
 use std::io::Cursor;
 
-use calamine::{Data, Reader, open_workbook_auto_from_rs};
+use calamine::{Data, Range, Reader, open_workbook_auto_from_rs};
 
 use super::ViewerError;
 use super::table::{Cell, Sheet, Table, Workbook};
@@ -58,27 +58,44 @@ pub(super) fn workbook(bytes: &[u8]) -> Result<Workbook, ViewerError> {
         let range = workbook
             .worksheet_range(&name)
             .map_err(|error| ViewerError::Spreadsheet(error.to_string()))?;
-        let width = range.width();
-        total_cells = total_cells.saturating_add(range.get_size().0.saturating_mul(range.get_size().1));
+        // The used range starts at the first filled cell; pad up to it so that B3 is
+        // still shown as B3.
+        let (top, left) = origin(&range);
+        let (height, width) = (range.height() + top, range.width() + left);
+        total_cells = total_cells.saturating_add(height.saturating_mul(width));
         if total_cells > MAX_VIEWER_CELLS {
             return Err(ViewerError::Spreadsheet(format!(
                 "the workbook has more than {MAX_VIEWER_CELLS} cells"
             )));
         }
-        let rows: Vec<Vec<Cell>> = range
-            .rows()
-            .map(|row| {
-                let mut cells: Vec<Cell> = row.iter().map(cell).collect();
-                cells.resize(width, Cell::empty());
-                cells
-            })
-            .collect();
+        let rows = place(&range, width);
         sheets.push(Sheet::new(name, Table::new(rows)));
     }
     if sheets.is_empty() {
         return Err(ViewerError::Empty);
     }
     Ok(Workbook::new(sheets))
+}
+
+fn origin(range: &Range<Data>) -> (usize, usize) {
+    range
+        .start()
+        .map_or((0, 0), |(row, column)| (row as usize, column as usize))
+}
+
+/// The used range laid out from A1.
+fn place(range: &Range<Data>, width: usize) -> Vec<Vec<Cell>> {
+    let (top, left) = origin(range);
+    let used = range.rows().map(|row| {
+        let mut cells = vec![Cell::empty(); left];
+        cells.extend(row.iter().map(cell));
+        cells.resize(width, Cell::empty());
+        cells
+    });
+    std::iter::repeat_with(|| vec![Cell::empty(); width])
+        .take(top)
+        .chain(used)
+        .collect()
 }
 
 fn cell(value: &Data) -> Cell {
@@ -92,5 +109,20 @@ fn cell(value: &Data) -> Cell {
         Data::DurationIso(value) => Cell::text(value.clone()),
         Data::Error(error) => Cell::error(error.to_string()),
         Data::Empty => Cell::empty(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cells_keep_their_position_when_the_sheet_starts_late() {
+        let mut range = Range::new((2, 1), (2, 1));
+        range.set_value((2, 1), Data::String("B3".to_owned()));
+        let rows = place(&range, 2);
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.get(2).and_then(|row| row.get(1)), Some(&Cell::text("B3")));
+        assert_eq!(rows.first().and_then(|row| row.first()), Some(&Cell::empty()));
     }
 }
