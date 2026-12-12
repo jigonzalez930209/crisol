@@ -3,6 +3,7 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 use std::fmt;
+use std::net::{Ipv4Addr, Ipv6Addr};
 
 /// Earth radius used by the Web Mercator projection, in meters.
 pub const EARTH_RADIUS: f64 = 6_378_137.0;
@@ -292,29 +293,14 @@ impl TileGrid {
         let Some(rest) = template.strip_prefix("https://") else {
             return Err(GeoError::Url("tile URLs must use https://".to_owned()));
         };
-        let host = rest
+        let authority = rest
             .split(['/', '?', '#'])
             .next()
             .unwrap_or_default()
-            .split('@')
-            .next_back()
-            .unwrap_or_default()
-            .split(':')
+            .rsplit('@')
             .next()
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        let blocked = host.is_empty()
-            || host == "localhost"
-            || host == "::1"
-            || host.starts_with("127.")
-            || host.starts_with("10.")
-            || host.starts_with("192.168.")
-            || host.starts_with("169.254.")
-            || host
-                .strip_prefix("172.")
-                .and_then(|rest| rest.split('.').next())
-                .and_then(|octet| octet.parse::<u8>().ok())
-                .is_some_and(|octet| (16..=31).contains(&octet));
+            .unwrap_or_default();
+        let blocked = is_local_host(authority);
         if blocked {
             return Err(GeoError::Url("tile URL host is local or private".to_owned()));
         }
@@ -323,6 +309,43 @@ impl TileGrid {
             .replace("{x}", &tile.x.to_string())
             .replace("{y}", &tile.y.to_string()))
     }
+}
+
+/// Whether a URL authority (`host[:port]`) points at this machine or a private network.
+fn is_local_host(authority: &str) -> bool {
+    // An IPv6 literal is bracketed and full of colons, so it cannot be cut at the first.
+    if let Some(literal) = authority.strip_prefix('[') {
+        let address = literal.split(']').next().unwrap_or_default();
+        return address.parse::<Ipv6Addr>().map_or(true, |address| {
+            let first = address.segments()[0];
+            address.is_loopback()
+                || address.is_unspecified()
+                || first & 0xfe00 == 0xfc00
+                || first & 0xffc0 == 0xfe80
+                || address.to_ipv4_mapped().is_some_and(is_local_v4)
+        });
+    }
+    let host = authority
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if let Ok(address) = host.parse::<Ipv4Addr>() {
+        return is_local_v4(address);
+    }
+    // Shorthand addresses (`127.1`, `2130706433`, `0x7f000001`) still resolve.
+    let numeric = host.split('.').all(|label| {
+        label.strip_prefix("0x").map_or_else(
+            || label.bytes().all(|byte| byte.is_ascii_digit()),
+            |hex| hex.bytes().all(|byte| byte.is_ascii_hexdigit()),
+        )
+    });
+    numeric || host == "localhost" || host.ends_with(".localhost")
+}
+
+fn is_local_v4(address: Ipv4Addr) -> bool {
+    address.is_loopback() || address.is_private() || address.is_link_local() || address.is_unspecified()
 }
 
 /// Why GeoJSON could not be read.
@@ -408,5 +431,40 @@ mod tests {
     fn an_unsupported_geometry_is_reported() {
         let error = GeoJson::parse(r#"{"type":"CircularString","coordinates":[]}"#).expect_err("error");
         assert!(matches!(error, GeoError::Unsupported(_)));
+    }
+}
+
+#[cfg(test)]
+mod host_tests {
+    use super::*;
+
+    #[test]
+    fn local_hosts_are_blocked_and_public_names_are_not() {
+        let grid = TileGrid::new(1);
+        let tile = grid.tile_for(0.0, 0.0);
+        let allowed = |host: &str| grid.try_url(&format!("https://{host}/{{z}}/{{x}}/{{y}}"), tile).is_ok();
+        for host in [
+            "[::1]:8080",
+            "[fd00::1]",
+            "[fe80::1]",
+            "[::ffff:10.0.0.1]",
+            "127.0.0.1",
+            "127.1",
+            "0x7f000001",
+            "10.0.0.5:443",
+            "172.16.0.1",
+            "LocalHost.",
+            "user@192.168.1.1",
+        ] {
+            assert!(!allowed(host), "{host}");
+        }
+        for host in [
+            "tile.openstreetmap.org",
+            "10.tiles.example.com",
+            "[2606:4700::1111]",
+            "172.32.0.1",
+        ] {
+            assert!(allowed(host), "{host}");
+        }
     }
 }
