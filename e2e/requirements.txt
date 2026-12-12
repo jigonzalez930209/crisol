@@ -1,0 +1,8 @@
+maturin>=1.8,<2
+pytest>=8
+pillow
+python-xlib
+websockets>=13
+openpyxl
+pyarrow
+rdkit
