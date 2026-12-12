@@ -22,6 +22,23 @@ pub(crate) struct HostApp {
     pub(crate) theme: ThemeState,
     pub(crate) on_event: Option<EventCallback>,
     pub(crate) on_frame: Option<FrameCallback>,
+    /// The title the native window was last given.
+    pub(crate) title: String,
+}
+
+/// How often a spec loaded from a file is checked for changes while the window idles.
+#[cfg(not(target_arch = "wasm32"))]
+const RELOAD_POLL: std::time::Duration = std::time::Duration::from_millis(500);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl HostApp {
+    /// Send the window title when an action, a patch, or a reload changed it.
+    fn sync_title(&mut self, ctx: &egui::Context) {
+        if self.host.spec.window.title != self.title {
+            self.title.clone_from(&self.host.spec.window.title);
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(self.title.clone()));
+        }
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -29,12 +46,18 @@ impl eframe::App for HostApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.theme.sync_system(ctx);
         let _ = self.host.reload_if_changed();
+        // Without this an idle window never repaints, so an edited file went unnoticed.
+        if self.host.source().is_some() {
+            ctx.request_repaint_after(RELOAD_POLL);
+        }
+        self.sync_title(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         if self.host.apply_actions() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
+        self.sync_title(ui.ctx());
         self.host.ui(ui);
         if let Some(callback) = &mut self.on_event {
             for event in self.host.poll_events() {
@@ -463,3 +486,6 @@ impl Host {
         self.values.get(id).and_then(serde_json::Value::as_f64).unwrap_or(0.0)
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests;

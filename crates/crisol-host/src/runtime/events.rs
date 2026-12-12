@@ -18,6 +18,13 @@ pub enum HostAction {
     Toast(ToastSpec),
     /// Change the window title.
     SetTitle(String),
+    /// Register or replace a named dataset.
+    SetDataset {
+        /// Dataset name.
+        name: String,
+        /// The rows.
+        dataset: crisol_core::data::Dataset,
+    },
     /// Request another frame.
     Repaint,
     /// Close the window.

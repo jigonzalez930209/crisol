@@ -14,8 +14,9 @@ use crate::access::{AccessNode, accessibility_tree, to_json};
 use crate::automation::Automation;
 pub use crate::permissions::Permissions;
 
-mod policy;
-use policy::{declared_commands, disabled_commands, patch_path_is_allowed, patch_paths};
+pub(crate) mod policy;
+pub use policy::destructive_commands;
+use policy::{check_patch_effect, declared_commands, disabled_commands, patch_path_is_allowed, patch_paths};
 
 fn queue_command(host: &mut Host, id: &str) {
     let _ = host.handle(Message::Request {
@@ -158,6 +159,7 @@ impl McpServer {
                 "capabilities": { "tools": {} },
                 "serverInfo": { "name": "crisol", "version": env!("CARGO_PKG_VERSION") }
             })),
+            "ping" => Ok(json!({})),
             "tools/list" => Ok(json!({ "tools": tools() })),
             "tools/call" => self
                 .call_tool(request.get("params").cloned().unwrap_or(Value::Null))
@@ -301,7 +303,7 @@ impl McpServer {
                     }
                 }
                 self.host
-                    .apply(&patch)
+                    .apply_checked(&patch, check_patch_effect)
                     .map_err(|error| ToolError::Host(error.to_string()))?;
                 Ok("patch applied".to_owned())
             }

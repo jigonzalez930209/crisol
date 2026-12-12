@@ -15,9 +15,9 @@ use serde_json::Value;
 #[cfg(feature = "ui")]
 use crate::custom::CustomWidgetRegistry;
 use crate::data::Datasets;
-use crate::patch::Patch;
 use crate::spec::{HostSpec, SPEC_VERSION, ToastSpec};
 
+mod apply;
 mod events;
 mod messages;
 #[cfg(feature = "ui")]
@@ -242,6 +242,14 @@ impl Host {
                     }
                 }
                 HostAction::Toast(toast) => self.push_toast(&toast),
+                HostAction::SetDataset { name, dataset } => {
+                    if let Err(error) = self.try_set_dataset(name, dataset) {
+                        self.push_event(HostEvent::Custom {
+                            kind: "host.error".to_owned(),
+                            payload: Value::String(error.to_string()),
+                        });
+                    }
+                }
                 HostAction::SetTitle(title) => {
                     self.spec.window.title = title;
                     self.json["window"]["title"] = Value::String(self.spec.window.title.clone());
@@ -261,48 +269,6 @@ impl Host {
     /// A revision that changes with every patch or reload.
     pub fn revision(&self) -> u64 {
         self.revision
-    }
-
-    /// Apply a patch to the spec, validating the result before replacing it.
-    ///
-    /// # Errors
-    /// When the patch or the resulting spec is invalid.
-    pub fn apply(&mut self, patch: &Patch) -> Result<(), HostError> {
-        let mut candidate = self.json.clone();
-        patch
-            .apply(&mut candidate)
-            .map_err(|error| HostError::Patch(error.to_string()))?;
-        // `serde_json` bounds the depth of text it parses, but successive patches can nest
-        // a value one level deeper each time; rendering and dropping recurse on it.
-        check_spec_json(&candidate).map_err(|error| HostError::Patch(error.to_string()))?;
-        let spec: HostSpec =
-            serde_json::from_value(candidate.clone()).map_err(|error| HostError::Spec(error.to_string()))?;
-        if spec.version > SPEC_VERSION {
-            return Err(HostError::UnsupportedVersion(spec.version));
-        }
-        // Widgets the patch did not touch keep what the user typed or picked; a widget
-        // whose seeded value changed takes the new one.
-        let (mut old_values, mut old_tabs) = (BTreeMap::new(), BTreeMap::new());
-        seed::seed_widgets(&self.spec.widgets, &mut old_values, &mut old_tabs);
-        let (user_values, user_tabs) = (std::mem::take(&mut self.values), std::mem::take(&mut self.tabs));
-        self.json = candidate;
-        self.spec = spec;
-        self.seed_values();
-        for (id, value) in user_values {
-            if old_values.get(&id) == Some(&value) {
-                continue;
-            }
-            if old_values.contains_key(&id) && old_values.get(&id) == self.values.get(&id) {
-                self.values.insert(id, value);
-            }
-        }
-        for (id, index) in user_tabs {
-            if old_tabs.get(&id) == self.tabs.get(&id) && self.tabs.contains_key(&id) {
-                self.tabs.insert(id, index);
-            }
-        }
-        self.revision = self.revision.wrapping_add(1);
-        Ok(())
     }
 
     /// Replace the spec.

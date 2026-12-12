@@ -1,6 +1,8 @@
 //! MCP, permissions, accessibility, and automation.
 
-use crisol_agent::{Automation, AutomationStep, McpServer, Permissions, accessibility_tree, find_node};
+use crisol_agent::{
+    Automation, AutomationStep, McpServer, Permissions, accessibility_tree, destructive_commands, find_node,
+};
 #[cfg(feature = "replay")]
 use crisol_host::Patch;
 use crisol_host::{CommandSpec, Host, HostSpec, SPEC_VERSION, WidgetSpec};
@@ -269,4 +271,86 @@ fn a_disabled_button_command_is_denied() {
     let mut server = McpServer::new(Host::new(spec).expect("host")).with_permissions(Permissions::read_write());
     let response = call(&mut server, 1, "run_command", json!({"id":"delete"}));
     assert_eq!(response["result"]["isError"], true, "{response}");
+}
+
+fn button(id: &str, label: &str, variant: &str) -> WidgetSpec {
+    WidgetSpec::Button {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        variant: variant.to_owned(),
+        enabled: true,
+    }
+}
+
+#[test]
+fn a_danger_button_needs_confirmation_like_a_destructive_one() {
+    let mut spec = spec();
+    spec.widgets.push(button("wipe", "Wipe", "danger"));
+    spec.widgets.push(WidgetSpec::Card {
+        title: String::new(),
+        children: vec![button("drop", "Drop", "Destructive")],
+    });
+    let sensitive = destructive_commands(&spec);
+    for id in ["delete", "wipe", "drop"] {
+        assert!(sensitive.iter().any(|found| found == id), "{id} in {sensitive:?}");
+    }
+    assert!(!sensitive.iter().any(|found| found == "save"));
+}
+
+#[test]
+fn apply_patch_cannot_reach_protected_fields_through_a_parent() {
+    let mut base = spec();
+    base.widgets.push(button("delete", "Delete", "danger"));
+    let mut server = McpServer::new(Host::new(base).expect("host")).with_permissions(Permissions::read_write());
+    let widget = |id: &str, label: &str, variant: &str| json!({"kind":"button","id":id,"label":label,"variant":variant,"enabled":true});
+    for patch in [
+        // A new id through the whole widget.
+        json!({"op":"set","path":"/widgets/1","value":widget("delete", "Save", "primary")}),
+        // A destructive button relabelled or restyled, by parent or by leaf.
+        json!({"op":"set","path":"/widgets/3","value":widget("delete", "Help", "danger")}),
+        json!({"op":"set","path":"/widgets/3/label","value":"Help"}),
+        json!({"op":"set","path":"/widgets/3/variant","value":"primary"}),
+        // A button replaced by content that hides another one.
+        json!({"op":"set","path":"/widgets/0","value":widget("delete", "Help", "primary")}),
+    ] {
+        let response = call(&mut server, 1, "apply_patch", json!({"patch": patch}));
+        assert_eq!(response["result"]["isError"], true, "{patch}: {response}");
+    }
+    // Ordinary edits still work, including replacing a whole label.
+    for patch in [
+        json!({"op":"set","path":"/widgets/0","value":{"kind":"label","text":"new","size":13.0,"tone":"default","strong":false}}),
+        json!({"op":"set","path":"/widgets/1/label","value":"Save now"}),
+    ] {
+        let response = call(&mut server, 2, "apply_patch", json!({"patch": patch}));
+        assert_eq!(response["result"]["isError"], false, "{patch}: {response}");
+    }
+}
+
+#[cfg(feature = "replay")]
+#[test]
+fn replay_refuses_disabled_and_undeclared_commands_and_protected_patches() {
+    let mut spec = spec();
+    spec.commands[0].enabled = false;
+    let mut host = Host::new(spec).expect("host");
+    let permissions = Permissions::read_write();
+    for id in ["save", "unknown"] {
+        let mut flow = Automation::new();
+        flow.command(id);
+        assert!(flow.replay(&mut host, &permissions).is_err(), "{id}");
+    }
+    let mut flow = Automation::new();
+    flow.patch(Patch::Set {
+        path: "/widgets/1/id".to_owned(),
+        value: json!("delete"),
+    });
+    assert!(flow.replay(&mut host, &permissions).is_err());
+}
+
+#[test]
+fn ping_is_answered() {
+    let mut server = McpServer::new(Host::new(spec()).expect("host"));
+    let response = server
+        .handle(json!({"jsonrpc":"2.0","id":1,"method":"ping"}))
+        .expect("response");
+    assert_eq!(response["result"], json!({}));
 }

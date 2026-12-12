@@ -15,7 +15,7 @@
           "type": "boolean"
         },
         "enabled": {
-          "default": false,
+          "default": true,
           "description": "Enabled state.",
           "type": "boolean"
         },

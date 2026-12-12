@@ -2,27 +2,8 @@
 
 use std::process::ExitCode;
 
-use crisol_agent::{McpServer, Permissions};
-use crisol_host::{Host, WidgetSpec};
-
-fn destructive_buttons(widgets: &[WidgetSpec], ids: &mut Vec<String>) {
-    for widget in widgets {
-        match widget {
-            WidgetSpec::Button { id, variant, .. } if variant.eq_ignore_ascii_case("destructive") => {
-                ids.push(id.clone());
-            }
-            WidgetSpec::Row { children, .. }
-            | WidgetSpec::Column { children, .. }
-            | WidgetSpec::Card { children, .. } => destructive_buttons(children, ids),
-            WidgetSpec::Tabs { children, .. } => {
-                for group in children {
-                    destructive_buttons(group, ids);
-                }
-            }
-            _ => {}
-        }
-    }
-}
+use crisol_agent::{McpServer, Permissions, destructive_commands};
+use crisol_host::Host;
 
 fn main() -> ExitCode {
     let mut spec = None;
@@ -67,16 +48,7 @@ fn main() -> ExitCode {
         permissions = permissions.allow_commands(allow);
     }
     if !read_only {
-        let mut sensitive = host
-            .spec()
-            .commands
-            .iter()
-            .filter(|command| command.category.eq_ignore_ascii_case("destructive"))
-            .map(|command| command.id.clone())
-            .collect::<Vec<_>>();
-        // A destructive button is not a `CommandSpec`; omitting it let the agent invoke
-        // the same handler with no confirmation.
-        destructive_buttons(&host.spec().widgets, &mut sensitive);
+        let sensitive = destructive_commands(host.spec());
         // Prefer a file: environment variables are visible to other processes and
         // often end up in crash reports. `CRISOL_CONFIRM` remains as a fallback.
         let token = std::env::var("CRISOL_CONFIRM_FILE")
