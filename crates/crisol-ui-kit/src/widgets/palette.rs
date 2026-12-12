@@ -272,6 +272,21 @@ pub fn show_palette<T: Clone>(
             spread: 0,
             color: Color32::from_black_alpha(60),
         });
+    // The highlighted row lives in egui memory, next to the query it belongs to.
+    let cursor = Id::unique("workbench_palette_cursor");
+    let (seen, mut selected) = ctx
+        .data_mut(|data| data.get_temp::<(String, usize)>(cursor))
+        .unwrap_or_default();
+    if seen != state.query {
+        selected = 0;
+    }
+    // Taken before the text field sees them.
+    let (up, down) = ctx.input_mut(|input| {
+        (
+            input.count_and_consume_key(egui::Modifiers::NONE, Key::ArrowUp),
+            input.count_and_consume_key(egui::Modifiers::NONE, Key::ArrowDown),
+        )
+    });
     let dialog = Modal::new(Id::unique("workbench_palette"))
         .frame(frame)
         .show(ctx, |ui| {
@@ -294,6 +309,9 @@ pub fn show_palette<T: Clone>(
             text_field(ui, &mut state.query, labels.hint, ui.available_width()).request_focus();
             ui.add_space(8.0);
             let matches = fuzzy_filter(items, &state.query, &state.recent);
+            selected = (selected + down)
+                .saturating_sub(up)
+                .min(matches.len().saturating_sub(1));
             ScrollArea::vertical()
                 .max_height(300.0)
                 .auto_shrink([false, true])
@@ -307,9 +325,12 @@ pub fn show_palette<T: Clone>(
                             Sense::click(),
                         );
                         response.widget_info(|| {
-                            egui::WidgetInfo::selected(egui::Role::ListBoxOption, true, index == 0, &item.label)
+                            egui::WidgetInfo::selected(egui::Role::ListBoxOption, true, index == selected, &item.label)
                         });
-                        if index == 0 {
+                        if index == selected {
+                            if up + down > 0 {
+                                response.scroll_to_me(None);
+                            }
                             ui.painter().rect_filled(
                                 rect,
                                 crate::style::get(ui.ctx()).item(),
@@ -348,7 +369,7 @@ pub fn show_palette<T: Clone>(
                     }
                 });
             if ctx.input(|input| input.key_pressed(Key::Enter))
-                && let Some(item) = matches.first()
+                && let Some(item) = matches.get(selected)
             {
                 state.record(item.label.clone());
                 chosen = Some(item.value.clone());
@@ -359,6 +380,13 @@ pub fn show_palette<T: Clone>(
         keep_open = false;
     }
     state.open = keep_open;
+    ctx.data_mut(|data| {
+        if keep_open {
+            data.insert_temp(cursor, (state.query.clone(), selected));
+        } else {
+            data.remove::<(String, usize)>(cursor);
+        }
+    });
     chosen
 }
 
@@ -449,3 +477,6 @@ mod tests {
         assert_eq!(labels("ctrl+s"), ["Save", "Open Folder…"]);
     }
 }
+
+#[cfg(test)]
+mod keyboard_tests;

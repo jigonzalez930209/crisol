@@ -433,7 +433,10 @@ fn compare_cells(left: CellValue<'_>, right: CellValue<'_>) -> std::cmp::Orderin
         (CellValue::Null, CellValue::Null) => Ordering::Equal,
         (CellValue::Null, _) => Ordering::Greater,
         (_, CellValue::Null) => Ordering::Less,
-        (CellValue::Float(left), CellValue::Float(right)) => left.partial_cmp(&right).unwrap_or(Ordering::Equal),
+        // NaN sorts after every number; calling it equal to all of them broke the order.
+        (CellValue::Float(left), CellValue::Float(right)) => left
+            .partial_cmp(&right)
+            .unwrap_or_else(|| left.is_nan().cmp(&right.is_nan())),
         (CellValue::Int(left), CellValue::Int(right)) => left.cmp(&right),
         (CellValue::Bool(left), CellValue::Bool(right)) => left.cmp(&right),
         (CellValue::Text(left), CellValue::Text(right)) | (CellValue::Category(left), CellValue::Category(right)) => {

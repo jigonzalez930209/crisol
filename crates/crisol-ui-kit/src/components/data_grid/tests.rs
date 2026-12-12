@@ -71,3 +71,33 @@ fn json_copy_is_an_array_of_objects() {
     assert!(json.contains("\"v\": 0.4"));
     assert!(json.contains("\"name\": \"b\""));
 }
+
+#[test]
+fn numbers_stay_sorted_around_nan() {
+    let values: Vec<f64> = (0..300)
+        .map(|index| {
+            if index % 3 == 0 {
+                f64::NAN
+            } else {
+                f64::from(index * 7919 % 300)
+            }
+        })
+        .collect();
+    let data = crisol_core::data::Dataset::from_columns([crisol_core::data::Column::floats("v", values)]);
+    let state = DataGridState {
+        sort: Some((0, SortDirection::Ascending)),
+        ..DataGridState::default()
+    };
+    let sorted: Vec<f64> = state
+        .visible_rows(&data)
+        .expect("rows")
+        .into_iter()
+        .filter_map(|row| match data.cell(row, 0) {
+            crisol_core::data::CellValue::Float(value) => Some(value),
+            _ => None,
+        })
+        .collect();
+    let numbers = sorted.iter().take_while(|value| !value.is_nan()).count();
+    assert!(sorted.iter().skip(numbers).all(|value| value.is_nan()));
+    assert!(sorted.windows(2).take(numbers - 1).all(|pair| pair[0] <= pair[1]));
+}
