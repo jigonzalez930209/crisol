@@ -174,7 +174,7 @@ impl Default for ThemeSpec {
 
 /// One command.
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 #[non_exhaustive]
 /// # Example
@@ -198,6 +198,22 @@ pub struct CommandSpec {
     pub enabled: bool,
     /// Checked state.
     pub checked: bool,
+}
+
+impl Default for CommandSpec {
+    // Enabled unless the spec says otherwise; a derived `false` made every command that
+    // omitted the field unrunnable by an agent.
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            title: String::new(),
+            category: String::new(),
+            shortcut: None,
+            when: None,
+            enabled: true,
+            checked: false,
+        }
+    }
 }
 
 /// One top-level menu.
@@ -461,4 +477,13 @@ pub struct ToastSpec {
     pub title: String,
     /// Description.
     pub description: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_command_without_the_enabled_field_is_enabled() {
+        let command: super::CommandSpec = serde_json::from_str(r#"{"id":"save"}"#).expect("command");
+        assert!(command.enabled);
+    }
 }

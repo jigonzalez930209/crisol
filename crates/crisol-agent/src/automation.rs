@@ -11,6 +11,10 @@ use crisol_host::{Host, HostEvent, Message, Request};
 
 use crate::access::{AccessNode, find_node};
 #[cfg(feature = "replay")]
+use crate::mcp::policy::{
+    check_patch_effect, declared_commands, disabled_commands, patch_path_is_allowed, patch_paths,
+};
+#[cfg(feature = "replay")]
 use crisol_core::agent::Permissions;
 
 /// One recorded step.
@@ -76,18 +80,20 @@ impl Automation {
     #[cfg(feature = "replay")]
     pub fn replay(&self, host: &mut Host, permissions: &Permissions) -> Result<Vec<HostEvent>, AutomationError> {
         let mut events = Vec::new();
+        // Frozen before the first step, as MCP freezes them at startup: a patch step
+        // cannot declare a command and then run it.
+        let declared = declared_commands(host.spec());
+        let disabled = disabled_commands(host.spec());
         for step in &self.steps {
             match step {
                 AutomationStep::Command { id } => {
                     // A recorded flow is still untrusted input: it must obey the same
                     // allow-list, read-only flag, and confirmation policy as MCP.
-                    if permissions.read_only
-                        || permissions.sensitive_commands.contains(id)
-                        || permissions
-                            .allowed_commands
-                            .as_ref()
-                            .is_some_and(|allowed| !allowed.contains(id))
-                    {
+                    let permitted = permissions.allowed_commands.as_ref().map_or_else(
+                        || declared.contains(id) && !disabled.contains(id),
+                        |allowed| allowed.contains(id),
+                    );
+                    if permissions.read_only || permissions.sensitive_commands.contains(id) || !permitted {
                         return Err(AutomationError::Denied(id.clone()));
                     }
                     let _ = host.handle(Message::Request {
@@ -99,7 +105,10 @@ impl Automation {
                     if permissions.read_only {
                         return Err(AutomationError::Denied("apply_patch".to_owned()));
                     }
-                    host.apply(patch)
+                    if let Some(path) = patch_paths(patch).into_iter().find(|path| !patch_path_is_allowed(path)) {
+                        return Err(AutomationError::Denied(path.to_owned()));
+                    }
+                    host.apply_checked(patch, check_patch_effect)
                         .map_err(|error| AutomationError::Patch(error.to_string()))?;
                 }
             }
