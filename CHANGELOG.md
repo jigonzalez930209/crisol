@@ -7,7 +7,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [Unreleased]
+## [1.18.0] - 2026-12-12
+
+The result of a full review of the workbench, and 3D chemistry. `crisol-core` 1.6.0,
+`crisol-chem-core`, `crisol-chem2d` and `crisol-mol3d` 1.1.0, and the new
+`crisol-sciform` 1.0.0.
+
+### Security
+
+- **Agents:** `danger` buttons need confirmation like `destructive` ones; `apply_patch` and
+  replay are judged by their effect, so replacing a parent object no longer disarms a
+  protected control; replay obeys disabled and undeclared commands.
+- **Map tiles:** IPv6 literals and shorthand addresses of local hosts are blocked.
 
 ### Added
 
@@ -24,27 +35,8 @@ All notable changes to this project are documented here. The format follows
 - `open_directions`, `bond_length` and `add_hydrogens` in `crisol-chem-core`.
 - `to_smiles`, `to_smiles_with_order`, `implicit_hydrogens`, `target_valence` and
   `valence_issues` in `crisol-chem-core`, so they no longer need the editor.
-
-### Fixed
-
-- Inserting a SMILES dropped the wedge of its bonds.
-- The 3D viewer drew distant atoms translucent, and drew bonds without depth order.
-  Ball-and-stick atoms are smaller, so bonds between neighbours show.
-
-## [1.18.0] - 2026-12-12
-
-The result of a full review of the workbench. `crisol-core` 1.6.0, `crisol-chem-core`
-and `crisol-chem2d` 1.1.0, `crisol-mol3d` 1.0.2.
-
-### Security
-
-- **Agents:** `danger` buttons need confirmation like `destructive` ones; `apply_patch` and
-  replay are judged by their effect, so replacing a parent object no longer disarms a
-  protected control; replay obeys disabled and undeclared commands.
-- **Map tiles:** IPv6 literals and shorthand addresses of local hosts are blocked.
-
-### Added
-
+- `crisol_mol3d::gpu::enable`, `gpu::set_sample_count`, `Renderer3D` at the crate root and
+  `Mol3dView::pick_atom`. The `viewer`, `builder3d` and `studio` examples draw on the GPU.
 - **Isotopes** in SMILES, molfile (`M  ISO`, `MASS=`), CDXML, drawn labels and masses
   (`Molecule::isotope`, `Molecule::set_isotope`).
 - `Host::apply_checked`, `HostAction::SetDataset`, `destructive_commands`,
@@ -53,6 +45,24 @@ and `crisol-chem2d` 1.1.0, `crisol-mol3d` 1.0.2.
 
 ### Fixed
 
+- Inserting a SMILES dropped the wedge of its bonds.
+- The 3D viewer drew distant atoms translucent, and drew bonds without depth order.
+  Ball-and-stick atoms are smaller, so bonds between neighbours show.
+- **2D editor:** the chain tool clicked on a drawn atom stacked a new chain on top of it;
+  it now grows from that atom (`Chem2dEditor::attach_chain`, `Command::AttachChain`). A
+  quick drag from an atom with the bond or select tool started from the empty point the
+  pointer had reached instead of the atom. A new chain length applies at once.
+- **3D GPU renderer:** it never drew, because its callback was not wrapped in
+  `egui_wgpu::Callback`. Bonds now intersect their capsule exactly, the ends of licorice
+  sticks are round, the composite follows the target's sRGB and MSAA settings, and the
+  scene is supersampled 2×2 with a box filter. Textures and buffers are reused between
+  frames.
+- **3D CPU painter:** bonds are shaded cylinders with soft edges, and licorice has round
+  joints at the atoms.
+- **3D builder:** an orbit stopped when the turning molecule brought an atom under the
+  point where the drag began.
+- **Title bar:** the whole bar drags the window, and the window controls are full-height
+  buttons with crisp vector glyphs.
 - **SMILES export** writes the molecule it was given, and the parser no longer makes a
   substituent bond aromatic.
 - **Keyboard:** modifiers no longer end a chord sequence or get recorded; Ctrl+C, X and V

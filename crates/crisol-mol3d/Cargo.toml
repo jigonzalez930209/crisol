@@ -29,5 +29,6 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 crisol-sciform = { path = "../crisol-sciform", default-features = false }
 naga = { version = "30", features = ["wgsl-in"] }
 pollster = "1"
-eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "wgpu", "x11", "wayland", "default_fonts", "clipboard"] }
 serde_json = "1"
+egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }

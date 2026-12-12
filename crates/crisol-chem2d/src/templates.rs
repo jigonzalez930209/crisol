@@ -266,6 +266,41 @@ pub fn add_chain(molecule: &mut Molecule2D, start: [f64; 2], count: usize, angle
     ids
 }
 
+/// Grow a zigzag carbon chain of `count` new atoms from the existing atom `anchor`.
+///
+/// The first new bond leaves `anchor` in the direction with the most free space, at the
+/// 120 degree bond angle, and the chain keeps zigzagging from there. Returns the new
+/// atoms in chain order, or nothing when `anchor` does not exist.
+pub fn attach_chain(molecule: &mut Molecule2D, anchor: AtomId, count: usize) -> Vec<AtomId> {
+    let count = count.clamp(1, MAX_CHAIN);
+    let Some(entry) = molecule.atom(anchor) else {
+        return Vec::new();
+    };
+    let origin = [entry.position[0], entry.position[1]];
+    let step = 1.5;
+    let first = sprout_angle(molecule, anchor, step).unwrap_or(0.0);
+    // The chain's main axis leans 30 degrees off the first bond, as in `add_chain`, whose
+    // first bond leans +30 degrees from its axis.
+    let axis = first - std::f64::consts::FRAC_PI_6;
+    let carbon = Element::from_symbol("C").expect("carbon");
+    let mut ids = Vec::with_capacity(count);
+    let mut position = origin;
+    for index in 0..count {
+        let lean = if index.is_multiple_of(2) { 1.0 } else { -1.0 } * std::f64::consts::FRAC_PI_6;
+        position = [
+            position[0] + step * (axis + lean).cos(),
+            position[1] + step * (axis + lean).sin(),
+        ];
+        ids.push(molecule.add_atom(carbon, [position[0], position[1], 0.0]));
+    }
+    let mut previous = anchor;
+    for id in &ids {
+        let _ = molecule.add_bond(previous, *id, BondOrder::Single);
+        previous = *id;
+    }
+    ids
+}
+
 /// Snap an angle to the nearest multiple of `step_degrees`.
 pub fn snap_angle(angle: f64, step_degrees: f64) -> f64 {
     if !step_degrees.is_finite() || step_degrees.abs() <= f64::EPSILON {

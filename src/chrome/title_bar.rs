@@ -101,6 +101,17 @@ pub fn show_title_bar(
     let mut output = TitleBarOutput::default();
     ui.painter().rect_filled(rect, 0.0, ui.visuals().panel_fill);
 
+    // The whole bar is a drag surface. It is registered before the menus and buttons,
+    // so they (added later) win the hit test and only the empty space drags the window.
+    let drag = rect;
+    let response = ui.interact(drag, ui.scope_id().with("title_bar_drag"), Sense::click_and_drag());
+    if response.drag_started_by(egui::PointerButton::Primary) {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+    if response.double_clicked() {
+        output.window = Some(WindowAction::ToggleMaximize);
+    }
+
     let left_edge = ui
         .scope_builder(
             UiBuilder::new()
@@ -126,10 +137,10 @@ pub fn show_title_bar(
                 .max_rect(rect)
                 .layout(Layout::right_to_left(Align::Center)),
             |ui| {
-                ui.spacing_mut().item_spacing = Vec2::new(2.0, 0.0);
-                ui.add_space(1.0);
+                ui.spacing_mut().item_spacing = Vec2::ZERO;
+                let height = ui.max_rect().height();
                 let labels = bar.labels;
-                if window_button(ui, icons, "close", true, labels.close) {
+                if window_button(ui, icons, height, "close", true, labels.close) {
                     output.window = Some(WindowAction::Close);
                 }
                 let (icon, tooltip) = if bar.maximized {
@@ -137,15 +148,14 @@ pub fn show_title_bar(
                 } else {
                     ("maximize", labels.maximize)
                 };
-                if window_button(ui, icons, icon, false, tooltip) {
+                if window_button(ui, icons, height, icon, false, tooltip) {
                     output.window = Some(WindowAction::ToggleMaximize);
                 }
-                if window_button(ui, icons, "minimize", false, labels.minimize) {
+                if window_button(ui, icons, height, "minimize", false, labels.minimize) {
                     output.window = Some(WindowAction::Minimize);
                 }
-                ui.add_space(6.0);
-                ui.separator();
-                ui.add_space(4.0);
+                ui.add_space(8.0);
+                ui.spacing_mut().item_spacing = Vec2::new(2.0, 0.0);
                 right(ui, icons);
                 ui.add_space(2.0);
             },
@@ -154,20 +164,6 @@ pub fn show_title_bar(
         .rect
         .left();
 
-    // Only the center is a drag surface: covering the whole bar stole clicks from the
-    // history and workbench buttons.
-    let center = rect.center().x;
-    let drag_left = (center - 70.0).max(rect.left() + 8.0);
-    let drag_right = (center + 70.0).min(rect.right() - 8.0).max(drag_left);
-    let drag = Rect::from_min_max(egui::pos2(drag_left, rect.top()), egui::pos2(drag_right, rect.bottom()));
-    let response = ui.interact(drag, ui.scope_id().with("title_bar_drag"), Sense::click_and_drag());
-    if response.drag_started() {
-        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
-    }
-    if response.double_clicked() {
-        output.window = Some(WindowAction::ToggleMaximize);
-    }
-
     if let Some(pill) = bar.pill {
         let center = egui::pos2((right_edge - 58.0).max(left_edge + 12.0), rect.center().y);
         output.pill_clicked = pill_button(ui, icons, center, &pill);
@@ -175,7 +171,7 @@ pub fn show_title_bar(
     if !bar.title.is_empty() {
         let marker = if bar.dirty { " •" } else { "" };
         ui.painter().text(
-            drag.center(),
+            rect.center(),
             Align2::CENTER_CENTER,
             format!("{}{marker}", bar.title),
             crate::style::get(ui.ctx()).font(12.5),
@@ -211,12 +207,15 @@ pub fn title_menu(ui: &mut Ui, label: &str, min_width: f32, add: impl FnOnce(&mu
 
 /// A 44×32 pt window control: transparent at rest, hover fill on hover; the close
 /// button turns red (#C42B1C) with a white glyph.
-fn window_button(ui: &mut Ui, icons: &mut Icons, icon: &str, close: bool, tooltip: &str) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(WINDOW_BUTTON_WIDTH, WINDOW_BUTTON_HEIGHT), Sense::click());
+fn window_button(ui: &mut Ui, icons: &mut Icons, height: f32, icon: &str, close: bool, tooltip: &str) -> bool {
+    // Full bar height and flush with each other and the window edge, like native controls.
+    let size = Vec2::new(WINDOW_BUTTON_WIDTH, height.max(WINDOW_BUTTON_HEIGHT));
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, tooltip));
     let hovered = response.hovered();
     let fill = match (hovered, close) {
         (true, true) => Color32::from_rgb(196, 43, 28),
+        (true, false) if response.is_pointer_button_down_on() => ui.visuals().widgets.active.weak_bg_fill,
         (true, false) => ui.visuals().widgets.hovered.weak_bg_fill,
         (false, _) => Color32::TRANSPARENT,
     };
@@ -226,7 +225,8 @@ fn window_button(ui: &mut Ui, icons: &mut Icons, icon: &str, close: bool, toolti
     } else {
         ui.visuals().text_color()
     };
-    icons.put(ui, icon, rect.center(), ICON_SMALL, color);
+    paint_window_glyph(ui, icon, rect.center(), color);
+    let _ = icons;
     response.on_hover_text(tooltip).clicked()
 }
 
@@ -269,4 +269,49 @@ fn pill_button(ui: &mut Ui, icons: &mut Icons, center: egui::Pos2, pill: &Pill<'
         response.on_hover_text(pill.tooltip)
     };
     response.clicked()
+}
+
+/// Window-control glyphs drawn as 1 px vector strokes in a 10 × 10 box, snapped to the
+/// pixel grid, so minimize, maximize, restore and close share one weight and size on
+/// every platform and scale factor.
+fn paint_window_glyph(ui: &Ui, icon: &str, center: egui::Pos2, color: Color32) {
+    let ppp = ui.ctx().pixels_per_point();
+    let snap = |v: f32| ((v * ppp).round() + 0.5) / ppp;
+    let stroke = egui::Stroke::new(1.0 / ppp * ppp.round().max(1.0), color);
+    let c = egui::pos2(snap(center.x), snap(center.y));
+    let h = 5.0;
+    let painter = ui.painter();
+    match icon {
+        "minimize" => {
+            painter.hline(c.x - h..=c.x + h, c.y, stroke);
+        }
+        "maximize" => {
+            painter.rect_stroke(
+                Rect::from_center_size(c, Vec2::splat(2.0 * h)),
+                0.0,
+                stroke,
+                egui::StrokeKind::Middle,
+            );
+        }
+        "restore" => {
+            let front = Rect::from_min_size(egui::pos2(c.x - h, c.y - h + 2.0), Vec2::splat(2.0 * h - 2.0));
+            painter.rect_stroke(front, 0.0, stroke, egui::StrokeKind::Middle);
+            // The back window: only the edges not hidden by the front one.
+            let (l, t, r) = (c.x - h + 2.0, c.y - h, c.x + h);
+            painter.line_segment([egui::pos2(l, front.top()), egui::pos2(l, t)], stroke);
+            painter.line_segment([egui::pos2(l, t), egui::pos2(r, t)], stroke);
+            painter.line_segment([egui::pos2(r, t), egui::pos2(r, front.bottom() - 2.0)], stroke);
+            painter.line_segment(
+                [
+                    egui::pos2(r, front.bottom() - 2.0),
+                    egui::pos2(front.right(), front.bottom() - 2.0),
+                ],
+                stroke,
+            );
+        }
+        _ => {
+            painter.line_segment([egui::pos2(c.x - h, c.y - h), egui::pos2(c.x + h, c.y + h)], stroke);
+            painter.line_segment([egui::pos2(c.x - h, c.y + h), egui::pos2(c.x + h, c.y - h)], stroke);
+        }
+    }
 }

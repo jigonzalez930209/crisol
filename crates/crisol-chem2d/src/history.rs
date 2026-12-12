@@ -167,6 +167,13 @@ pub enum Command {
         /// Main direction in radians.
         angle: f64,
     },
+    /// Grow a zig-zag carbon chain from an existing atom.
+    AttachChain {
+        /// Atom the chain grows from.
+        atom: AtomId,
+        /// Number of new carbons.
+        count: usize,
+    },
     /// Rotate a fragment around `center`.
     RotateFragment {
         /// Atoms to rotate.
@@ -428,6 +435,16 @@ impl Command {
             }
             Self::AddChain { start, count, angle } => {
                 let ids = crate::templates::add_chain(&mut document.molecule, *start, *count, *angle);
+                selection.clear();
+                for id in ids {
+                    selection.select_atom(id, crisol_chem_core::SelectionMode::Add);
+                }
+            }
+            Self::AttachChain { atom, count } => {
+                if document.molecule.atom(*atom).is_none() {
+                    return Err(Chem2dError::UnknownAtom(*atom));
+                }
+                let ids = crate::templates::attach_chain(&mut document.molecule, *atom, *count);
                 selection.clear();
                 for id in ids {
                     selection.select_atom(id, crisol_chem_core::SelectionMode::Add);

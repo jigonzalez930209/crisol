@@ -1,6 +1,7 @@
 //! Interactive 3D molecular and crystal viewer.
 //!
-//! Run with `cargo run -p crisol-mol3d --example viewer -- [file.xyz|.pdb|.cif|.mol|.poscar]`.
+//! Run with `cargo run -p crisol-mol3d --features gpu --example viewer -- [file.xyz|.pdb|.cif|.mol|.poscar]`.
+//! Without `--features gpu` the atoms are drawn by the CPU painter.
 
 use crisol_chem_core::Element;
 use crisol_mol3d::{
@@ -9,6 +10,9 @@ use crisol_mol3d::{
 };
 use eframe::egui;
 
+/// Samples per pixel of the window: smooth edges for everything egui paints.
+const MULTISAMPLING: u16 = 4;
+
 fn main() -> eframe::Result {
     let mut app = ViewerApp::new();
     if let Some(path) = std::env::args().nth(1) {
@@ -16,8 +20,21 @@ fn main() -> eframe::Result {
     }
     eframe::run_native(
         "crisol mol3d",
-        eframe::NativeOptions::default(),
-        Box::new(|_cc| Ok(Box::new(app))),
+        eframe::NativeOptions {
+            // Four samples per pixel smooth the edges of the painted atoms and bonds.
+            multisampling: MULTISAMPLING,
+            // With the `gpu` feature the atoms are ray-traced spheres and cylinders.
+            #[cfg(feature = "gpu")]
+            renderer: eframe::Renderer::Wgpu,
+            ..Default::default()
+        },
+        Box::new(move |_cc| {
+            #[cfg_attr(not(feature = "gpu"), allow(unused_mut))]
+            let mut app = app;
+            #[cfg(feature = "gpu")]
+            crisol_mol3d::gpu::enable(&mut app.view, _cc.wgpu_render_state.as_ref(), MULTISAMPLING);
+            Ok(Box::new(app))
+        }),
     )
 }
 
@@ -78,7 +95,10 @@ impl ViewerApp {
         };
         match scene {
             Some(scene) => {
+                // A new structure keeps the look the user chose, the renderer included.
+                let style = self.view.style.clone();
                 self.view = Mol3dView::new(scene);
+                self.view.style = style;
                 self.view.fit(egui::Rect::from_min_size(
                     egui::pos2(0.0, 0.0),
                     egui::vec2(800.0, 600.0),

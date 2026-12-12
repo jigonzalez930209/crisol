@@ -111,13 +111,15 @@ fn a_maximized_window_offers_restore() {
 }
 
 #[test]
-fn window_controls_keep_the_compact_pitch() {
+fn window_controls_sit_edge_to_edge() {
     let mut harness = title_bar();
     harness.run();
     let center = |label: &str| harness.get_by_role_and_label(Role::Button, label).rect().center().x;
     let (close, maximize, minimize) = (center("Close"), center("Maximize"), center("Minimize"));
-    assert!((close - maximize - 31.0).abs() <= 1.0, "{close} {maximize}");
-    assert!((maximize - minimize - 31.0).abs() <= 1.0, "{maximize} {minimize}");
+    // Full-height buttons with no gap between them, as on Windows: the pitch is a width.
+    let pitch = crisol::metrics::WINDOW_BUTTON_WIDTH;
+    assert!((close - maximize - pitch).abs() <= 1.0, "{close} {maximize}");
+    assert!((maximize - minimize - pitch).abs() <= 1.0, "{maximize} {minimize}");
     assert!(close > 940.0, "the close button sits at the right edge: {close}");
     let (settings, search) = (center("Settings"), center("Search"));
     assert!((settings - search - 24.0).abs() <= 1.0, "{settings} {search}");

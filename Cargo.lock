@@ -1386,6 +1386,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui-wgpu",
+ "egui_kittest",
  "image",
  "naga",
  "pollster 1.0.3",

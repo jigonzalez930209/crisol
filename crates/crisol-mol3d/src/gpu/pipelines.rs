@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use egui_wgpu::wgpu;
 
-use super::{BondInstance, Buffers, Instance, Resources, Uniform, output_format, shader};
+use super::{BondInstance, Buffers, Instance, Resources, Uniform, output_format, sample_count, shader};
 
 impl Resources {
     pub(super) fn upload(
@@ -23,50 +23,64 @@ impl Resources {
         {
             return;
         }
-        let sphere_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("workbench_mol3d_spheres"),
-            size: sphere_bytes.len().max(4) as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
+        // Buffers grow when the scene does and are otherwise written in place: a new
+        // buffer and bind group on every frame was most of the cost of a frame.
+        let reuse = self.buffers.get(&id).is_some_and(|buffers| {
+            buffers.spheres.size() >= sphere_bytes.len() as u64 && buffers.bonds.size() >= bond_bytes.len() as u64
         });
-        queue.write_buffer(&sphere_buffer, 0, sphere_bytes);
-        let bond_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("workbench_mol3d_bonds"),
-            size: bond_bytes.len().max(4) as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(&bond_buffer, 0, bond_bytes);
-        let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("workbench_mol3d_uniform"),
-            size: std::mem::size_of::<Uniform>() as u64,
-            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
-        queue.write_buffer(&uniform_buffer, 0, bytemuck::bytes_of(uniform));
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("workbench_mol3d_bind_group"),
-            layout: &self.layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                    buffer: &uniform_buffer,
-                    offset: 0,
-                    size: None,
-                }),
-            }],
-        });
-        self.buffers.insert(
-            id,
-            Buffers {
-                spheres: sphere_buffer,
-                bonds: bond_buffer,
-                bind_group,
-                quad_bind_group: None,
-                sphere_count: spheres.len() as u32,
-                bond_count: bonds.len() as u32,
-            },
-        );
+        if !reuse {
+            let grow = |bytes: usize| ((bytes.max(4) as u64) * 3 / 2).div_ceil(4) * 4;
+            let spheres = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("workbench_mol3d_spheres"),
+                size: grow(sphere_bytes.len()),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let bonds = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("workbench_mol3d_bonds"),
+                size: grow(bond_bytes.len()),
+                usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("workbench_mol3d_uniform"),
+                size: std::mem::size_of::<Uniform>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("workbench_mol3d_bind_group"),
+                layout: &self.layout,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                        buffer: &uniform_buffer,
+                        offset: 0,
+                        size: None,
+                    }),
+                }],
+            });
+            self.buffers.insert(
+                id,
+                Buffers {
+                    spheres,
+                    bonds,
+                    uniform: uniform_buffer,
+                    bind_group,
+                    quad_bind_group: None,
+                    sphere_count: 0,
+                    bond_count: 0,
+                },
+            );
+        }
+        let Some(buffers) = self.buffers.get_mut(&id) else {
+            return;
+        };
+        queue.write_buffer(&buffers.spheres, 0, sphere_bytes);
+        queue.write_buffer(&buffers.bonds, 0, bond_bytes);
+        queue.write_buffer(&buffers.uniform, 0, bytemuck::bytes_of(uniform));
+        buffers.sphere_count = spheres.len() as u32;
+        buffers.bond_count = bonds.len() as u32;
     }
 
     pub(super) fn new(device: &wgpu::Device) -> Self {
@@ -215,6 +229,10 @@ impl Resources {
             bind_group_layouts: &[Some(&quad_layout)],
             immediate_size: 0,
         });
+        let format = output_format();
+        let samples = sample_count();
+        // The scene texture holds gamma-encoded colors; an sRGB target expects linear ones.
+        let quad_fragment = if format.is_srgb() { "fs_quad_linear" } else { "fs_quad" };
         let quad_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("workbench_mol3d_quad"),
             layout: Some(&quad_pipeline_layout),
@@ -230,12 +248,15 @@ impl Resources {
                 ..Default::default()
             },
             depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
+            multisample: wgpu::MultisampleState {
+                count: samples,
+                ..Default::default()
+            },
             fragment: Some(wgpu::FragmentState {
-                entry_point: Some("fs_quad"),
+                entry_point: Some(quad_fragment),
                 module: &quad_shader,
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: output_format(),
+                    format,
                     blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
@@ -260,6 +281,9 @@ impl Resources {
             quad_layout,
             sampler,
             buffers: HashMap::new(),
+            targets: HashMap::new(),
+            format,
+            samples,
         }
     }
 }

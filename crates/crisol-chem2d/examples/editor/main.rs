@@ -211,9 +211,16 @@ impl EditorApp {
             .clicked()
             {
                 self.editor.tool = EditorTool::AddChain { count: self.chain };
-                self.status = "Chain: click to start a zig-zag carbon chain.".to_owned();
+                self.status = "Chain: click empty space to start a chain, or an atom to grow one from it.".to_owned();
             }
-            ui.add(egui::Slider::new(&mut self.chain, 2..=12).text("length"));
+            // A new length applies at once when the chain tool is already in hand.
+            if ui
+                .add(egui::Slider::new(&mut self.chain, 2..=12).text("length"))
+                .changed()
+                && matches!(self.editor.tool, EditorTool::AddChain { .. })
+            {
+                self.editor.tool = EditorTool::AddChain { count: self.chain };
+            }
         });
     }
 

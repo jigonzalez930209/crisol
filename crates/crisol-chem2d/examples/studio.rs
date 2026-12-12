@@ -10,6 +10,9 @@ use crisol_mol3d::Mol3dBuilder;
 use crisol_sciform::SciForm;
 use eframe::egui;
 
+/// Samples per pixel of the window: smooth edges for everything egui paints.
+const MULTISAMPLING: u16 = 4;
+
 fn main() -> eframe::Result {
     let engine = SciForm::default();
     let mut editor = Chem2dEditor::new(ChemDocument::new(DocumentId::new(1), "structure"));
@@ -32,9 +35,17 @@ fn main() -> eframe::Result {
         "crisol studio",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default().with_inner_size([1280.0, 720.0]),
+            // Four samples per pixel smooth the edges of the painted atoms and bonds.
+            multisampling: MULTISAMPLING,
+            renderer: eframe::Renderer::Wgpu,
             ..Default::default()
         },
-        Box::new(|_cc| Ok(Box::new(app))),
+        Box::new(move |cc| {
+            let mut app = app;
+            // The 3D model is ray-traced on the GPU when wgpu is up.
+            crisol_mol3d::gpu::enable(&mut app.builder.view, cc.wgpu_render_state.as_ref(), MULTISAMPLING);
+            Ok(Box::new(app))
+        }),
     )
 }
 

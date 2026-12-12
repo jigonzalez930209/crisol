@@ -56,5 +56,5 @@ pub use scene::{Atom3D, Bond3D, Mol3dScene, Residue3D};
 pub use spatial::SpatialGrid;
 pub use surface::{cell_from_vectors, smoothed_surface_grid, surface_grid};
 pub use trajectory::{Trajectory, TrajectoryPlayer, VibrationalMode, animate_mode, parse_extended_xyz};
-pub use view::{Mol3dResponse, Mol3dStyle, Mol3dView};
+pub use view::{Mol3dResponse, Mol3dStyle, Mol3dView, Renderer3D};
 pub use volume::{OrbitalKind, SurfaceMesh, VolumeGrid, isosurface, orbital_grid, parse_cube};

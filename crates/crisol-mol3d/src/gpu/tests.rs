@@ -167,6 +167,16 @@ fn a_pick_larger_than_the_texture_limit_returns_none() {
 }
 
 #[test]
+fn the_composite_wgsl_parses_and_validates() {
+    let module = naga::front::wgsl::parse_str(shader::QUAD_WGSL).expect("quad wgsl parses");
+    let mut validator = naga::valid::Validator::new(
+        naga::valid::ValidationFlags::all(),
+        naga::valid::Capabilities::default(),
+    );
+    validator.validate(&module).expect("quad wgsl validates");
+}
+
+#[test]
 fn the_wgsl_parses_and_validates() {
     let module = naga::front::wgsl::parse_str(shader::WGSL).expect("wgsl parses");
     let mut validator = naga::valid::Validator::new(
@@ -227,7 +237,7 @@ fn the_offscreen_display_pass_writes_color_and_exact_depth() {
         &[],
         &uniform,
     );
-    let scene = offscreen::render(&device, &resources, 3, 200, 150).expect("scene");
+    let scene = offscreen::render(&device, &mut resources, 3, 200, 150).expect("scene");
     queue.submit([scene.command]);
     let color = read_back(&device, &queue, &scene.color, 200, 150, 4);
     let color_offset = (75 * 1024 + 100 * 4) as usize;

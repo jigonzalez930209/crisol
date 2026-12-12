@@ -49,7 +49,8 @@ pub enum EditorTool {
     Lasso,
     /// Click to stamp a ring template.
     AddRing(RingTemplate),
-    /// Click to start a carbon chain of this length.
+    /// Click empty space to start a carbon chain of this length; click an atom to grow it
+    /// from that atom.
     AddChain {
         /// Number of carbons.
         count: usize,
@@ -440,6 +441,14 @@ impl Chem2dEditor {
             &mut self.selection,
             &Command::AddChain { start, count, angle },
         )
+    }
+
+    /// Grow a carbon chain of `count` new atoms from `anchor` through the history.
+    ///
+    /// # Errors
+    /// When the anchor is unknown.
+    pub fn attach_chain(&mut self, anchor: AtomId, count: usize) -> Result<(), Chem2dError> {
+        self.execute(&Command::AttachChain { atom: anchor, count })
     }
 
     /// Rotate the selected atoms around the selection centroid.

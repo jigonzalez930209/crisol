@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crisol_chem_core::{AtomId, BondOrder};
 use egui::{Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, vec2};
 
+use crate::representation::Representation;
 use crate::scene::{Atom3D, Bond3D};
 use crate::view::Mol3dView;
 
@@ -51,8 +52,19 @@ impl Mol3dView {
 
         // Each shape with its depth: the farthest is painted first.
         let mut shapes = Vec::<(f64, Vec<Shape>)>::new();
-        for bond in &self.scene.bonds {
-            self.bond_shapes(bond, &spheres, viewport, visuals, atoms, &cue, &mut shapes);
+        // The GPU pass draws the bonds with the atoms; painting them again would cover its
+        // shaded impostors with flat strokes.
+        for bond in self.scene.bonds.iter().filter(|_| atoms) {
+            self.bond_shapes(
+                bond,
+                &spheres,
+                viewport,
+                visuals,
+                atoms,
+                &cue,
+                painter.pixels_per_point(),
+                &mut shapes,
+            );
         }
         let mut labels = Vec::new();
         for atom in &self.scene.atoms {
@@ -104,6 +116,10 @@ impl Mol3dView {
         let radius = if representation.shows_atoms() {
             let radius = representation.atom_radius(atom) * self.style.atom_scale;
             self.camera.project_radius(atom.position, radius, viewport)
+        } else if representation == Representation::Licorice {
+            // A licorice joint: a ball as wide as the sticks that meet there.
+            self.camera
+                .project_radius(atom.position, representation.bond_radius(), viewport)
         } else {
             0.0
         };
@@ -120,6 +136,7 @@ impl Mol3dView {
         visuals: &egui::Visuals,
         atoms: bool,
         cue: &impl Fn(f64) -> f32,
+        painter_pixels_per_point: f32,
         shapes: &mut Vec<(f64, Vec<Shape>)>,
     ) {
         let (Some(a), Some(b)) = (self.scene.atom(bond.a), self.scene.atom(bond.b)) else {
@@ -137,13 +154,19 @@ impl Mol3dView {
         let unit = direction / length;
         let perpendicular = vec2(-unit.y, unit.x);
         let scale = self.camera.project_radius(a.position, 1.0, viewport).max(0.01);
-        let width = (representation.bond_radius() as f32 * scale).clamp(0.5, 32.0);
+        // The stick's full width on screen: twice its radius.
+        let width = (2.0 * representation.bond_radius() as f32 * scale).clamp(0.5, 64.0);
+        let feather = 1.0 / painter_pixels_per_point;
         let strokes = bond.order.strokes().max(1);
         let selected = self.selection.bonds().contains(&bond.id);
         let middle = start.center + direction * 0.5;
         for (atom, sphere, toward) in [(a, start, unit), (b, end, -unit)] {
             // Start at the surface of the ball, so the bond never crosses its own atom.
-            let inset = if atoms { sphere.radius * 0.8 } else { 0.0 };
+            let inset = if atoms && representation.shows_atoms() {
+                sphere.radius * 0.8
+            } else {
+                0.0
+            };
             if inset >= length * 0.5 {
                 continue;
             }
@@ -156,17 +179,25 @@ impl Mol3dView {
                 darken(Color32::from_rgb(r, g, b), cue(sphere.depth))
             };
             let mut half = Vec::new();
+            // Several sticks of one bond share the width of a single one.
+            let stick = if strokes > 1 {
+                width / (f32::from(strokes) * 1.1)
+            } else {
+                width
+            };
             for index in 0..strokes {
-                let offset = (f32::from(index) - f32::from(strokes - 1) * 0.5) * width * 1.1;
+                let offset = (f32::from(index) - f32::from(strokes - 1) * 0.5) * stick * 1.1;
                 let shift = perpendicular * offset;
                 let (from, to) = (from + shift, middle + shift);
                 if bond.order == BondOrder::Dative {
                     for dash in [0.0, 0.5] {
                         let line = [from.lerp(to, dash), from.lerp(to, dash + 0.25)];
-                        half.push(Shape::line_segment(line, Stroke::new(width * 0.6, color)));
+                        half.push(Shape::line_segment(line, Stroke::new(stick * 0.6, color)));
                     }
+                } else if stick >= 3.0 {
+                    half.push(cylinder(from, to, stick, color, feather));
                 } else {
-                    half.push(Shape::line_segment([from, to], Stroke::new(width, color)));
+                    half.push(Shape::line_segment([from, to], Stroke::new(stick, color)));
                 }
             }
             shapes.push((depth, half));
@@ -203,6 +234,49 @@ fn ball(sphere: &Sphere, color: Color32, stroke: Stroke) -> Vec<Shape> {
     ]
 }
 
+/// A stick shaded across its width like a lit cylinder, with soft edges.
+///
+/// `width` is the full width in points and `feather` one physical pixel, the band over
+/// which each long edge fades out.
+fn cylinder(from: Pos2, to: Pos2, width: f32, color: Color32, feather: f32) -> Shape {
+    const LANES: usize = 10;
+    let length = (to - from).length();
+    if !length.is_finite() || length < 0.01 {
+        return Shape::Noop;
+    }
+    let along = (to - from) / length;
+    let across = vec2(-along.y, along.x);
+    // The light comes from the upper left of the screen, and somewhat from the viewer.
+    let light = vec2(-0.45, -0.6);
+    let side = across.dot(light);
+    let half = width * 0.5;
+    let mut mesh = Mesh::default();
+    let mut pair = |offset: f32, fill: Color32| {
+        mesh.colored_vertex(from + across * offset, fill);
+        mesh.colored_vertex(to + across * offset, fill);
+    };
+    pair(-half - feather, Color32::TRANSPARENT);
+    for lane in 0..=LANES {
+        // `t` runs over the cross-section from one edge to the other; `normal` is the
+        // surface normal there, in (across, toward the viewer) coordinates.
+        let t = lane as f32 / LANES as f32 * 2.0 - 1.0;
+        let normal = (t, (1.0 - t * t).max(0.0).sqrt());
+        // A light mostly toward the viewer: the axis is brightest and both edges darken.
+        let diffuse = (normal.0 * side * 0.5 + normal.1 * 0.85).max(0.0);
+        let specular = (normal.0 * side * 0.35 + normal.1 * 0.94).max(0.0).powi(24);
+        let lit = darken(color, 0.25 + 0.8 * diffuse.min(1.0));
+        pair(t * half, lit.lerp_to_gamma(Color32::WHITE, 0.45 * specular));
+    }
+    pair(half + feather, Color32::TRANSPARENT);
+    let rows = (mesh.vertices.len() / 2) as u32;
+    for row in 0..rows - 1 {
+        let (a, b) = (row * 2, row * 2 + 2);
+        mesh.add_triangle(a, a + 1, b);
+        mesh.add_triangle(a + 1, b + 1, b);
+    }
+    Shape::mesh(mesh)
+}
+
 /// `color` with its brightness scaled, and its opacity kept.
 fn darken(color: Color32, factor: f32) -> Color32 {
     let scale = |channel: u8| (f32::from(channel) * factor).round().clamp(0.0, 255.0) as u8;
@@ -212,6 +286,37 @@ fn darken(color: Color32, factor: f32) -> Color32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stick_is_lit_along_its_axis_and_fades_at_its_edges() {
+        let gray = Color32::from_rgb(160, 160, 160);
+        let Shape::Mesh(mesh) = cylinder(Pos2::ZERO, Pos2::new(100.0, 0.0), 20.0, gray, 1.0) else {
+            panic!("a stick is a mesh");
+        };
+        let brightness = |vertex: &egui::epaint::Vertex| {
+            u32::from(vertex.color.r()) + u32::from(vertex.color.g()) + u32::from(vertex.color.b())
+        };
+        // Vertices come in pairs across the width: a feather edge, 11 lanes, a feather edge.
+        let first = &mesh.vertices[0];
+        let last = &mesh.vertices[mesh.vertices.len() - 1];
+        assert_eq!(first.color.a(), 0);
+        assert_eq!(last.color.a(), 0);
+        let lanes = mesh.vertices[2..mesh.vertices.len() - 2]
+            .iter()
+            .step_by(2)
+            .map(brightness)
+            .collect::<Vec<_>>();
+        let middle = lanes.iter().copied().max().unwrap_or(0);
+        assert!(middle > lanes[0] + 120, "{lanes:?}");
+        assert!(middle > lanes[lanes.len() - 1] + 120, "{lanes:?}");
+        assert!(mesh.vertices.iter().all(|vertex| vertex.pos.y.abs() <= 11.0));
+    }
+
+    #[test]
+    fn a_stick_of_zero_length_paints_nothing() {
+        let shape = cylinder(Pos2::ZERO, Pos2::ZERO, 10.0, Color32::WHITE, 1.0);
+        assert!(matches!(shape, Shape::Noop));
+    }
 
     #[test]
     fn darkening_never_makes_an_atom_transparent() {

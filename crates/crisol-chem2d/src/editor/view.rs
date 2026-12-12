@@ -91,13 +91,16 @@ impl Chem2dEditor {
                     _ if response.drag_started_by(PointerButton::Middle) => Drag::Pan,
                     EditorTool::Lasso => Drag::Lasso { points: Vec::new() },
                     EditorTool::AddBond => {
-                        let from = match hovered {
+                        // The bond starts where the button went down: by the time the drag
+                        // is recognised the pointer has already left the atom.
+                        let start = press_world.or(world);
+                        let from = match start.and_then(|point| hit_test(&self.document.molecule, point, tolerance)) {
                             Some(Hit::Atom(atom)) => Some(atom),
                             _ => None,
                         };
                         let from_position = from
                             .and_then(|atom| self.document.molecule.position_2d(atom))
-                            .or(world)
+                            .or(start)
                             .unwrap_or([0.0; 2]);
                         Drag::DrawBond {
                             from,
@@ -107,7 +110,10 @@ impl Chem2dEditor {
                             moved: false,
                         }
                     }
-                    EditorTool::Select => match hovered {
+                    EditorTool::Select => match press_world
+                        .or(world)
+                        .and_then(|point| hit_test(&self.document.molecule, point, tolerance))
+                    {
                         Some(Hit::Atom(atom)) => {
                             let ids = if self.selection.atoms().contains(&atom) {
                                 self.selection.atoms().iter().copied().collect::<Vec<_>>()
@@ -449,7 +455,13 @@ impl Chem2dEditor {
                     }
                 }
                 EditorTool::AddChain { count } => {
-                    if self.add_chain(point, count, 0.0).is_ok() {
+                    // On an atom the chain grows from it; elsewhere it starts a new one.
+                    let result = if let Some(Hit::Atom(atom)) = hit {
+                        self.attach_chain(atom, count)
+                    } else {
+                        self.add_chain(point, count, 0.0)
+                    };
+                    if result.is_ok() {
                         changed = true;
                     }
                 }
@@ -1047,6 +1059,7 @@ mod tests {
     use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 
     use crate::ChemDocument;
+    use crate::templates::RingTemplate;
 
     fn pointer_button(position: Pos2, pressed: bool) -> Event {
         Event::PointerButton {
@@ -1291,5 +1304,254 @@ mod tests {
         let diagonal = snapped_endpoint(start, [1.0, 1.1]);
         let angle = diagonal[1].atan2(diagonal[0]).to_degrees();
         assert!(((angle / 30.0).round() * 30.0 - angle).abs() < 1.0e-9);
+    }
+
+    /// Ethane drawn along the x axis: world (0, 0) is screen (400, 300) and world (1.5, 0)
+    /// is screen (460, 300).
+    fn ethane(id: u64) -> (Chem2dEditor, AtomId, AtomId) {
+        let mut editor = Chem2dEditor::new(ChemDocument::new(DocumentId::new(id), "tools"));
+        let carbon = Element::from_symbol("C").expect("C");
+        let a = editor.document.molecule.add_atom(carbon, [0.0, 0.0, 0.0]);
+        let b = editor.document.molecule.add_atom(carbon, [1.5, 0.0, 0.0]);
+        editor
+            .document
+            .molecule
+            .add_bond(a, b, BondOrder::Single)
+            .expect("bond");
+        (editor, a, b)
+    }
+
+    /// No two atoms of the molecule sit on top of each other.
+    fn assert_no_stacked_atoms(editor: &Chem2dEditor, what: &str) {
+        let atoms = &editor.document.molecule.atoms;
+        for (index, first) in atoms.iter().enumerate() {
+            for second in &atoms[index + 1..] {
+                let distance = (first.position[0] - second.position[0]).hypot(first.position[1] - second.position[1]);
+                assert!(
+                    distance > 0.6,
+                    "{what}: atoms {:?} and {:?} are {distance:.3} Å apart",
+                    first.id,
+                    second.id
+                );
+            }
+        }
+    }
+
+    /// How many separate connected pieces the drawing has.
+    fn fragment_count(editor: &Chem2dEditor) -> usize {
+        let molecule = &editor.document.molecule;
+        let mut seen = std::collections::BTreeSet::new();
+        let mut count = 0;
+        for atom in &molecule.atoms {
+            if !seen.insert(atom.id) {
+                continue;
+            }
+            count += 1;
+            let mut stack = vec![atom.id];
+            while let Some(current) = stack.pop() {
+                for neighbor in molecule.neighbors(current) {
+                    if seen.insert(neighbor) {
+                        stack.push(neighbor);
+                    }
+                }
+            }
+        }
+        count
+    }
+
+    /// Every bond is close to the drawing bond length.
+    fn assert_bond_lengths(editor: &Chem2dEditor, what: &str) {
+        let molecule = &editor.document.molecule;
+        for bond in &molecule.bonds {
+            let (Some(a), Some(b)) = (molecule.position_2d(bond.a), molecule.position_2d(bond.b)) else {
+                panic!("{what}: bond {:?} has a missing atom", bond.id);
+            };
+            let length = (a[0] - b[0]).hypot(a[1] - b[1]);
+            assert!(
+                (1.2..=1.8).contains(&length),
+                "{what}: bond {:?} is {length:.3} Å long",
+                bond.id
+            );
+        }
+    }
+
+    #[test]
+    fn the_chain_tool_grows_a_chain_from_a_clicked_atom() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(20);
+        editor.tool = EditorTool::AddChain { count: 3 };
+        click_editor(&context, &mut editor, pos2(400.0, 300.0));
+        assert_eq!(editor.document.molecule.atom_count(), 5);
+        assert_eq!(editor.document.molecule.bond_count(), 4);
+        assert_eq!(editor.document.molecule.neighbors(a).len(), 2);
+        assert_no_stacked_atoms(&editor, "chain on an atom");
+        assert_bond_lengths(&editor, "chain on an atom");
+        // The new chain is one connected piece: one fragment in the whole molecule.
+        assert_eq!(fragment_count(&editor), 1);
+        assert!(editor.undo());
+        assert_eq!(editor.document.molecule.atom_count(), 2);
+        assert!(editor.redo());
+        assert_eq!(editor.document.molecule.atom_count(), 5);
+    }
+
+    #[test]
+    fn the_chain_tool_grows_from_a_terminal_atom_and_again_from_the_same_atom() {
+        let context = egui::Context::default();
+        let (mut editor, _, b) = ethane(21);
+        editor.tool = EditorTool::AddChain { count: 4 };
+        click_editor(&context, &mut editor, pos2(460.0, 300.0));
+        assert_eq!(editor.document.molecule.atom_count(), 6);
+        assert_eq!(editor.document.molecule.neighbors(b).len(), 2);
+        click_editor(&context, &mut editor, pos2(460.0, 300.0));
+        assert_eq!(editor.document.molecule.atom_count(), 10);
+        assert_eq!(editor.document.molecule.neighbors(b).len(), 3);
+        assert_no_stacked_atoms(&editor, "two chains on one atom");
+        assert_bond_lengths(&editor, "two chains on one atom");
+    }
+
+    #[test]
+    fn the_chain_tool_starts_a_free_chain_on_empty_canvas() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(22);
+        editor.tool = EditorTool::AddChain { count: 4 };
+        click_editor(&context, &mut editor, pos2(200.0, 100.0));
+        assert_eq!(editor.document.molecule.atom_count(), 6);
+        assert_eq!(editor.document.molecule.neighbors(a).len(), 1);
+        assert_eq!(fragment_count(&editor), 2);
+        assert_no_stacked_atoms(&editor, "free chain");
+    }
+
+    #[test]
+    fn the_ring_tool_on_an_atom_fuses_by_one_new_bond() {
+        let context = egui::Context::default();
+        for template in RingTemplate::ALL {
+            let (mut editor, a, _) = ethane(23);
+            editor.tool = EditorTool::AddRing(template);
+            click_editor(&context, &mut editor, pos2(400.0, 300.0));
+            let ring = template.atoms().len();
+            assert_eq!(editor.document.molecule.atom_count(), 2 + ring, "{template:?}");
+            assert_eq!(editor.document.molecule.neighbors(a).len(), 2, "{template:?}");
+            assert_eq!(fragment_count(&editor), 1, "{template:?}");
+            assert_no_stacked_atoms(&editor, &format!("{template:?} on an atom"));
+            assert!(editor.undo());
+            assert_eq!(editor.document.molecule.atom_count(), 2, "{template:?}");
+        }
+    }
+
+    /// Every tool, clicked on an atom that is already drawn, edits that atom or grows from
+    /// it and never stacks a new atom on top of it.
+    #[test]
+    fn every_tool_clicked_on_a_drawn_atom_keeps_the_drawing_clean() {
+        let context = egui::Context::default();
+        let nitrogen = Element::from_symbol("N").expect("N");
+        let tools = [
+            EditorTool::Select,
+            EditorTool::AddAtom(nitrogen),
+            EditorTool::AddBond,
+            EditorTool::Charge { delta: 1 },
+            EditorTool::Charge { delta: -1 },
+            EditorTool::AttachFragment,
+            EditorTool::AddRing(RingTemplate::Benzene),
+            EditorTool::AddChain { count: 1 },
+            EditorTool::AddChain { count: 6 },
+        ];
+        for tool in tools {
+            for target in [pos2(400.0, 300.0), pos2(460.0, 300.0)] {
+                let (mut editor, _, _) = ethane(24);
+                editor.fragment_smiles = "CCO".to_owned();
+                editor.tool = tool;
+                click_editor(&context, &mut editor, target);
+                let what = format!("{tool:?} at {target:?}");
+                assert_no_stacked_atoms(&editor, &what);
+                assert_bond_lengths(&editor, &what);
+                assert_eq!(fragment_count(&editor), 1, "{what}");
+                while editor.undo() {}
+                assert_eq!(editor.document.molecule.atom_count(), 2, "{what}");
+                assert_eq!(editor.document.molecule.bond_count(), 1, "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_atom_tool_changes_a_drawn_atom_instead_of_adding_one() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(25);
+        editor.tool = EditorTool::AddAtom(Element::from_symbol("O").expect("O"));
+        click_editor(&context, &mut editor, pos2(400.0, 300.0));
+        assert_eq!(editor.document.molecule.atom_count(), 2);
+        assert_eq!(
+            editor.document.molecule.atom(a).expect("a").element,
+            Element::from_symbol("O").expect("O")
+        );
+    }
+
+    #[test]
+    fn the_erase_tool_removes_an_atom_or_a_bond() {
+        let context = egui::Context::default();
+        let (mut editor, _, _) = ethane(26);
+        editor.tool = EditorTool::Erase;
+        click_editor(&context, &mut editor, pos2(430.0, 300.0));
+        assert_eq!(editor.document.molecule.bond_count(), 0);
+        assert_eq!(editor.document.molecule.atom_count(), 2);
+        click_editor(&context, &mut editor, pos2(400.0, 300.0));
+        assert_eq!(editor.document.molecule.atom_count(), 1);
+        assert!(editor.undo());
+        assert!(editor.undo());
+        assert_eq!(editor.document.molecule.bond_count(), 1);
+    }
+
+    #[test]
+    fn dragging_from_a_drawn_atom_to_another_connects_them() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(27);
+        let c = editor
+            .document
+            .molecule
+            .add_atom(Element::from_symbol("C").expect("C"), [0.75, 1.3, 0.0]);
+        editor.tool = EditorTool::AddBond;
+        let target = editor_screen(&context, &mut editor, [0.75, 1.3]);
+        drag_editor(&context, &mut editor, pos2(400.0, 300.0), target);
+        assert_eq!(editor.document.molecule.atom_count(), 3);
+        assert!(editor.document.molecule.neighbors(a).contains(&c));
+    }
+
+    #[test]
+    fn a_quick_drag_on_a_drawn_atom_moves_it_even_when_the_pointer_leaves_it_at_once() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(28);
+        editor.tool = EditorTool::Select;
+        let from = pos2(400.0, 300.0);
+        let to = pos2(400.0, 220.0);
+        run_editor(&context, &mut editor, vec![Event::PointerMoved(from)]);
+        run_editor(&context, &mut editor, vec![pointer_button(from, true)]);
+        // The first motion the drag sees is already two Angstrom away from the atom.
+        run_editor(&context, &mut editor, vec![Event::PointerMoved(to)]);
+        run_editor(&context, &mut editor, vec![pointer_button(to, false)]);
+        let position = editor.document.molecule.atom(a).expect("a").position;
+        assert!((position[1].abs() - 2.0).abs() < 1.0e-6, "{position:?}");
+        assert_eq!(editor.document.molecule.atom_count(), 2);
+    }
+
+    #[test]
+    fn a_quick_bond_drag_from_a_drawn_atom_starts_at_that_atom() {
+        let context = egui::Context::default();
+        let (mut editor, a, _) = ethane(29);
+        editor.tool = EditorTool::AddBond;
+        let from = pos2(400.0, 300.0);
+        let to = pos2(400.0, 220.0);
+        run_editor(&context, &mut editor, vec![Event::PointerMoved(from)]);
+        run_editor(&context, &mut editor, vec![pointer_button(from, true)]);
+        run_editor(&context, &mut editor, vec![Event::PointerMoved(to)]);
+        run_editor(&context, &mut editor, vec![pointer_button(to, false)]);
+        assert_eq!(editor.document.molecule.atom_count(), 3);
+        assert_eq!(editor.document.molecule.neighbors(a).len(), 2);
+        assert_no_stacked_atoms(&editor, "quick bond drag");
+        assert_bond_lengths(&editor, "quick bond drag");
+    }
+
+    /// Where a world point lands on screen in the test viewport.
+    fn editor_screen(context: &egui::Context, editor: &mut Chem2dEditor, world: [f64; 2]) -> Pos2 {
+        let response = run_editor(context, editor, Vec::new());
+        editor.camera.world_to_screen(world, response.response.rect)
     }
 }

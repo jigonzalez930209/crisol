@@ -65,8 +65,12 @@ impl Mol3dBuilder {
         let tool = self.tool;
         let dragging_atom = self.drag.is_some();
         let (shown, viewport) = self.view.show_claiming(ui, |view, viewport, response| {
+            // Whether the drag belongs to an atom is decided once, when it starts. Asking
+            // again on every frame let an atom that the orbit turned under the press point
+            // take the drag over, which stopped the camera in mid-turn.
+            let starting = response.drag_started() || !response.dragged();
             let origin = response.ctx.input(|input| input.pointer.press_origin());
-            let on_atom = origin.is_some_and(|origin| view.pick_atom(viewport, origin).is_some());
+            let on_atom = starting && origin.is_some_and(|origin| view.pick_atom(viewport, origin).is_some());
             Claim {
                 drag: matches!(tool, BuildTool::Draw | BuildTool::Move) && (on_atom || dragging_atom),
                 click: matches!(tool, BuildTool::Draw | BuildTool::Erase),

@@ -287,7 +287,7 @@ impl Mol3dView {
 
     /// The atom drawn under `pointer`. Atoms a representation shows only as bonds
     /// can still be picked at their joint.
-    pub(crate) fn pick_atom(&self, viewport: Rect, pointer: egui::Pos2) -> Option<AtomId> {
+    pub fn pick_atom(&self, viewport: Rect, pointer: egui::Pos2) -> Option<AtomId> {
         self.scene.pick_sized(self.camera, viewport, pointer, |atom| {
             let representation = self.representations.for_atom(atom.id);
             let drawn = representation.atom_radius(atom) * self.style.atom_scale;

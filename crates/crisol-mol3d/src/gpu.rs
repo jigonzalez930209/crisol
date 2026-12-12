@@ -10,7 +10,6 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crisol_chem_core::SelectionMode;
-use egui::epaint::PaintCallback;
 use egui::{Color32, Context, Pos2, Rect, Ui};
 use egui_wgpu::wgpu;
 
@@ -31,6 +30,35 @@ mod tests;
 const BOND_BIT: u32 = 0x8000_0000;
 
 static OUTPUT_FORMAT: AtomicU8 = AtomicU8::new(0);
+static SAMPLE_COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
+/// Set how many samples per pixel the host's render pass uses (its MSAA setting).
+pub fn set_sample_count(samples: u32) {
+    SAMPLE_COUNT.store(samples.max(1), Ordering::Relaxed);
+}
+
+fn sample_count() -> u32 {
+    SAMPLE_COUNT.load(Ordering::Relaxed)
+}
+
+/// Draw `view`'s atoms and bonds on the GPU when the app renders with wgpu.
+///
+/// Call it from the eframe app creator with `cc.wgpu_render_state`, and the
+/// `multisampling` of the app's `NativeOptions` (0 or 1 when it has none). It records the
+/// target format and sample count and switches the view to [`crate::Renderer3D::Gpu`];
+/// with no wgpu render state, or a target format it cannot draw into, the view keeps the
+/// CPU painter and this returns false.
+pub fn enable(view: &mut crate::Mol3dView, render_state: Option<&egui_wgpu::RenderState>, multisampling: u16) -> bool {
+    let Some(state) = render_state else {
+        return false;
+    };
+    if !set_output_format(state.target_format) {
+        return false;
+    }
+    set_sample_count(u32::from(multisampling));
+    view.style.renderer = crate::Renderer3D::Gpu;
+    true
+}
 
 /// Set the host's wgpu surface format.
 pub fn set_output_format(format: wgpu::TextureFormat) -> bool {
@@ -165,9 +193,13 @@ struct Uniform {
     params: [f32; 4],
 }
 
+/// Supersampling factor of the offscreen scene in each direction.
+const SUPERSAMPLE: u32 = 2;
+
 struct Buffers {
     spheres: wgpu::Buffer,
     bonds: wgpu::Buffer,
+    uniform: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     quad_bind_group: Option<wgpu::BindGroup>,
     sphere_count: u32,
@@ -184,6 +216,12 @@ pub(crate) struct Resources {
     quad_layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     buffers: HashMap<u64, Buffers>,
+    /// Offscreen textures per viewport.
+    targets: HashMap<u64, offscreen::Target>,
+    /// Format of the target the composite pass draws into.
+    format: wgpu::TextureFormat,
+    /// Samples per pixel of that target.
+    samples: u32,
 }
 
 struct SceneCallback {
@@ -206,7 +244,12 @@ impl egui_wgpu::CallbackTrait for SceneCallback {
         _encoder: &mut wgpu::CommandEncoder,
         resources: &mut egui_wgpu::CallbackResources,
     ) -> Vec<wgpu::CommandBuffer> {
-        if resources.get::<Resources>().is_none() {
+        // The composite pipeline is built for one target format; a host that reports a
+        // new format gets fresh resources.
+        if resources
+            .get::<Resources>()
+            .is_none_or(|current| current.format != output_format() || current.samples != sample_count())
+        {
             resources.insert(Resources::new(device));
         }
         let Some(resources) = resources.get_mut::<Resources>() else {
@@ -215,7 +258,10 @@ impl egui_wgpu::CallbackTrait for SceneCallback {
         resources.upload(device, queue, self.id, &self.spheres, &self.bonds, &self.uniform);
         let width = ((self.rect.width().max(1.0) * screen_descriptor.pixels_per_point).ceil() as u32).clamp(1, 8192);
         let height = ((self.rect.height().max(1.0) * screen_descriptor.pixels_per_point).ceil() as u32).clamp(1, 8192);
-        let scene = offscreen::render(device, resources, self.id, width, height);
+        // Twice the resolution in each direction: the composite pass averages the four
+        // samples behind each pixel, which smooths the impostors' silhouettes.
+        let scene = offscreen::render(device, resources, self.id, width * SUPERSAMPLE, height * SUPERSAMPLE)
+            .or_else(|| offscreen::render(device, resources, self.id, width, height));
         if let Some(scene) = &scene
             && let Some(buffers) = resources.buffers.get_mut(&self.id)
         {
@@ -298,9 +344,11 @@ pub fn paint_scene(
         ],
     };
     let id = ui.scope_id().with("mol3d_gpu");
-    ui.painter().add(PaintCallback {
-        rect: viewport,
-        callback: Arc::new(SceneCallback {
+    // egui-wgpu only runs callbacks wrapped in its own `Callback` type; a bare
+    // `PaintCallback` is silently skipped and nothing is drawn.
+    ui.painter().add(egui_wgpu::Callback::new_paint_callback(
+        viewport,
+        SceneCallback {
             id: id.value(),
             rect: viewport,
             spheres,
@@ -309,8 +357,8 @@ pub fn paint_scene(
             bond_ids,
             uniform,
             pick,
-        }),
-    });
+        },
+    ));
     true
 }
 

@@ -85,10 +85,16 @@ fn sphere_hit(ndc: vec2<f32>, center: vec3<f32>, radius: f32) -> f32 {
 }
 
 fn shade(color: vec4<f32>, normal: vec3<f32>) -> vec4<f32> {
-    let light = normalize(vec3<f32>(0.35, 0.7, 0.9));
-    let diffuse = max(dot(normal, light), 0.18);
+    // The light sits behind the viewer's left shoulder, so it follows the camera.
+    let light = normalize(-camera.forward.xyz * 0.9 + camera.up.xyz * 0.6 - camera.right.xyz * 0.35);
+    let diffuse = max(dot(normal, light), 0.0);
+    let half_vector = normalize(light - camera.forward.xyz);
+    let specular = pow(max(dot(normal, half_vector), 0.0), 48.0) * 0.35;
     let base = pow(color.rgb, vec3<f32>(2.2));
-    return vec4<f32>(base * (0.42 + 0.58 * diffuse), color.a);
+    let lit = base * (0.22 + 0.78 * diffuse) + vec3<f32>(specular);
+    // Stored gamma-encoded, like egui's own colors; the composite pass decodes it for an
+    // sRGB target.
+    return vec4<f32>(pow(clamp(lit, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2)), color.a);
 }
 
 struct ColorOut {
@@ -158,15 +164,25 @@ fn vs_bond(@builtin(vertex_index) vertex: u32, instance: BondInstance) -> BondOu
         return out;
     }
     let corner = CORNERS[vertex];
-    let t = select(0.0, 1.0, corner.x > 0.0);
-    let base = mix(pa, pb, t);
-    var direction = normalize(pb.xy - pa.xy);
-    if (!(abs(direction.x) + abs(direction.y) > 0.0001)) {
+    let aspect = camera.params.y;
+    // Build the quad where x and y have the same scale, so its width is the same in every
+    // direction on screen, then go back to clip space.
+    let sa = vec2<f32>(pa.x * aspect, pa.y);
+    let sb = vec2<f32>(pb.x * aspect, pb.y);
+    var direction = sb - sa;
+    if (length(direction) > 0.000001) {
+        direction = normalize(direction);
+    } else {
         direction = vec2<f32>(1.0, 0.0);
     }
     let perpendicular = vec2<f32>(-direction.y, direction.x);
-    let radius_ndc = instance.radius / (base.z * camera.params.x) * 2.2;
-    let position = base.xy + perpendicular * corner.y * radius_ndc;
+    let near_depth = min(pa.z, pb.z);
+    // Half-width of the stick in those units, with a margin: the nearer end is the widest.
+    let extent = instance.radius / (near_depth * camera.params.x) * 1.25;
+    // Past each end by the same amount, so the rounded caps fit inside the quad.
+    let end = select(sa - direction * extent, sb + direction * extent, corner.x > 0.0);
+    let point = end + perpendicular * corner.y * extent;
+    let position = vec2<f32>(point.x / aspect, point.y);
     out.position = vec4<f32>(position, 0.0, 1.0);
     out.ndc = position;
     out.a = instance.a;
@@ -178,22 +194,34 @@ fn vs_bond(@builtin(vertex_index) vertex: u32, instance: BondInstance) -> BondOu
 }
 
 fn capsule_hit(ndc: vec2<f32>, a: vec3<f32>, b: vec3<f32>, radius: f32) -> f32 {
+    // Exact ray-capsule intersection: the cylinder body, then the nearer cap sphere.
     let ray = ray_from_ndc(ndc);
+    let ro = camera.eye.xyz;
     let ba = b - a;
-    let oa = camera.eye.xyz - a;
+    let oa = ro - a;
     let baba = dot(ba, ba);
     let bard = dot(ba, ray);
     let baoa = dot(ba, oa);
     let rdoa = dot(ray, oa);
-    let denominator = baba - bard * bard;
-    if (abs(denominator) < 0.000001) { return -1.0; }
-    let t_axis = clamp((baoa - rdoa * bard) / denominator, 0.0, 1.0);
-    let closest = a + ba * t_axis;
-    let t = dot(closest - camera.eye.xyz, ray);
+    let oaoa = dot(oa, oa);
+    let qa = baba - bard * bard;
+    let qb = baba * rdoa - baoa * bard;
+    let qc = baba * oaoa - baoa * baoa - radius * radius * baba;
+    var y = baoa;
+    if (abs(qa) > 0.000001) {
+        let h = qb * qb - qa * qc;
+        if (h < 0.0) { return -1.0; }
+        let t = (-qb - sqrt(h)) / qa;
+        y = baoa + t * bard;
+        if (y > 0.0 && y < baba && t > 0.0) { return t; }
+    }
+    let oc = select(ro - b, oa, y <= 0.0);
+    let cb = dot(ray, oc);
+    let cc = dot(oc, oc) - radius * radius;
+    let ch = cb * cb - cc;
+    if (ch < 0.0) { return -1.0; }
+    let t = -cb - sqrt(ch);
     if (t <= 0.0) { return -1.0; }
-    let hit = camera.eye.xyz + ray * t;
-    let radial = hit - closest;
-    if (dot(radial, radial) > radius * radius) { return -1.0; }
     return t;
 }
 
@@ -247,8 +275,38 @@ fn vs_quad(@builtin(vertex_index) vertex: u32) -> QuadOut {
     return out;
 }
 
+/// The average of the block of scene texels behind one output pixel.
+///
+/// The scene is rendered several times larger than the viewport; the block size comes
+/// from how far `uv` moves across one pixel. Colors are averaged premultiplied, so the
+/// transparent background does not darken the silhouettes.
+fn resolve(uv: vec2<f32>) -> vec4<f32> {
+    let dims = vec2<i32>(textureDimensions(scene_texture));
+    let step = clamp(i32(round(abs(dpdx(uv.x)) * f32(dims.x))), 1, 4);
+    let base = vec2<i32>(floor(uv * vec2<f32>(dims) - vec2<f32>(f32(step) * 0.5) + vec2<f32>(0.5)));
+    var sum = vec4<f32>(0.0);
+    for (var y = 0; y < step; y = y + 1) {
+        for (var x = 0; x < step; x = x + 1) {
+            let texel = clamp(base + vec2<i32>(x, y), vec2<i32>(0), dims - vec2<i32>(1));
+            let color = textureLoad(scene_texture, texel, 0);
+            sum = sum + vec4<f32>(color.rgb * color.a, color.a);
+        }
+    }
+    let average = sum / f32(step * step);
+    if (average.a <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+    return vec4<f32>(average.rgb / average.a, average.a);
+}
+
 @fragment
 fn fs_quad(in: QuadOut) -> @location(0) vec4<f32> {
-    return textureSample(scene_texture, scene_sampler, in.uv);
+    return resolve(in.uv);
+}
+
+@fragment
+fn fs_quad_linear(in: QuadOut) -> @location(0) vec4<f32> {
+    let color = resolve(in.uv);
+    return vec4<f32>(pow(color.rgb, vec3<f32>(2.2)), color.a);
 }
 "#;
