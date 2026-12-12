@@ -54,3 +54,24 @@ fn deeply_nested_or_long_expressions_are_rejected() {
     let chain = vec!["x == 1"; 10_000].join(" && ");
     assert!(Query::parse(&chain).is_err());
 }
+
+#[test]
+fn many_operators_in_a_row_are_not_nesting() {
+    let query = (0..200)
+        .map(|value| format!("x == {value}"))
+        .collect::<Vec<_>>()
+        .join(" || ");
+    let data = Dataset::from_columns([Column::ints("x", vec![150i64, 500])]);
+    assert_eq!(Query::parse(&query).expect("query").matching_rows(&data), [0]);
+}
+
+#[test]
+fn large_integers_compare_exactly() {
+    let data = Dataset::from_columns([Column::ints(
+        "id",
+        vec![9_007_199_254_740_992i64, 9_007_199_254_740_993],
+    )]);
+    let rows = |text: &str| Query::parse(text).expect("query").matching_rows(&data);
+    assert_eq!(rows("id == 9007199254740993"), [1]);
+    assert_eq!(rows("id > 9007199254740992"), [1]);
+}

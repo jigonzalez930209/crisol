@@ -131,3 +131,43 @@ fn many_jobs_run_on_a_bounded_pool() {
     assert_eq!(results.len(), 100);
     assert!(results.iter().all(|(_, result)| result.is_ok()));
 }
+
+#[cfg(all(feature = "threads", not(target_family = "wasm")))]
+#[test]
+fn queued_jobs_run_in_the_order_they_arrived() {
+    use std::sync::atomic::AtomicBool;
+
+    struct Record {
+        value: usize,
+        release: std::sync::Arc<AtomicBool>,
+        log: std::sync::Arc<std::sync::Mutex<Vec<usize>>>,
+    }
+    impl Job for Record {
+        type Output = ();
+        fn run(&self, _: &JobContext) -> Result<(), JobError> {
+            // Value zero marks the jobs that only keep the workers busy. The deadline
+            // turns a wrong order, which would run one of them here, into a failure.
+            let started = std::time::Instant::now();
+            while self.value == 0 && !self.release.load(Ordering::SeqCst) && started.elapsed().as_secs() < 5 {
+                std::thread::yield_now();
+            }
+            self.log.lock().expect("log").push(self.value);
+            Ok(())
+        }
+    }
+    let release = std::sync::Arc::new(AtomicBool::new(false));
+    let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let mut queue = JobQueue::new();
+    let workers = MAX_WORKERS;
+    for value in std::iter::repeat_n(0, workers).chain(1..=3) {
+        queue.spawn(Record {
+            value,
+            release: std::sync::Arc::clone(&release),
+            log: std::sync::Arc::clone(&log),
+        });
+    }
+    while queue.run_next().is_some() {}
+    assert_eq!(*log.lock().expect("log"), [1, 2, 3]);
+    release.store(true, Ordering::SeqCst);
+    queue.wait();
+}

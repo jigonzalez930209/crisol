@@ -308,8 +308,8 @@ impl CellValue<'_> {
             Self::Int(value) => value.to_string(),
             Self::Bool(value) => value.to_string(),
             Self::Text(value) | Self::Category(value) => value.to_owned(),
-            Self::Date(value) => format!("date:{value}"),
-            Self::Time(value) => format!("time:{value}"),
+            Self::Date(value) => super::calendar::date(value),
+            Self::Time(value) => super::calendar::time(value),
         }
     }
 

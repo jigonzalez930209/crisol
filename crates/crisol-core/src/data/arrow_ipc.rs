@@ -237,6 +237,35 @@ pub(crate) fn column_from_array(name: &str, array: &ArrayRef) -> Result<Column, 
                 values,
             ))
         }
+        // The string layouts Polars and DuckDB export.
+        DataType::LargeUtf8 | DataType::Utf8View => {
+            return column_from_array(name, &cast(name, array, &DataType::Utf8)?);
+        }
+        DataType::Dictionary(_, value) => {
+            if matches!(**value, DataType::Utf8 | DataType::LargeUtf8 | DataType::Utf8View) {
+                let text = cast(name, array, &DataType::Utf8)?;
+                let text = text
+                    .as_any()
+                    .downcast_ref::<StringArray>()
+                    .ok_or_else(|| DataError::Unsupported(format!("column `{name}` is not Utf8")))?;
+                let values = text.iter().map(|value| value.unwrap_or_default().to_owned());
+                Some(with_validity(
+                    Column::categories(name, values.collect::<Vec<_>>()),
+                    text,
+                ))
+            } else {
+                return column_from_array(name, &cast(name, array, value)?);
+            }
+        }
+        DataType::Date64 => {
+            let values = array
+                .as_any()
+                .downcast_ref::<arrow::array::Date64Array>()
+                .ok_or_else(|| DataError::Unsupported(format!("column `{name}` is not Date64")))?;
+            // Milliseconds since the epoch; datasets count days.
+            let days = values.values().iter().map(|value| value.div_euclid(86_400_000));
+            Some(with_validity(Column::dates(name, days.collect::<Vec<_>>()), values))
+        }
         DataType::Date32 => {
             let values = array
                 .as_any()
@@ -312,6 +341,10 @@ pub(crate) fn column_from_array(name: &str, array: &ArrayRef) -> Result<Column, 
         other => return Err(DataError::Unsupported(format!("unsupported Arrow type {other:?}"))),
     };
     column.ok_or_else(|| DataError::Unsupported(format!("column `{name}`")))
+}
+
+fn cast(name: &str, array: &ArrayRef, to: &DataType) -> Result<ArrayRef, DataError> {
+    arrow::compute::cast(array, to).map_err(|error| DataError::Unsupported(format!("column `{name}`: {error}")))
 }
 
 fn with_validity<A: Array>(column: Column, array: &A) -> Column {
@@ -391,68 +424,4 @@ impl DataSource for ArrowSource {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    use std::sync::Arc;
-
-    use crate::data::dataset_to_batch;
-    use arrow::array::{Float64Array, Int64Array, StringArray};
-    use arrow::datatypes::{DataType, Field, Schema};
-
-    #[test]
-    fn an_unsigned_value_above_i64_max_is_rejected() {
-        use arrow::array::ArrayRef;
-        let array: ArrayRef = Arc::new(UInt64Array::from(vec![i64::MAX as u64 + 1]));
-        assert!(column_from_array("big", &array).is_err());
-    }
-
-    fn batch() -> RecordBatch {
-        let schema = Arc::new(Schema::new(vec![
-            Field::new("n", DataType::Int64, false),
-            Field::new("v", DataType::Float64, false),
-            Field::new("name", DataType::Utf8, false),
-        ]));
-        RecordBatch::try_new(
-            schema,
-            vec![
-                Arc::new(Int64Array::from(vec![1, 2])),
-                Arc::new(Float64Array::from(vec![0.5, 1.5])),
-                Arc::new(StringArray::from(vec!["a", "b"])),
-            ],
-        )
-        .expect("batch")
-    }
-
-    #[test]
-    fn a_dataset_round_trips_through_a_batch() {
-        let data = Dataset::from_columns([
-            Column::floats("x", vec![1.0, f64::NAN]).with_validity([true, false]),
-            Column::ints("n", vec![1, 2]),
-            Column::text("label", ["a", "b"]),
-        ]);
-        let batch = dataset_to_batch(&data).expect("batch");
-        let restored = dataset_from_batch(&batch).expect("dataset");
-        assert_eq!(restored.row_count(), 2);
-        assert_eq!(restored.cell(1, 0), crate::data::CellValue::Null);
-        assert_eq!(restored.cell(1, 2), crate::data::CellValue::Text("b"));
-    }
-
-    #[test]
-    fn arrow_ipc_round_trips_through_a_dataset() {
-        let batch = batch();
-        let mut bytes = Vec::new();
-        {
-            let mut writer = arrow::ipc::writer::FileWriter::try_new(&mut bytes, &batch.schema()).expect("writer");
-            writer.write(&batch).expect("write");
-            writer.finish().expect("finish");
-        }
-        let dataset = read_arrow_ipc(&bytes).expect("read");
-        assert_eq!(dataset.row_count(), 2);
-        assert_eq!(dataset.cell(1, 0), crate::data::CellValue::Int(2));
-        assert_eq!(dataset.cell(0, 2), crate::data::CellValue::Text("a"));
-        let source = ArrowSource::from_bytes("test.arrow", &bytes).expect("source");
-        assert_eq!(source.schema().len(), 3);
-        assert_eq!(source.read_range(1..2).expect("page").row_count(), 1);
-    }
-}
+mod tests;

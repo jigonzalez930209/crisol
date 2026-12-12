@@ -10,8 +10,8 @@ pub(crate) enum Expr {
     Literal(DataValue),
     Column(String),
     Not(Box<Self>),
-    And(Box<Self>, Box<Self>),
-    Or(Box<Self>, Box<Self>),
+    And(Vec<Self>),
+    Or(Vec<Self>),
     Compare {
         op: CompareOp,
         left: Box<Self>,
@@ -39,12 +39,8 @@ impl Expr {
                     value => value.to_owned_value(),
                 }),
             Self::Not(inner) => DataValue::Bool(!inner.evaluate(data, row).is_truthy()),
-            Self::And(left, right) => {
-                DataValue::Bool(left.evaluate(data, row).is_truthy() && right.evaluate(data, row).is_truthy())
-            }
-            Self::Or(left, right) => {
-                DataValue::Bool(left.evaluate(data, row).is_truthy() || right.evaluate(data, row).is_truthy())
-            }
+            Self::And(terms) => DataValue::Bool(terms.iter().all(|term| term.evaluate(data, row).is_truthy())),
+            Self::Or(terms) => DataValue::Bool(terms.iter().any(|term| term.evaluate(data, row).is_truthy())),
             Self::Compare { op, left, right } => {
                 let left = left.evaluate(data, row);
                 let right = right.evaluate(data, row);
@@ -90,9 +86,10 @@ impl Expr {
                 }
             }
             Self::Not(inner) => inner.columns(out),
-            Self::And(left, right) | Self::Or(left, right) => {
-                left.columns(out);
-                right.columns(out);
+            Self::And(terms) | Self::Or(terms) => {
+                for term in terms {
+                    term.columns(out);
+                }
             }
             Self::Compare { left, right, .. } => {
                 left.columns(out);
@@ -118,8 +115,8 @@ impl Expr {
             Self::Literal(value) => BoundExpr::Literal(value.clone()),
             Self::Column(name) => data.index_of(name).map_or(BoundExpr::Missing, BoundExpr::Column),
             Self::Not(inner) => BoundExpr::Not(Box::new(inner.bind(data))),
-            Self::And(left, right) => BoundExpr::And(Box::new(left.bind(data)), Box::new(right.bind(data))),
-            Self::Or(left, right) => BoundExpr::Or(Box::new(left.bind(data)), Box::new(right.bind(data))),
+            Self::And(terms) => BoundExpr::And(terms.iter().map(|term| term.bind(data)).collect()),
+            Self::Or(terms) => BoundExpr::Or(terms.iter().map(|term| term.bind(data)).collect()),
             Self::Compare { op, left, right } => BoundExpr::Compare {
                 op: *op,
                 left: Box::new(left.bind(data)),
@@ -143,8 +140,8 @@ pub(super) enum BoundExpr {
     Column(usize),
     Missing,
     Not(Box<Self>),
-    And(Box<Self>, Box<Self>),
-    Or(Box<Self>, Box<Self>),
+    And(Vec<Self>),
+    Or(Vec<Self>),
     Compare {
         op: CompareOp,
         left: Box<Self>,
@@ -173,12 +170,8 @@ impl BoundExpr {
                 }),
             Self::Missing => DataValue::Null,
             Self::Not(inner) => DataValue::Bool(!inner.evaluate(data, row).is_truthy()),
-            Self::And(left, right) => {
-                DataValue::Bool(left.evaluate(data, row).is_truthy() && right.evaluate(data, row).is_truthy())
-            }
-            Self::Or(left, right) => {
-                DataValue::Bool(left.evaluate(data, row).is_truthy() || right.evaluate(data, row).is_truthy())
-            }
+            Self::And(terms) => DataValue::Bool(terms.iter().all(|term| term.evaluate(data, row).is_truthy())),
+            Self::Or(terms) => DataValue::Bool(terms.iter().any(|term| term.evaluate(data, row).is_truthy())),
             Self::Compare { op, left, right } => {
                 let left = left.evaluate(data, row);
                 let right = right.evaluate(data, row);
@@ -234,6 +227,8 @@ pub(super) fn values_equal(left: &DataValue, right: &DataValue) -> bool {
         (DataValue::Null, _) | (_, DataValue::Null) => false,
         (DataValue::Text(left), DataValue::Text(right)) => left == right,
         (DataValue::Bool(left), DataValue::Bool(right)) => left == right,
+        // Through `f64`, integers past 2^53 compare equal to their neighbours.
+        (DataValue::Int(left), DataValue::Int(right)) => left == right,
         _ => left
             .as_f64()
             .zip(right.as_f64())
@@ -245,6 +240,7 @@ pub(super) fn compare(left: &DataValue, right: &DataValue) -> Option<std::cmp::O
     match (left, right) {
         (DataValue::Text(left), DataValue::Text(right)) => Some(left.cmp(right)),
         (DataValue::Bool(left), DataValue::Bool(right)) => Some(left.cmp(right)),
+        (DataValue::Int(left), DataValue::Int(right)) => Some(left.cmp(right)),
         _ => left.as_f64()?.partial_cmp(&right.as_f64()?),
     }
 }

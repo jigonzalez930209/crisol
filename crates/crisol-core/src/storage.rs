@@ -116,15 +116,28 @@ fn atomic_write_with(
     }
     // POSIX `rename` replaces the target atomically. Removing the old file first opened a
     // window in which a crash left no file at all.
-    if let Err(error) = std::fs::rename(&temp, path) {
-        // Windows refuses to rename over an existing file; fall back to remove + rename,
-        // and keep the complete temporary file if that also fails.
-        if path.exists() && std::fs::remove_file(path).is_ok() && std::fs::rename(&temp, path).is_ok() {
+    replace(&temp, path, |from, to| std::fs::rename(from, to))
+}
+
+/// Move `temp` over `path`.
+#[cfg(feature = "threads")]
+fn replace(temp: &Path, path: &Path, rename: impl Fn(&Path, &Path) -> std::io::Result<()>) -> Result<(), StorageError> {
+    let Err(error) = rename(temp, path) else {
+        return Ok(());
+    };
+    // Some Windows filesystems refuse to rename over an existing file. Move it aside
+    // rather than deleting it, so it can be put back if the second rename fails too.
+    let mut aside = temp.as_os_str().to_owned();
+    aside.push(".old");
+    let aside = std::path::PathBuf::from(aside);
+    if path.is_file() && rename(path, &aside).is_ok() {
+        if rename(temp, path).is_ok() {
+            let _ = std::fs::remove_file(&aside);
             return Ok(());
         }
-        return Err(StorageError::Rename(error.to_string()));
+        let _ = rename(&aside, path);
     }
-    Ok(())
+    Err(StorageError::Rename(error.to_string()))
 }
 
 /// Read a UTF-8 file, mapping the error to [`StorageError`].
@@ -374,5 +387,26 @@ mod tests {
         assert_eq!(paths.stash(), Path::new("/tmp/session/stash.json"));
         assert_eq!(paths.journal(), Path::new("/tmp/session/journal.json"));
         assert_eq!(paths.keybindings(), Path::new("/tmp/session/keybindings.json"));
+    }
+
+    #[test]
+    fn a_failed_replacement_keeps_the_original() {
+        let dir = directory("replace");
+        std::fs::create_dir_all(&dir).expect("directory");
+        let (temp, path) = (dir.join("temp"), dir.join("target"));
+        std::fs::write(&temp, "new").expect("temp");
+        std::fs::write(&path, "old").expect("target");
+        // Every move of the new file fails; moving the old one aside and back works.
+        let refused = temp.clone();
+        let outcome = replace(&temp, &path, |from, to| {
+            if from == refused {
+                Err(std::io::Error::other("locked"))
+            } else {
+                std::fs::rename(from, to)
+            }
+        });
+        assert!(outcome.is_err());
+        assert_eq!(std::fs::read_to_string(&path).expect("target"), "old");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

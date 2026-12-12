@@ -132,6 +132,12 @@ pub fn parse_csv(name: &str, bytes: &[u8], options: CsvOptions) -> Result<Datase
     // A byte-order mark would stay glued to the first header name.
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut rows = parse_rows(text, options.delimiter);
+    // Blank lines around the table are padding, not rows.
+    while rows.last().is_some_and(Vec::is_empty) {
+        rows.pop();
+    }
+    let leading = rows.iter().take_while(|row| row.is_empty()).count();
+    rows.drain(..leading);
     if rows.is_empty() {
         return Ok(Dataset::new().with_name(name));
     }
@@ -142,6 +148,11 @@ pub fn parse_csv(name: &str, bytes: &[u8], options: CsvOptions) -> Result<Datase
             .map(|index| format!("column_{index}"))
             .collect()
     };
+    // Inside a one-column table a blank line is a null; with more columns it cannot be a
+    // row, so it is skipped.
+    if headers.len() > 1 {
+        rows.retain(|row| !row.is_empty());
+    }
     if rows.iter().any(|row| row.len() > headers.len()) {
         return Err(DataError::Connector("a row has more fields than the header".to_owned()));
     }
@@ -187,6 +198,10 @@ fn infer_column(name: &str, values: &[&str]) -> Column {
         )
         .with_validity(values.iter().map(|value| !value.is_empty()));
     }
+    // `007` is a code or a postal number: reading it as 7 would lose characters.
+    if non_empty.iter().any(|value| has_leading_zero(value)) {
+        return Column::text(name, values.to_vec()).with_validity(values.iter().map(|value| !value.is_empty()));
+    }
     if non_empty.iter().all(|value| value.parse::<i64>().is_ok()) {
         return Column::ints(
             name,
@@ -210,12 +225,20 @@ fn infer_column(name: &str, values: &[&str]) -> Column {
     Column::text(name, values.to_vec()).with_validity(values.iter().map(|value| !value.is_empty()))
 }
 
+fn has_leading_zero(value: &str) -> bool {
+    let digits = value.strip_prefix(['+', '-']).unwrap_or(value).as_bytes();
+    matches!(digits, [b'0', second, ..] if second.is_ascii_digit())
+}
+
+/// Split into rows of fields; a blank line comes out as a row with no fields.
 fn parse_rows(text: &str, delimiter: u8) -> Vec<Vec<String>> {
     let delimiter = char::from(delimiter);
     let mut rows = Vec::new();
     let mut row = Vec::new();
     let mut field = String::new();
     let mut quoted = false;
+    // `""` is a written empty field, unlike a blank line.
+    let mut opened_quote = false;
     let mut chars = text.chars().peekable();
     while let Some(character) = chars.next() {
         if quoted {
@@ -230,19 +253,23 @@ fn parse_rows(text: &str, delimiter: u8) -> Vec<Vec<String>> {
             continue;
         }
         match character {
-            '"' if field.is_empty() => quoted = true,
+            '"' if field.is_empty() => {
+                quoted = true;
+                opened_quote = true;
+            }
             character if character == delimiter => row.push(std::mem::take(&mut field)),
-            // A blank line is not a row of one empty field.
-            '\n' if row.is_empty() && field.is_empty() => {}
             '\n' => {
-                row.push(std::mem::take(&mut field));
+                if !row.is_empty() || !field.is_empty() || opened_quote {
+                    row.push(std::mem::take(&mut field));
+                }
                 rows.push(std::mem::take(&mut row));
+                opened_quote = false;
             }
             '\r' => {}
             _ => field.push(character),
         }
     }
-    if !field.is_empty() || !row.is_empty() {
+    if !field.is_empty() || !row.is_empty() || opened_quote {
         row.push(field);
         rows.push(row);
     }
@@ -274,5 +301,24 @@ mod tests {
         assert_eq!(source.row_count(), 2);
         assert_eq!(source.data().cell(0, 1), CellValue::Null);
         assert_eq!(source.data().cell(1, 1), CellValue::Text("x"));
+    }
+
+    #[test]
+    fn a_blank_line_is_a_null_in_a_single_column() {
+        for text in ["a\n1\n\n3\n", "\na\n1\n\"\"\n3\n\n\n", "a\r\n1\r\n\r\n3\r\n"] {
+            let data = parse_csv("x", text.as_bytes(), CsvOptions::csv()).expect("csv");
+            assert_eq!(data.row_count(), 3, "{text:?}");
+            assert_eq!(data.cell(1, 0), CellValue::Null, "{text:?}");
+        }
+        let data = parse_csv("x", b"a,b\n1,2\n\n3,4\n", CsvOptions::csv()).expect("csv");
+        assert_eq!(data.row_count(), 2);
+    }
+
+    #[test]
+    fn leading_zeros_stay_text() {
+        let data = parse_csv("x", b"zip,n,d\n00123,0,0.5\n90210,10,-0.5\n", CsvOptions::csv()).expect("csv");
+        assert_eq!(data.cell(0, 0), CellValue::Text("00123"));
+        assert_eq!(data.cell(0, 1), CellValue::Int(0));
+        assert_eq!(data.cell(1, 2), CellValue::Float(-0.5));
     }
 }

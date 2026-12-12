@@ -152,7 +152,7 @@ fn time_ticks(min: f64, max: f64, target: f64, rules: TickRules<'_>) -> Vec<Tick
         let value = index as f64 * step;
         ticks.push(Tick {
             value,
-            label: format_timestamp(value, span),
+            label: format_timestamp(value, span, step),
             major: true,
         });
     }
@@ -182,6 +182,10 @@ fn nice_time_step(span: f64, target: f64) -> f64 {
         31_536_000.0,
     ];
     let ideal = span / target.max(1.0);
+    // Below a second the usual 1-2-5 steps apply.
+    if ideal < 1.0 {
+        return nice_step(span, target);
+    }
     STEPS
         .iter()
         .copied()
@@ -189,20 +193,26 @@ fn nice_time_step(span: f64, target: f64) -> f64 {
         .unwrap_or(31_536_000.0)
 }
 
-fn format_timestamp(seconds: f64, span: f64) -> String {
-    let Some(time) = jiff::Timestamp::from_second(seconds as i64).ok() else {
+// The step decides how much of the date and time neighbouring ticks need to differ; the
+// span only adds the day when the axis crosses one.
+fn format_timestamp(seconds: f64, span: f64, step: f64) -> String {
+    let microseconds = (seconds * 1e6).round() as i64;
+    let Some(time) = jiff::Timestamp::from_microsecond(microseconds).ok() else {
         return format_number(seconds, 0);
     };
-    let format = if span >= 2.0 * 86_400.0 {
-        "%Y-%m-%d"
+    let format = if step >= 86_400.0 {
+        "%Y-%m-%d".to_owned()
     } else if span >= 86_400.0 {
-        "%m-%d %H:%M"
-    } else if span >= 3_600.0 {
-        "%H:%M"
+        "%m-%d %H:%M".to_owned()
+    } else if step >= 60.0 {
+        "%H:%M".to_owned()
+    } else if step >= 1.0 {
+        "%H:%M:%S".to_owned()
     } else {
-        "%H:%M:%S"
+        let decimals = (-step.log10().floor()).clamp(1.0, 6.0) as usize;
+        format!("%H:%M:%S%.{decimals}f")
     };
-    time.strftime(format).to_string()
+    time.strftime(&format).to_string()
 }
 
 fn format_number(value: f64, decimals: usize) -> String {
@@ -348,7 +358,38 @@ fn log_ticks(min: f64, max: f64, target: f64, rules: TickRules) -> Vec<Tick> {
             }
         }
     }
+    if ticks.iter().filter(|tick| !tick.label.is_empty()).count() < 2 {
+        return narrow_log_ticks(min, max, target, rules.decimals).unwrap_or(ticks);
+    }
     ticks
+}
+
+/// Labels for a range that holds fewer than two powers of ten: round values, placed on
+/// the logarithmic axis.
+fn narrow_log_ticks(min: f64, max: f64, target: f64, decimals: Option<u8>) -> Option<Vec<Tick>> {
+    let (low, high) = (10f64.powf(min), 10f64.powf(max));
+    let step = nice_step(high - low, target.min(8.0));
+    if !(low > 0.0 && high.is_finite() && step > 0.0) {
+        return None;
+    }
+    let decimals = decimals.map_or_else(|| (-step.log10().floor()).max(0.0) as usize, usize::from);
+    let first = (low / step).ceil() as i64;
+    let last = (high / step).floor() as i64;
+    if last.checked_sub(first).is_none_or(|count| !(1..=100).contains(&count)) {
+        return None;
+    }
+    Some(
+        (first.max(1)..=last)
+            .map(|index| {
+                let value = index as f64 * step;
+                Tick {
+                    value: value.log10(),
+                    label: format_value(value, decimals, step),
+                    major: true,
+                }
+            })
+            .collect(),
+    )
 }
 
 fn format_power(exponent: i64, plain: bool) -> String {

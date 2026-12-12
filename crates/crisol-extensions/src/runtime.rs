@@ -208,7 +208,7 @@ impl ExtensionManager {
             .collect::<BTreeSet<_>>();
         if !missing.is_empty() {
             return Err(ExtensionError::MissingCapabilities(
-                missing.iter().map(|capability| format!("{capability:?}")).collect(),
+                missing.iter().map(Capability::name).collect(),
             ));
         }
         self.rebuild(id)?;
@@ -286,11 +286,7 @@ impl ExtensionManager {
             version: extension.manifest.version.clone(),
             enabled: extension.enabled,
             requested: extension.manifest.capabilities.iter().cloned().collect(),
-            granted: extension
-                .granted
-                .iter()
-                .map(|capability| format!("{capability:?}"))
-                .collect(),
+            granted: extension.granted.iter().map(Capability::name).collect(),
             commands,
             panels,
             viewers,
@@ -371,12 +367,19 @@ impl ExtensionManager {
 
     /// The names and row counts an extension may inspect.
     pub fn set_datasets(&mut self, datasets: BTreeMap<String, usize>) {
+        for runtime in self.runtimes() {
+            runtime.store.data_mut().datasets.clone_from(&datasets);
+        }
         self.datasets = datasets;
     }
 
     /// The application's selection bus value.
     pub fn set_selection(&mut self, selection: impl Into<String>) {
-        self.selection = selection.into();
+        let selection = selection.into();
+        for runtime in self.runtimes() {
+            runtime.store.data_mut().selection.clone_from(&selection);
+        }
+        self.selection = selection;
     }
 
     /// Logs collected from extensions.
@@ -392,6 +395,12 @@ impl ExtensionManager {
     /// The directory that owns installed extensions.
     pub fn root(&self) -> &Path {
         &self.root
+    }
+
+    fn runtimes(&mut self) -> impl Iterator<Item = &mut PluginRuntime> {
+        self.extensions
+            .values_mut()
+            .filter_map(|extension| extension.runtime.as_mut())
     }
 
     fn rebuild(&mut self, id: &str) -> Result<(), ExtensionError> {

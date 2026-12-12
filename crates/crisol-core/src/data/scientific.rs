@@ -158,7 +158,7 @@ pub fn read_zarr(path: impl AsRef<Path>) -> Result<Dataset, DataError> {
             "only 1D and 2D Zarr arrays are supported".to_owned(),
         ));
     }
-    if chunks.iter().any(|chunk| *chunk == 0) {
+    if chunks.contains(&0) {
         return Err(DataError::Unsupported(
             "Zarr chunks must be greater than zero".to_owned(),
         ));
@@ -317,8 +317,6 @@ mod tests {
     #[cfg(all(feature = "zarr", feature = "threads", not(target_family = "wasm")))]
     #[test]
     fn zarr_metadata_rejects_separator_traversal_zero_chunks_and_overflow() {
-        use std::path::PathBuf;
-
         let root = std::env::temp_dir().join(format!("crisol-zarr-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("temp zarr");
@@ -339,6 +337,6 @@ mod tests {
         write("[18446744073709551615]", "[1]", ".");
         assert!(read_zarr(&root).is_err(), "shape overflow must be rejected");
 
-        let _ = std::fs::remove_dir_all(PathBuf::from(root));
+        let _ = std::fs::remove_dir_all(root);
     }
 }

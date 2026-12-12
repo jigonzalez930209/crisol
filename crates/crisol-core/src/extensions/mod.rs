@@ -162,6 +162,23 @@ pub enum Capability {
 }
 
 impl Capability {
+    /// The manifest spelling, which [`Capability::parse`] reads back.
+    pub fn name(&self) -> String {
+        match self {
+            Self::Commands => "commands",
+            Self::Panels => "panels",
+            Self::Viewers => "viewers",
+            Self::Themes => "themes",
+            Self::Keybindings => "keybindings",
+            Self::Settings => "settings",
+            Self::ChartLayers => "chart-layers",
+            Self::Data => "data",
+            Self::Selection => "selection",
+            Self::FilesystemRead { prefix } => return format!("filesystem:read:{prefix}"),
+        }
+        .to_owned()
+    }
+
     /// Parse the manifest spelling (`commands`, `filesystem:read:notes`).
     ///
     /// # Errors

@@ -229,10 +229,14 @@ impl<'a> Lexer<'a> {
 /// unbounded query would overflow the stack.
 const MAX_DEPTH: usize = 64;
 
+/// Most `&&` and `||` operators in one query; each term is evaluated for every row.
+const MAX_TERMS: usize = 1024;
+
 pub(super) struct Parser {
     tokens: Vec<(Token, usize)>,
     index: usize,
     depth: usize,
+    terms: usize,
     end: (Token, usize),
 }
 
@@ -242,6 +246,7 @@ impl Parser {
             tokens,
             index: 0,
             depth: 0,
+            terms: 0,
             end: (Token::End, 0),
         }
     }
@@ -251,23 +256,29 @@ impl Parser {
     }
 
     fn or(&mut self) -> Result<Expr, QueryError> {
-        let mut expression = self.and()?;
-        while self.take(&Token::Or) {
-            self.enter()?;
-            let right = self.and();
-            expression = Expr::Or(Box::new(expression), Box::new(right?));
+        let first = self.and()?;
+        if self.peek_token() != &Token::Or {
+            return Ok(first);
         }
-        Ok(expression)
+        let mut terms = vec![first];
+        while self.take(&Token::Or) {
+            self.count_term()?;
+            terms.push(self.and()?);
+        }
+        Ok(Expr::Or(terms))
     }
 
     fn and(&mut self) -> Result<Expr, QueryError> {
-        let mut expression = self.not()?;
-        while self.take(&Token::And) {
-            self.enter()?;
-            let right = self.not();
-            expression = Expr::And(Box::new(expression), Box::new(right?));
+        let first = self.not()?;
+        if self.peek_token() != &Token::And {
+            return Ok(first);
         }
-        Ok(expression)
+        let mut terms = vec![first];
+        while self.take(&Token::And) {
+            self.count_term()?;
+            terms.push(self.not()?);
+        }
+        Ok(Expr::And(terms))
     }
 
     fn not(&mut self) -> Result<Expr, QueryError> {
@@ -278,6 +289,14 @@ impl Parser {
             return Ok(Expr::Not(Box::new(inner?)));
         }
         self.comparison()
+    }
+
+    fn count_term(&mut self) -> Result<(), QueryError> {
+        if self.terms >= MAX_TERMS {
+            return Err(self.error("the expression has too many terms", self.offset()));
+        }
+        self.terms += 1;
+        Ok(())
     }
 
     fn enter(&mut self) -> Result<(), QueryError> {

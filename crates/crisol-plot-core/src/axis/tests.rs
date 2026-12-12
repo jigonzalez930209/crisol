@@ -142,3 +142,30 @@ fn an_infinite_or_extreme_span_does_not_iterate_two_to_the_sixty_four() {
     assert!(ticks(Scale::Time, -1.0e308, 1.0e308, 900.0, 70.0, TickRules::default()).is_empty());
     assert!(ticks(Scale::Log10, -1.0e308, 1.0e308, 900.0, 70.0, TickRules::default()).is_empty());
 }
+
+fn labels(scale: Scale, min: f64, max: f64) -> Vec<String> {
+    ticks(scale, min, max, 800.0, 80.0, TickRules::default())
+        .into_iter()
+        .filter(|tick| !tick.label.is_empty())
+        .map(|tick| tick.label)
+        .collect()
+}
+
+#[test]
+fn time_and_narrow_log_axes_have_distinct_labels() {
+    for (scale, min, max) in [
+        (Scale::Time, 0.0, 2.0 * 86_400.0),
+        (Scale::Time, 0.0, 3.0 * 86_400.0),
+        (Scale::Time, 100.1, 100.6),
+        (Scale::Time, 100.000_1, 100.000_9),
+        (Scale::Log10, 0.2f64.log10(), 0.9f64.log10()),
+        (Scale::Log10, 2.0f64.log10(), 3.0f64.log10()),
+    ] {
+        let labels = labels(scale, min, max);
+        assert!(labels.len() >= 2, "{scale:?} {min}..{max}: {labels:?}");
+        let mut unique = labels.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), labels.len(), "{scale:?} {min}..{max}: {labels:?}");
+    }
+}

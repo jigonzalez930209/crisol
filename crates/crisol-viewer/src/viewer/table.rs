@@ -150,11 +150,21 @@ impl Table {
             .unwrap_or_default()
     }
 
-    /// Whether the first row looks like a header: it has text and no error cells.
-    pub fn looks_like_header(&self) -> bool {
+    /// The first row with anything in it: a sheet may start below row 1.
+    fn header_row(&self) -> Option<usize> {
         self.rows
-            .first()
-            .is_some_and(|row| row.iter().any(|cell| cell.kind == CellKind::Text))
+            .iter()
+            .position(|row| row.iter().any(|cell| !cell.text.trim().is_empty()))
+    }
+
+    /// Whether the first filled row looks like a header: it has text.
+    pub fn looks_like_header(&self) -> bool {
+        self.header_row()
+            .and_then(|index| self.rows.get(index))
+            .is_some_and(|row| {
+                row.iter()
+                    .any(|cell| cell.kind == CellKind::Text && !cell.text.trim().is_empty())
+            })
     }
 
     /// Paint the grid inside the remaining space.
@@ -172,6 +182,7 @@ impl Table {
                 widths[column] = widths[column].max((length * char_width + 18.0).min(320.0));
             }
         }
+        let header_row = if header { self.header_row() } else { None };
         let gutter_digits = self.rows.len().max(1).to_string().len().max(3);
         let gutter = gutter_digits as f32 * char_width + 16.0;
         let total: f32 = gutter + widths.iter().sum::<f32>();
@@ -203,7 +214,7 @@ impl Table {
                                     continue;
                                 }
                                 let mut rich = RichText::new(&cell.text).monospace();
-                                if header && row_index == 0 {
+                                if header_row == Some(row_index) {
                                     rich = rich.strong();
                                 }
                                 rich = match cell.kind {
@@ -301,5 +312,19 @@ mod serde_tests {
             serde_json::from_str(r#"{"rows":[[{"text":"x","kind":"text"}]],"columns":1000000000}"#).expect("table");
         assert_eq!(table.width(), 1);
         assert_eq!(table.height(), 1);
+    }
+}
+
+#[cfg(test)]
+mod header_tests {
+    use super::*;
+
+    #[test]
+    fn the_header_is_found_below_blank_rows() {
+        let blank = || vec![Cell::empty(), Cell::empty()];
+        let table = Table::new(vec![blank(), blank(), vec![Cell::empty(), Cell::text("name")]]);
+        assert_eq!(table.header_row(), Some(2));
+        assert!(table.looks_like_header());
+        assert!(!Table::new(vec![blank()]).looks_like_header());
     }
 }
