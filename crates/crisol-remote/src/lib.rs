@@ -39,7 +39,9 @@ const MAX_HEADER_LINES: usize = 64;
 const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 /// Time a write may block on a client that stopped reading.
 const WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
-/// Idle time before a half-open WebSocket is closed.
+/// Silence after which the server pings, so an idle client has something to answer.
+const PING_INTERVAL: std::time::Duration = std::time::Duration::from_secs(20);
+/// Time without a single byte, pings included, before a half-open WebSocket is closed.
 const READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 /// Largest WebSocket frame payload accepted.
 const MAX_FRAME_BYTES: u64 = 64 * 1024 * 1024;
@@ -197,8 +199,10 @@ impl From<HostError> for RemoteError {
 }
 
 mod handshake;
+mod keepalive;
 mod websocket;
 use handshake::handshake;
+use keepalive::wait_for_frame;
 use websocket::{read_websocket, write_websocket};
 
 fn serve_connection(
@@ -214,8 +218,6 @@ fn serve_connection(
     let mut reader = BufReader::new(stream.try_clone().map_err(io)?);
     let mut writer = stream;
     handshake(&mut reader, &mut writer, allowed_origins, token)?;
-    writer.set_read_timeout(Some(READ_TIMEOUT)).map_err(io)?;
-
     write_message(
         &mut writer,
         &Message::Hello {
@@ -225,7 +227,10 @@ fn serve_connection(
     )?;
     write_spec(&mut writer, &host)?;
 
-    while let Some(frame) = read_websocket(&mut reader)? {
+    while wait_for_frame(&mut reader, &mut writer, PING_INTERVAL, READ_TIMEOUT)? {
+        let Some(frame) = read_websocket(&mut reader)? else {
+            break;
+        };
         match frame.opcode {
             0x1 | 0x2 => {
                 let message = decode_message(&frame.payload)?;
