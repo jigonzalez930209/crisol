@@ -7,6 +7,49 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-12
+
+The result of a full review of the workbench. `crisol-core` 1.6.0, `crisol-chem-core`
+and `crisol-chem2d` 1.1.0, `crisol-mol3d` 1.0.2.
+
+### Security
+
+- **Agents:** `danger` buttons need confirmation like `destructive` ones; `apply_patch` and
+  replay are judged by their effect, so replacing a parent object no longer disarms a
+  protected control; replay obeys disabled and undeclared commands.
+- **Map tiles:** IPv6 literals and shorthand addresses of local hosts are blocked.
+
+### Added
+
+- **Isotopes** in SMILES, molfile (`M  ISO`, `MASS=`), CDXML, drawn labels and masses
+  (`Molecule::isotope`, `Molecule::set_isotope`).
+- `Host::apply_checked`, `HostAction::SetDataset`, `destructive_commands`,
+  `Capability::name`, `Key::is_modifier`.
+- End-to-end tests with real windows and key presses (`e2e/run.sh`).
+
+### Fixed
+
+- **SMILES export** writes the molecule it was given, and the parser no longer makes a
+  substituent bond aromatic.
+- **Keyboard:** modifiers no longer end a chord sequence or get recorded; Ctrl+C, X and V
+  reach their commands; swapped and removed shortcuts persist; arrows move the palette.
+- **Data:** CSV blank rows and leading zeros, large integer comparison, long query chains,
+  large Arrow string, dictionary and date columns, plot pyramid truncation, NaN sorting,
+  dates shown as calendar dates, typed ring buffer, job order, history limit, tab moves,
+  atomic-write fallback, workbook cell positions.
+- **Hosts:** Python and C datasets report budget errors; datasets and titles reach a running
+  window; an edited spec reloads while idle; idle remote clients are pinged; MCP `ping`.
+- **Structures:** POSCAR coordinate modes and partial PDB `CONECT` lists.
+
+### Changed
+
+- **Migration:** a command without `"enabled"` is now enabled (the schema snapshot says
+  so); `RingBuffer::push` rejects a value of the wrong type; a shortcut that is a prefix of
+  another is a conflict; a keybindings file may hold `"keys": ""` for a removed shortcut;
+  CSV values with leading zeros stay text; dates and times are written as
+  `YYYY-MM-DD[ HH:MM:SS]` where `date:N` was; an agent patch can no longer add, remove or
+  reorder interactive widgets.
+
 ## [1.17.1] - 2026-12-11
 
 ### Fixed

@@ -1,5 +1,16 @@
 # Changelog: crisol-core
 
+## 1.6.0
+
+- New: `Key::is_modifier`, `Capability::name`.
+- **Behaviour:** `CommandSpec` without `enabled` is enabled; `RingBuffer::push` rejects a
+  value of the wrong type; dates and times are written as calendar text; CSV keeps leading
+  zeros as text and blank rows of one-column tables; a shortcut that is a prefix of another
+  conflicts; history drops its oldest node when full.
+- Fixed: modifier keys in chord sequences, unbound shortcuts not persisted, exact integer
+  comparison, long `&&` / `||` chains, Arrow `LargeUtf8`, `Utf8View`, dictionary and
+  `Date64` columns, plot pyramid truncation, job order, tab moves, atomic-write fallback.
+
 ## 1.4.1
 
 - **Security:** the `workbook` feature uses `calamine` 0.39, which fixes
