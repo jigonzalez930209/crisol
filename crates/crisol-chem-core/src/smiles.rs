@@ -1,16 +1,24 @@
-//! Writing a molecule as SMILES.
+//! Writing a molecule as SMILES. Reading it lives in the 2D editor crate.
 
 use std::collections::BTreeMap;
 
-use crisol_chem_core::{BondOrder, Molecule};
-
-use crate::properties::implicit_hydrogens;
+use crate::id::AtomId;
+use crate::model::{Atom, BondOrder, Molecule};
+use crate::valence::implicit_hydrogens;
 
 /// Write a SMILES string for `molecule`.
 ///
 /// The output is canonical only for the atom order in the molecule; it preserves
 /// branches, ring closures, aromatic atoms, charges, and explicit hydrogens.
 pub fn to_smiles(molecule: &Molecule) -> String {
+    to_smiles_with_order(molecule).0
+}
+
+/// [`to_smiles`], plus the atom ids in the order the string names them.
+///
+/// An engine that reads the string back numbers its atoms in that order, so the list
+/// is what maps its results onto `molecule`.
+pub fn to_smiles_with_order(molecule: &Molecule) -> (String, Vec<AtomId>) {
     let count = molecule.atoms.len();
     let index = molecule
         .atoms
@@ -77,6 +85,7 @@ pub fn to_smiles(molecule: &Molecule) -> String {
         Text(char),
     }
     let mut output = String::new();
+    let mut written = Vec::with_capacity(count);
     let mut open = BTreeMap::<usize, u8>::new();
     let mut busy = [false; 100];
     for (component, root) in roots.iter().enumerate() {
@@ -96,6 +105,7 @@ pub fn to_smiles(molecule: &Molecule) -> String {
             if let Some(bond) = via {
                 output.push_str(bond_symbol(orders[bond], aromatic[parents[atom]], aromatic[atom]));
             }
+            written.push(molecule.atoms[atom].id);
             write_atom(molecule, &molecule.atoms[atom], aromatic[atom], &mut output);
             let mut closed = Vec::new();
             for bond in &closures[atom] {
@@ -138,10 +148,10 @@ pub fn to_smiles(molecule: &Molecule) -> String {
             }
         }
     }
-    output
+    (output, written)
 }
 
-fn write_atom(molecule: &Molecule, atom: &crisol_chem_core::Atom, aromatic: bool, output: &mut String) {
+fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, output: &mut String) {
     let symbol = if aromatic {
         atom.element.symbol().to_lowercase()
     } else {

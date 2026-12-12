@@ -7,6 +7,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Added
+
+- `crisol-sciform` 1.0.0: 3D coordinates and geometry optimization with
+  [`sci-form`](https://crates.io/crates/sci-form), implementing `SciFormBridge`.
+- `to_smiles`, `to_smiles_with_order`, `implicit_hydrogens`, `target_valence` and
+  `valence_issues` in `crisol-chem-core`, so they no longer need the editor.
+
 ## [1.18.0] - 2026-12-12
 
 The result of a full review of the workbench. `crisol-core` 1.6.0, `crisol-chem-core`

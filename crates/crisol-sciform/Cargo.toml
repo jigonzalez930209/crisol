@@ -1,0 +1,29 @@
+[package]
+name = "crisol-sciform"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "3D coordinates and geometry optimization for Crisol molecules, powered by sci-form."
+readme = "README.md"
+repository = "https://github.com/jigonzalez930209/crisol"
+homepage = "https://jigonzalez930209.github.io/crisol/"
+documentation = "https://docs.rs/crisol-sciform"
+keywords = ["chemistry", "molecule", "conformer", "3d", "force-field"]
+categories = ["science"]
+include = ["/src/**", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[features]
+default = ["parallel"]
+# Multi-threaded embedding. Turn it off for the web, which has no threads.
+parallel = ["sci-form-conformer/parallel", "sci-form-core/parallel", "sci-form-ff/parallel"]
+
+[dependencies]
+crisol-chem-core = { package = "crisol-chem-model", path = "../crisol-chem-model", version = "1.18.0" }
+sci-form-core = { version = "3.1.0", default-features = false }
+sci-form-conformer = { version = "3.1.0", default-features = false }
+sci-form-ff = { version = "3.1.0", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

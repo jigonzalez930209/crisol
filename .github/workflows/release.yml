@@ -213,6 +213,7 @@ jobs:
           publish
           publish -p crisol-host
           publish -p crisol-chem-model
+          publish -p crisol-sciform
           publish -p crisol-chem2d
           publish -p crisol-mol3d
           publish -p crisol-circuit

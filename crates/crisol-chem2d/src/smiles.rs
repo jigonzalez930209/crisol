@@ -6,9 +6,7 @@ use crisol_chem_core::{BondOrder, Element};
 
 use crate::document::{ChemDocument, Molecule2D};
 
-mod write;
-
-pub use write::to_smiles;
+pub use crisol_chem_core::to_smiles;
 
 /// Why a SMILES string could not be parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]

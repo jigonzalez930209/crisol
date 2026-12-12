@@ -25,7 +25,9 @@ pub mod jobs;
 pub mod model;
 pub mod reaction;
 pub mod selection;
+pub mod smiles;
 pub mod spectrum;
+pub mod valence;
 
 pub use bridge::{BridgeError, SciFormBridge, XtalBridge};
 pub use element::Element;
@@ -35,7 +37,9 @@ pub use jobs::{CancellationToken, Job, JobContext, JobError, JobHandle, JobQueue
 pub use model::{Atom, Bond, BondOrder, BondStereo, ChemDocument, Molecule, UnitCell};
 pub use reaction::{Reaction, ReactionScheme};
 pub use selection::{ChemSelection, SelectionMode};
+pub use smiles::{to_smiles, to_smiles_with_order};
 pub use spectrum::{Spectrum, SpectrumKind, SpectrumPeak};
+pub use valence::{implicit_hydrogens, target_valence, valence_issues};
 
 /// Why a chemistry operation failed.
 #[derive(Clone, Debug, PartialEq, Eq)]

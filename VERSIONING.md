@@ -9,7 +9,7 @@ Crisol is on the **1.x** line; no major release is planned.
 |---|---|---|
 | `crisol` and the UI line | `1.18.0` | `crisol-host`, `crisol-python`, `crisol-remote`, `crisol-agent`, `crisol-extensions`, `crisol-c`, `crisol-plot-core`, `crisol-ui-kit`, `crisol-plot`, `crisol-plot-render`, `crisol-viewer`, `crisol-geo`, `crisol-chem-model`, `crisol-window`, `crisol-dialogs` |
 | `crisol-core` | `1.6.0` | Independent version; the UI uses an exact pin |
-| Chemistry | `1.1.0` | `crisol-chem-core`, `crisol-chem2d`; `crisol-mol3d` is on `1.0.2` |
+| Chemistry | `1.1.0` | `crisol-chem-core`, `crisol-chem2d`; `crisol-mol3d` is on `1.0.2`, `crisol-sciform` on `1.0.0` |
 | Circuit editor | `1.0.0` | `crisol-circuit`; independent line |
 | `crisol-extension-sdk` | `1.12.0` | Guest crate; independent patch line |
 | Host spec | `1` | A newer spec is rejected |

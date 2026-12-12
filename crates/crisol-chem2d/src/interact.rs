@@ -106,7 +106,7 @@ pub fn select_lasso(molecule: &Molecule2D, selection: &mut ChemSelection, polygo
 /// charge `-1` targets one). Metals and unknown elements have no implicit hydrogens.
 pub fn implicit_hydrogens(molecule: &Molecule2D, id: AtomId) -> u8 {
     // One implementation for the label and the formula, so they never disagree.
-    u8::try_from(crate::properties::implicit_hydrogens(molecule, id)).unwrap_or(u8::MAX)
+    u8::try_from(crisol_chem_core::implicit_hydrogens(molecule, id)).unwrap_or(u8::MAX)
 }
 
 /// The display label for an atom, including implicit hydrogens and formal charge.

@@ -22,6 +22,7 @@ pub const LAYERS: [&[&str]; 5] = [
         "crisol-dialogs",
         "crisol-extensions",
         "crisol-chem-model",
+        "crisol-sciform",
         "crisol-geo",
     ],
     &[
