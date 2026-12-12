@@ -103,6 +103,7 @@ impl Molecule2D {
                 target.charge = atom.charge;
                 target.label.clone_from(&atom.label);
             }
+            copy.set_isotope(id, self.0.isotope(atom.id));
         }
         let ids = self.0.atoms.iter().map(|atom| atom.id).collect::<Vec<_>>();
         for bond in &self.0.bonds {

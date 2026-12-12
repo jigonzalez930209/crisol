@@ -84,6 +84,19 @@ pub fn to_v2000(molecule: &Molecule2D, name: &str) -> String {
         }
         output.push('\n');
     }
+    let isotopes = molecule
+        .atoms
+        .iter()
+        .enumerate()
+        .filter_map(|(index, atom)| molecule.isotope(atom.id).map(|mass_number| (index, mass_number)))
+        .collect::<Vec<_>>();
+    for chunk in isotopes.chunks(8) {
+        output.push_str(&format!("M  ISO{:>3}", chunk.len()));
+        for (index, mass_number) in chunk {
+            output.push_str(&format!("{:>4}{:>4}", index + 1, mass_number));
+        }
+        output.push('\n');
+    }
     output.push_str("M  END\n");
     output
 }
@@ -191,6 +204,23 @@ pub fn from_molfile(text: &str) -> Result<Molecule2D, MolfileError> {
             }
         }
     }
+    for line in lines.iter().filter(|line| line.starts_with("M  ISO")) {
+        let numbers = line
+            .get(6..)
+            .unwrap_or_default()
+            .split_whitespace()
+            .filter_map(|part| part.parse::<i32>().ok())
+            .collect::<Vec<_>>();
+        for pair in numbers.get(1..).unwrap_or_default().chunks(2) {
+            if let [atom, mass_number] = pair
+                && let Some(index) = usize::try_from(*atom).ok().and_then(|atom| atom.checked_sub(1))
+                && let Some(id) = ids.get(index)
+                && let Ok(mass_number @ 1..=999) = u16::try_from(*mass_number)
+            {
+                molecule.set_isotope(*id, Some(mass_number));
+            }
+        }
+    }
     Ok(molecule)
 }
 
@@ -209,8 +239,11 @@ pub fn to_v3000(molecule: &Molecule2D, name: &str) -> String {
         } else {
             format!(" CHG={}", atom.charge)
         };
+        let mass = molecule
+            .isotope(atom.id)
+            .map_or_else(String::new, |mass_number| format!(" MASS={mass_number}"));
         output.push_str(&format!(
-            "M  V30 {} {} {:.4} {:.4} {:.4} 0{charge}\n",
+            "M  V30 {} {} {:.4} {:.4} {:.4} 0{charge}{mass}\n",
             index + 1,
             atom.element.symbol(),
             atom.position[0],
@@ -281,6 +314,10 @@ pub fn from_v3000(text: &str) -> Result<Molecule2D, MolfileError> {
                     && let Some(atom) = molecule.atom_mut(id)
                 {
                     atom.charge = charge;
+                }
+                let mass = fields.iter().skip(5).find_map(|field| field.strip_prefix("MASS="));
+                if let Some(mass_number @ 1..=999) = mass.and_then(|value| value.parse::<u16>().ok()) {
+                    molecule.set_isotope(id, Some(mass_number));
                 }
                 ids.push(id);
             }

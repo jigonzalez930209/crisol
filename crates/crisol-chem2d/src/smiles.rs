@@ -1,10 +1,14 @@
 //! A practical SMILES reader/writer for the 2D editor.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::BTreeMap;
 
-use crisol_chem_core::{BondOrder, Element, Molecule};
+use crisol_chem_core::{BondOrder, Element};
 
 use crate::document::{ChemDocument, Molecule2D};
+
+mod write;
+
+pub use write::to_smiles;
 
 /// Why a SMILES string could not be parsed.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,6 +31,7 @@ struct SmilesAtom {
     charge: i8,
     aromatic: bool,
     hydrogens: usize,
+    isotope: Option<u16>,
 }
 
 /// A parsed SMILES graph.
@@ -41,6 +46,7 @@ pub struct SmilesGraph {
     /// Bonds with orders.
     pub bonds: Vec<(usize, usize, BondOrder)>,
     hydrogens: Vec<usize>,
+    isotopes: Vec<Option<u16>>,
 }
 
 /// Parse a SMILES string.
@@ -97,9 +103,19 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 pending = None;
                 index += 1;
             }
-            '0'..='9' => {
-                let number = character as u8 - b'0';
-                index += 1;
+            '0'..='9' | '%' => {
+                let number = if character == '%' {
+                    let digits = chars.get(index + 1..index + 3).unwrap_or_default();
+                    let [Some(tens), Some(ones)] = [0, 1].map(|at| digits.get(at).and_then(|digit| digit.to_digit(10)))
+                    else {
+                        return Err(error("`%` needs two ring digits"));
+                    };
+                    index += 3;
+                    (tens * 10 + ones) as u8
+                } else {
+                    index += 1;
+                    character as u8 - b'0'
+                };
                 let atom = current.ok_or_else(|| error("ring closure without an atom"))?;
                 if let Some((other, stored)) = rings.remove(&number) {
                     let order = pending
@@ -123,9 +139,11 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 let body = chars[start..end].iter().collect::<String>();
                 let atom = parse_bracket(&body)?;
                 let atom_index = atoms.len();
+                let aromatic = atom.aromatic;
                 atoms.push(atom);
                 if let Some(previous) = current {
-                    bonds.push((previous, atom_index, pending.unwrap_or(BondOrder::Single)));
+                    let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, aromatic));
+                    bonds.push((previous, atom_index, order));
                 }
                 current = Some(atom_index);
                 pending = None;
@@ -144,6 +162,7 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                     charge: 0,
                     aromatic: false,
                     hydrogens: 0,
+                    isotope: None,
                 });
                 if let Some(previous) = current {
                     bonds.push((previous, atom_index, pending.unwrap_or(BondOrder::Single)));
@@ -161,9 +180,11 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                     charge: 0,
                     aromatic: true,
                     hydrogens: 0,
+                    isotope: None,
                 });
                 if let Some(previous) = current {
-                    bonds.push((previous, atom_index, pending.unwrap_or(BondOrder::Aromatic)));
+                    let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, true));
+                    bonds.push((previous, atom_index, order));
                 }
                 current = Some(atom_index);
                 pending = None;
@@ -191,11 +212,19 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
         aromatic: atoms.iter().map(|atom| atom.aromatic).collect(),
         bonds,
         hydrogens,
+        isotopes: atoms.iter().map(|atom| atom.isotope).collect(),
     })
 }
 
 fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
-    let mut chars = body.chars().peekable();
+    let mass = body.chars().take_while(char::is_ascii_digit).collect::<String>();
+    let isotope = if mass.is_empty() {
+        None
+    } else {
+        let number = mass.parse::<u16>().ok().filter(|number| (1..=999).contains(number));
+        Some(number.ok_or_else(|| error("isotope mass number out of range"))?)
+    };
+    let mut chars = body.chars().skip(mass.len()).peekable();
     let mut symbol = String::new();
     if let Some(first) = chars.next() {
         if !first.is_ascii_alphabetic() {
@@ -257,6 +286,7 @@ fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
         charge,
         aromatic,
         hydrogens,
+        isotope,
     })
 }
 
@@ -290,6 +320,7 @@ impl SmilesGraph {
             if let Some(atom) = molecule.atom_mut(id) {
                 atom.charge = self.charges[index];
             }
+            molecule.set_isotope(id, self.isotopes[index]);
             ids.push(id);
         }
         for (a, b, order) in &self.bonds {
@@ -336,6 +367,7 @@ pub(crate) fn insert_molecule(
             target.charge = atom.charge;
             target.label.clone_from(&atom.label);
         }
+        document.molecule.set_isotope(id, molecule.isotope(atom.id));
         ids.push(id);
     }
     for bond in &molecule.bonds {
@@ -348,153 +380,6 @@ pub(crate) fn insert_molecule(
         }
     }
     ids
-}
-
-/// Write a SMILES string for `molecule`.
-///
-/// The output is canonical only for the atom order in the molecule; it preserves
-/// branches, ring closures, aromatic atoms, charges, and explicit hydrogens.
-pub fn to_smiles(molecule: &Molecule) -> String {
-    let count = molecule.atoms.len();
-    if count == 0 {
-        return String::new();
-    }
-    let index = molecule
-        .atoms
-        .iter()
-        .enumerate()
-        .map(|(index, atom)| (atom.id, index))
-        .collect::<BTreeMap<_, _>>();
-    let mut adjacency = vec![Vec::<(usize, BondOrder)>::new(); count];
-    for bond in &molecule.bonds {
-        if let (Some(a), Some(b)) = (index.get(&bond.a), index.get(&bond.b)) {
-            adjacency[*a].push((*b, bond.order));
-            adjacency[*b].push((*a, bond.order));
-        }
-    }
-    let mut visited = vec![false; count];
-    let mut tree = vec![Vec::<(usize, BondOrder)>::new(); count];
-    let mut components = Vec::<usize>::new();
-    for start in 0..count {
-        if visited[start] {
-            continue;
-        }
-        components.push(start);
-        visited[start] = true;
-        let mut stack = vec![start];
-        while let Some(node) = stack.pop() {
-            for (next, order) in &adjacency[node] {
-                if !visited[*next] {
-                    visited[*next] = true;
-                    tree[node].push((*next, *order));
-                    tree[*next].push((node, *order));
-                    stack.push(*next);
-                }
-            }
-        }
-    }
-    let mut tree_edges = HashSet::new();
-    for (node, neighbours) in tree.iter().enumerate() {
-        for (next, _) in neighbours {
-            tree_edges.insert((node.min(*next), node.max(*next)));
-        }
-    }
-    let mut closures = vec![Vec::<(usize, u8, BondOrder)>::new(); count];
-    let mut closure_id = 1u8;
-    for bond in &molecule.bonds {
-        let (Some(a), Some(b)) = (index.get(&bond.a), index.get(&bond.b)) else {
-            continue;
-        };
-        if tree_edges.contains(&((*a).min(*b), (*a).max(*b))) {
-            continue;
-        }
-        closures[*a].push((*b, closure_id, bond.order));
-        closures[*b].push((*a, closure_id, bond.order));
-        closure_id = closure_id % 9 + 1;
-    }
-    let mut output = String::new();
-    for (component, start) in components.iter().enumerate() {
-        if component > 0 {
-            output.push('.');
-        }
-        write_component(*start, usize::MAX, molecule, &tree, &closures, &mut output);
-    }
-    output
-}
-
-fn write_component(
-    atom: usize,
-    parent: usize,
-    molecule: &Molecule,
-    tree: &[Vec<(usize, BondOrder)>],
-    closures: &[Vec<(usize, u8, BondOrder)>],
-    output: &mut String,
-) {
-    let Some(entry) = molecule.atoms.get(atom) else {
-        return;
-    };
-    let aromatic = closures[atom].iter().any(|(_, _, order)| *order == BondOrder::Aromatic)
-        || tree[atom].iter().any(|(_, order)| *order == BondOrder::Aromatic);
-    let symbol = if aromatic && matches!(entry.element.symbol(), "C" | "N" | "O" | "S" | "P") {
-        entry.element.symbol().to_lowercase()
-    } else {
-        entry.element.symbol().to_owned()
-    };
-    let bracket = entry.charge != 0
-        || !matches!(
-            entry.element.symbol(),
-            "B" | "C" | "N" | "O" | "P" | "S" | "F" | "Cl" | "Br" | "I"
-        );
-    if bracket {
-        output.push('[');
-        output.push_str(&symbol);
-        if entry.charge > 0 {
-            output.push('+');
-            if entry.charge > 1 {
-                output.push_str(&entry.charge.to_string());
-            }
-        } else if entry.charge < 0 {
-            output.push('-');
-            if entry.charge < -1 {
-                output.push_str(&entry.charge.unsigned_abs().to_string());
-            }
-        }
-        output.push(']');
-    } else {
-        output.push_str(&symbol);
-    }
-    for (_, number, _) in &closures[atom] {
-        output.push_str(&number.to_string());
-    }
-    let children = tree[atom]
-        .iter()
-        .filter(|(next, _)| *next != parent)
-        .copied()
-        .collect::<Vec<_>>();
-    for (position, (next, order)) in children.iter().enumerate() {
-        let branch = position + 1 > 1;
-        let ring = closures[atom].iter().any(|(other, _, _)| other == next);
-        if branch {
-            output.push('(');
-        }
-        if !ring {
-            output.push_str(bond_symbol(*order));
-        }
-        write_component(*next, atom, molecule, tree, closures, output);
-        if branch {
-            output.push(')');
-        }
-    }
-}
-
-fn bond_symbol(order: BondOrder) -> &'static str {
-    match order {
-        BondOrder::Single | BondOrder::Aromatic => "",
-        BondOrder::Double => "=",
-        BondOrder::Triple => "#",
-        BondOrder::Dative => "-",
-        _ => "-",
-    }
 }
 
 #[cfg(test)]

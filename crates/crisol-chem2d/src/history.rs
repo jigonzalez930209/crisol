@@ -313,6 +313,14 @@ impl Command {
                     }
                 }
                 for atom in atoms {
+                    let changed = document
+                        .molecule
+                        .atom(*atom)
+                        .is_some_and(|entry| entry.element != *element);
+                    if changed {
+                        // An isotope belongs to its element.
+                        document.molecule.set_isotope(*atom, None);
+                    }
                     if let Some(entry) = document.molecule.atom_mut(*atom) {
                         entry.element = *element;
                         entry.label = None;
@@ -337,6 +345,13 @@ impl Command {
                 charge,
                 label,
             } => {
+                if document
+                    .molecule
+                    .atom(*atom)
+                    .is_some_and(|entry| entry.element != *element)
+                {
+                    document.molecule.set_isotope(*atom, None);
+                }
                 let Some(entry) = document.molecule.atom_mut(*atom) else {
                     return Err(Chem2dError::UnknownAtom(*atom));
                 };
