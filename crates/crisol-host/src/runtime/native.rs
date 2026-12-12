@@ -65,6 +65,7 @@ impl Host {
                 );
                 theme.set_reduced_motion(&cc.egui_ctx, self.spec.theme.reduced_motion);
                 Ok(Box::new(crate::view::HostApp {
+                    title: self.spec.window.title.clone(),
                     host: self,
                     theme,
                     on_event: on_event.take(),

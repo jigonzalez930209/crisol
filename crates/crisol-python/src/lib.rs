@@ -5,6 +5,7 @@
 //! builds the spec, dispatches events, and exposes the decorators and widgets.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use arrow::array::{RecordBatch, RecordBatchReader, StructArray, make_array};
@@ -37,6 +38,7 @@ struct NativeWorkbench {
     posts: Arc<Mutex<VecDeque<Py<PyAny>>>>,
     datasets: Mutex<BTreeMap<String, Dataset>>,
     headless: Mutex<Option<Host>>,
+    running: AtomicBool,
 }
 
 #[pymethods]
@@ -50,6 +52,7 @@ impl NativeWorkbench {
             posts: Arc::new(Mutex::new(VecDeque::new())),
             datasets: Mutex::new(BTreeMap::new()),
             headless: Mutex::new(None),
+            running: AtomicBool::new(false),
         })
     }
 
@@ -143,22 +146,14 @@ impl NativeWorkbench {
             let column = key.extract::<String>()?;
             built.push(column_from_object(&column, &value)?);
         }
-        let dataset = Dataset::from_columns(built);
-        let rows = dataset.row_count();
-        let mut datasets = self.datasets.lock().unwrap_or_else(|error| error.into_inner());
-        datasets.insert(name.to_owned(), dataset);
-        Ok(rows)
+        self.store_dataset(name, Dataset::from_columns(built))
     }
 
     /// Register a dataset from anything implementing the Arrow PyCapsule interface
     /// (`__arrow_c_stream__`, as pandas, Polars, and PyArrow tables do, or
     /// `__arrow_c_array__`).
     fn set_arrow(&self, name: &str, value: &Bound<'_, PyAny>) -> PyResult<usize> {
-        let dataset = arrow_dataset(value)?;
-        let rows = dataset.row_count();
-        let mut datasets = self.datasets.lock().unwrap_or_else(|error| error.into_inner());
-        datasets.insert(name.to_owned(), dataset);
-        Ok(rows)
+        self.store_dataset(name, arrow_dataset(value)?)
     }
 
     /// Row count of a registered dataset.
@@ -182,11 +177,12 @@ impl NativeWorkbench {
             .collect();
         let actions = self.actions.clone();
         let posts = Arc::clone(&self.posts);
-        py.detach(move || {
+        self.running.store(true, Ordering::SeqCst);
+        let outcome = py.detach(move || {
             let spec = HostSpec::from_json(&spec_json).map_err(|error| error.to_string())?;
             let mut host = Host::with_actions(spec, actions).map_err(|error| error.to_string())?;
             for (name, dataset) in datasets {
-                host.set_dataset(name, dataset);
+                host.try_set_dataset(name, dataset).map_err(|error| error.to_string())?;
             }
             host.run_with_frame(
                 move |event| {
@@ -197,8 +193,9 @@ impl NativeWorkbench {
                 },
             )
             .map_err(|error| error.to_string())
-        })
-        .map_err(PyRuntimeError::new_err)
+        });
+        self.running.store(false, Ordering::SeqCst);
+        outcome.map_err(PyRuntimeError::new_err)
     }
 
     /// Render `frames` headless frames and return the JSON events they produced.
@@ -243,6 +240,27 @@ impl NativeWorkbench {
 }
 
 impl NativeWorkbench {
+    /// Keep a dataset for hosts built later and hand it to the ones already running.
+    fn store_dataset(&self, name: &str, dataset: Dataset) -> PyResult<usize> {
+        let rows = dataset.row_count();
+        {
+            let mut headless = self.headless.lock().unwrap_or_else(|error| error.into_inner());
+            if let Some(host) = headless.as_mut() {
+                host.try_set_dataset(name, dataset.clone())
+                    .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
+            }
+        }
+        if self.running.load(Ordering::SeqCst) {
+            self.actions.push(HostAction::SetDataset {
+                name: name.to_owned(),
+                dataset: dataset.clone(),
+            });
+        }
+        let mut datasets = self.datasets.lock().unwrap_or_else(|error| error.into_inner());
+        datasets.insert(name.to_owned(), dataset);
+        Ok(rows)
+    }
+
     fn build_host(&self) -> PyResult<Host> {
         let text = self.spec_json.lock().unwrap_or_else(|error| error.into_inner()).clone();
         let spec = HostSpec::from_json(&text).map_err(PyRuntimeError::new_err)?;
@@ -250,7 +268,8 @@ impl NativeWorkbench {
             .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
         let datasets = self.datasets.lock().unwrap_or_else(|error| error.into_inner());
         for (name, dataset) in datasets.iter() {
-            host.set_dataset(name.clone(), dataset.clone());
+            host.try_set_dataset(name.clone(), dataset.clone())
+                .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
         }
         Ok(host)
     }

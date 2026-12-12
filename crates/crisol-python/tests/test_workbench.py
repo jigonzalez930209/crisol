@@ -189,3 +189,16 @@ def test_headless_plot_renders_png_and_svg(tmp_path: Path) -> None:
     target = chart.save(tmp_path / "signal.svg")
     assert target.read_text().startswith("<svg ")
     assert chart.save(tmp_path / "signal.png").read_bytes().startswith(b"\x89PNG")
+
+
+def test_a_dataset_set_after_step_reaches_the_live_host() -> None:
+    app = Workbench(title="Live data")
+    app.add(Label("x"))
+    app.step(1)
+    app.dataset("late", {"x": [1, 2, 3]})
+    assert app.dataset_rows("late") == 3
+    # The host built by step() enforces its budget, so the error surfaces here
+    # instead of being discarded.
+    with pytest.raises(RuntimeError, match="datasets"):
+        for index in range(2000):
+            app.dataset(f"d{index}", {"x": [index]})

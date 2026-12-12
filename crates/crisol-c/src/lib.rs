@@ -225,7 +225,10 @@ pub unsafe extern "C" fn crisol_host_set_dataset_arrow(
             set_error("the host was consumed by crisol_host_run");
             return -1;
         };
-        host.set_dataset(name, dataset);
+        if let Err(error) = host.try_set_dataset(name, dataset) {
+            set_error(error.to_string());
+            return -1;
+        }
         0
     })
 }
