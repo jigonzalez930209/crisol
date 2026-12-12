@@ -171,8 +171,8 @@ impl fmt::Display for When {
 enum Expression {
     Key(String),
     Not(Box<Self>),
-    And(Box<Self>, Box<Self>),
-    Or(Box<Self>, Box<Self>),
+    And(Vec<Self>),
+    Or(Vec<Self>),
 }
 
 impl Expression {
@@ -180,8 +180,8 @@ impl Expression {
         match self {
             Self::Key(key) => context.contains(key),
             Self::Not(inner) => !inner.evaluate(context),
-            Self::And(left, right) => left.evaluate(context) && right.evaluate(context),
-            Self::Or(left, right) => left.evaluate(context) || right.evaluate(context),
+            Self::And(terms) => terms.iter().all(|term| term.evaluate(context)),
+            Self::Or(terms) => terms.iter().any(|term| term.evaluate(context)),
         }
     }
 }
@@ -211,15 +211,30 @@ impl WhenError {
     }
 }
 
+fn single_or(mut terms: Vec<Expression>, join: fn(Vec<Expression>) -> Expression) -> Expression {
+    match terms.pop() {
+        Some(only) if terms.is_empty() => only,
+        Some(last) => {
+            terms.push(last);
+            join(terms)
+        }
+        None => join(terms),
+    }
+}
+
 struct Parser<'a> {
     source: &'a str,
     bytes: &'a [u8],
     offset: usize,
     depth: usize,
+    terms: usize,
 }
 
 /// Deepest nesting of `!` and parentheses; the parser recurses.
 const MAX_DEPTH: usize = 64;
+
+/// Most `&&` and `||` operators in one expression.
+const MAX_TERMS: usize = 256;
 
 impl<'a> Parser<'a> {
     fn new(source: &'a str) -> Result<Self, WhenError> {
@@ -228,35 +243,42 @@ impl<'a> Parser<'a> {
             bytes: source.as_bytes(),
             offset: 0,
             depth: 0,
+            terms: 0,
         })
     }
 
     fn expression(&mut self) -> Result<Expression, WhenError> {
-        let mut expression = self.term()?;
+        let mut terms = vec![self.term()?];
         loop {
             self.skip_whitespace();
-            if self.take("||") {
-                self.enter()?;
-                let right = self.term();
-                expression = Expression::Or(Box::new(expression), Box::new(right?));
-            } else {
-                return Ok(expression);
+            if !self.take("||") {
+                break;
             }
+            self.count_term()?;
+            terms.push(self.term()?);
         }
+        Ok(single_or(terms, Expression::Or))
     }
 
     fn term(&mut self) -> Result<Expression, WhenError> {
-        let mut expression = self.unary()?;
+        let mut factors = vec![self.unary()?];
         loop {
             self.skip_whitespace();
-            if self.take("&&") {
-                self.enter()?;
-                let right = self.unary();
-                expression = Expression::And(Box::new(expression), Box::new(right?));
-            } else {
-                return Ok(expression);
+            if !self.take("&&") {
+                break;
             }
+            self.count_term()?;
+            factors.push(self.unary()?);
         }
+        Ok(single_or(factors, Expression::And))
+    }
+
+    fn count_term(&mut self) -> Result<(), WhenError> {
+        if self.terms >= MAX_TERMS {
+            return Err(self.error("the expression has too many terms"));
+        }
+        self.terms += 1;
+        Ok(())
     }
 
     fn unary(&mut self) -> Result<Expression, WhenError> {
@@ -417,5 +439,15 @@ mod tests {
         assert_eq!(json, "\"editorFocus && !dialogOpen\"");
         let back: When = serde_json::from_str(&json).expect("deserialize");
         assert_eq!(back, when);
+    }
+
+    #[test]
+    fn a_flat_chain_longer_than_the_nesting_limit_parses() {
+        let source = (0..100)
+            .map(|index| format!("k{index}"))
+            .collect::<Vec<_>>()
+            .join(" || ");
+        let when = When::parse(&source).expect("when");
+        assert!(when.evaluate(&WhenContext::new().with("k99")));
     }
 }

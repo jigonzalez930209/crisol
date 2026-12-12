@@ -320,6 +320,22 @@ impl Key {
     /// Every variant, in declaration order.
     pub const ALL: [Self; 145] = names::ALL;
 
+    /// Whether this is a modifier key on its own. Pressing one is part of the next chord,
+    /// never a chord by itself.
+    pub const fn is_modifier(self) -> bool {
+        matches!(
+            self,
+            Self::ShiftLeft
+                | Self::ShiftRight
+                | Self::ControlLeft
+                | Self::ControlRight
+                | Self::AltLeft
+                | Self::AltRight
+                | Self::SuperLeft
+                | Self::SuperRight
+        )
+    }
+
     /// The stable display name used by `Display` and the keybindings file.
     pub const fn name(self) -> &'static str {
         names::name(self)
