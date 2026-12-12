@@ -26,6 +26,7 @@ mod editor;
 mod keys;
 mod menu;
 mod palette;
+mod paste;
 
 pub use crate::core::commands::{
     ArgKind, ArgSchema, BindingError, Command, CommandId, CommandRegistry, CommandState, DIALOG_OPEN, DIRTY,

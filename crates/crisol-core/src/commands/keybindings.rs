@@ -4,6 +4,8 @@
 //! use crisol_core::commands::keybindings;
 //! ```
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use super::{BindingError, CommandId, CommandRegistry, KeySequence};
 
 /// One command binding in a keybindings file.
@@ -82,21 +84,55 @@ impl Keybindings {
     }
 
     /// Apply every entry to a registry and return the entries that failed.
+    ///
+    /// An entry with empty `keys` unbinds its command. The commands the file names give
+    /// up their bindings before any is assigned, so two of them can swap shortcuts.
     pub fn apply(&self, registry: &mut CommandRegistry) -> Vec<KeybindingError> {
         let mut errors = Vec::new();
+        let mut entries = Vec::new();
         for entry in &self.bindings {
-            let Some(sequence) = KeySequence::parse(&entry.keys) else {
+            let unbind = entry.keys.trim().is_empty();
+            let sequence = KeySequence::parse(&entry.keys);
+            if sequence.is_none() && !unbind {
                 errors.push(KeybindingError::InvalidSequence {
                     command: entry.command.clone(),
                     keys: entry.keys.clone(),
                 });
                 continue;
+            }
+            entries.push((&entry.command, sequence));
+        }
+        let mut previous = BTreeMap::new();
+        for (command, _) in &entries {
+            if registry.get(command).is_some() {
+                previous
+                    .entry((*command).clone())
+                    .or_insert_with(|| registry.override_of(command));
+                registry.unbind(command);
+            }
+        }
+        let mut applied = BTreeSet::new();
+        for (command, sequence) in entries {
+            let outcome = match sequence {
+                Some(sequence) => registry.bind(command, sequence),
+                None => {
+                    registry.unbind(command);
+                    Ok(())
+                }
             };
-            if let Err(error) = registry.bind(&entry.command, sequence) {
-                errors.push(KeybindingError::Binding {
-                    command: entry.command.clone(),
+            match outcome {
+                Ok(()) => {
+                    applied.insert(command.clone());
+                }
+                Err(error) => errors.push(KeybindingError::Binding {
+                    command: command.clone(),
                     error,
-                });
+                }),
+            }
+        }
+        for (command, binding) in previous {
+            if !applied.contains(&command) {
+                registry.restore_override(&command, binding);
             }
         }
         errors
@@ -108,6 +144,12 @@ impl Keybindings {
         for (sequence, command) in registry.bindings() {
             file.bindings
                 .push(KeybindingEntry::new(command, sequence.to_key_string()));
+        }
+        // Without these, a removed default came back on the next start.
+        for command in registry.iter() {
+            if registry.has_override(&command.id) && registry.binding(&command.id).is_none() {
+                file.bindings.push(KeybindingEntry::new(command.id.clone(), ""));
+            }
         }
         file
     }
@@ -277,5 +319,43 @@ mod tests {
         assert_eq!(imported.bindings.len(), 1);
         assert_eq!(imported.bindings[0].keys, "Ctrl+Shift+p");
         assert_eq!(imported.bindings[0].when.as_deref(), Some("editorFocus"));
+    }
+
+    #[test]
+    fn swapped_and_removed_shortcuts_survive_a_reload() {
+        let registry = || {
+            let mut registry = CommandRegistry::new();
+            registry.register(Command::new("a", "A").shortcut("Ctrl+1"));
+            registry.register(Command::new("b", "B").shortcut("Ctrl+2"));
+            registry.register(Command::new("c", "C").shortcut("Ctrl+3"));
+            registry
+        };
+        let binding =
+            |registry: &CommandRegistry, id: &str| registry.binding(&CommandId::new(id)).map(ToString::to_string);
+        let mut changed = registry();
+        let swap = Keybindings::new()
+            .with(KeybindingEntry::new("a", "Ctrl+2"))
+            .with(KeybindingEntry::new("b", "Ctrl+1"));
+        assert_eq!(swap.apply(&mut changed), []);
+        changed.unbind(&CommandId::new("c"));
+
+        let mut reloaded = registry();
+        assert_eq!(Keybindings::from_registry(&changed).apply(&mut reloaded), []);
+        assert_eq!(binding(&reloaded, "a").as_deref(), Some("Ctrl+2"));
+        assert_eq!(binding(&reloaded, "b").as_deref(), Some("Ctrl+1"));
+        assert_eq!(binding(&reloaded, "c"), None);
+    }
+
+    #[test]
+    fn a_rejected_entry_keeps_the_old_shortcut_and_prefixes_conflict() {
+        let mut registry = CommandRegistry::new();
+        registry.register(Command::new("a", "A").shortcut("Ctrl+1"));
+        registry.register(Command::new("k", "K").shortcut("Ctrl+K Ctrl+S"));
+        let file = Keybindings::new().with(KeybindingEntry::new("a", "Ctrl+K"));
+        assert_eq!(file.apply(&mut registry).len(), 1);
+        let binding = registry.binding(&CommandId::new("a")).map(ToString::to_string);
+        assert_eq!(binding.as_deref(), Some("Ctrl+1"));
+        registry.register(Command::new("p", "P").shortcut("Ctrl+K"));
+        assert_eq!(registry.conflicts().len(), 1);
     }
 }

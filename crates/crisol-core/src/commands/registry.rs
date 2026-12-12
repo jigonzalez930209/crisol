@@ -105,7 +105,7 @@ impl CommandRegistry {
     pub fn register(&mut self, command: Command) -> Option<Command> {
         let id = command.id.clone();
         if let Some(sequence) = command.default_shortcut.clone()
-            && let Some(existing) = self.owner_of(&sequence, Some(&id))
+            && let Some(existing) = self.overlapping(&sequence, &id)
         {
             self.conflicts.push(BindingConflict {
                 command: id.clone(),
@@ -256,7 +256,7 @@ impl CommandRegistry {
         if sequence.is_empty() {
             return Err(BindingError::InvalidSequence(String::new()));
         }
-        if let Some(existing) = self.owner_of(&sequence, Some(id)) {
+        if let Some(existing) = self.overlapping(&sequence, id) {
             return Err(BindingError::Conflict { sequence, existing });
         }
         self.overrides.insert(id.clone(), Some(sequence));
@@ -287,6 +287,38 @@ impl CommandRegistry {
             .map(|(id, _)| id.clone())
     }
 
+    /// The other command whose binding is this sequence, starts it, or is started by it.
+    /// `Ctrl+K` next to `Ctrl+K Ctrl+S` leaves one of the two unreachable.
+    fn overlapping(&self, sequence: &KeySequence, except: &CommandId) -> Option<CommandId> {
+        self.commands
+            .keys()
+            .filter(|id| *id != except)
+            .find(|id| {
+                self.binding(id)
+                    .is_some_and(|binding| binding.is_prefix_of(sequence) || sequence.is_prefix_of(binding))
+            })
+            .cloned()
+    }
+
+    /// Put back a command's override as it was, unless its binding has since been taken.
+    pub(super) fn restore_override(&mut self, id: &CommandId, previous: Option<Option<KeySequence>>) {
+        let effective = match &previous {
+            Some(binding) => binding.as_ref(),
+            None => self.default_binding(id),
+        };
+        if effective.is_some_and(|sequence| self.overlapping(sequence, id).is_some()) {
+            return;
+        }
+        match previous {
+            Some(binding) => self.overrides.insert(id.clone(), binding),
+            None => self.overrides.remove(id),
+        };
+    }
+
+    pub(super) fn override_of(&self, id: &CommandId) -> Option<Option<KeySequence>> {
+        self.overrides.get(id).cloned()
+    }
+
     /// Defaults that were ignored because another command owned the sequence.
     pub fn conflicts(&self) -> &[BindingConflict] {
         &self.conflicts
@@ -313,6 +345,10 @@ impl CommandRegistry {
     pub fn handle_key(&mut self, key: Key, modifiers: Modifiers, now: f64, context: &WhenContext) -> KeyOutcome {
         if !self.pending.is_empty() && now - self.pending_at > self.pending_timeout {
             self.pending.clear();
+        }
+        // Pressing or re-pressing a modifier between two chords must not end the sequence.
+        if key.is_modifier() {
+            return KeyOutcome::default();
         }
         let candidates: Vec<(KeySequence, CommandId)> = self
             .bindings()
