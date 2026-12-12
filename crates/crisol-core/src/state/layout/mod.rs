@@ -207,10 +207,7 @@ impl Layout {
         if from == to || !self.groups().contains(&to) {
             return false;
         }
-        let Some(tab) = self
-            .group_mut(from)
-            .and_then(|group| (index < group.tabs.len()).then(|| group.tabs.remove(index)))
-        else {
+        let Some(tab) = self.group_mut(from).and_then(|group| take_tab(group, index)) else {
             return false;
         };
         if let Some(group) = self.group_mut(from) {
@@ -228,9 +225,7 @@ impl Layout {
 
     /// Close a tab and remember it for Reopen.
     pub fn close_tab(&mut self, group: EditorGroupId, index: usize) -> Option<LayoutTab> {
-        let tab = self
-            .group_mut(group)
-            .and_then(|group| (index < group.tabs.len()).then(|| group.tabs.remove(index)))?;
+        let tab = self.group_mut(group).and_then(|group| take_tab(group, index))?;
         if let Some(group) = self.group_mut(group) {
             group.normalize();
         }
@@ -470,6 +465,17 @@ pub enum LayoutError {
     /// A newer file version.
     #[error("unsupported layout version {0}")]
     UnsupportedVersion(u32),
+}
+
+/// Remove one tab, keeping the same tab active when one to its left goes away.
+fn take_tab(group: &mut EditorGroup, index: usize) -> Option<LayoutTab> {
+    if index >= group.tabs.len() {
+        return None;
+    }
+    if index < group.active {
+        group.active -= 1;
+    }
+    Some(group.tabs.remove(index))
 }
 
 #[cfg(test)]

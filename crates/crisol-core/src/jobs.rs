@@ -341,7 +341,7 @@ mod pool;
 /// ```
 pub struct JobQueue<O: Send + 'static> {
     next_id: u64,
-    pending: Vec<PendingJob<O>>,
+    pending: VecDeque<PendingJob<O>>,
     results: Arc<Mutex<VecDeque<ResultRow<O>>>>,
     tokens: Vec<CancellationToken>,
     #[cfg(all(feature = "threads", not(target_family = "wasm")))]
@@ -368,7 +368,7 @@ impl<O: Send + 'static> JobQueue<O> {
     pub fn new() -> Self {
         Self {
             next_id: 1,
-            pending: Vec::new(),
+            pending: VecDeque::new(),
             results: Arc::new(Mutex::new(VecDeque::new())),
             tokens: Vec::new(),
             #[cfg(all(feature = "threads", not(target_family = "wasm")))]
@@ -395,7 +395,7 @@ impl<O: Send + 'static> JobQueue<O> {
             if self.workers.len() < MAX_WORKERS {
                 self.spawn_worker(id, job, context, Arc::clone(&status));
             } else if self.pending.len() < MAX_PENDING_JOBS {
-                self.pending.push((id, job, context, Arc::clone(&status)));
+                self.pending.push_back((id, job, context, Arc::clone(&status)));
             } else {
                 // Refuse rather than grow without bound; the caller still gets a handle
                 // that reports the failure.
@@ -404,7 +404,7 @@ impl<O: Send + 'static> JobQueue<O> {
         }
         #[cfg(not(all(feature = "threads", not(target_family = "wasm"))))]
         {
-            self.pending.push((id, job, context, Arc::clone(&status)));
+            self.pending.push_back((id, job, context, Arc::clone(&status)));
         }
         JobHandle {
             id,
@@ -419,7 +419,7 @@ impl<O: Send + 'static> JobQueue<O> {
     /// This is the wasm model; with threads the queue spawns immediately and this returns
     /// `None` unless a job was queued differently.
     pub fn run_next(&mut self) -> Option<JobId> {
-        let (id, job, context, status) = self.pending.pop()?;
+        let (id, job, context, status) = self.pending.pop_front()?;
         status.store(JobStatus::Running.code(), Ordering::SeqCst);
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| job.run(&context)))
             .unwrap_or_else(|payload| Err(JobError::Panicked(panic_message(&payload))));

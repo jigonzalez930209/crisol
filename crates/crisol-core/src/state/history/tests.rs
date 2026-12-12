@@ -88,3 +88,29 @@ fn the_undo_tree_survives_json() {
     assert_eq!(back.len(), history.len());
     assert_eq!(back.current(), history.current());
 }
+
+#[test]
+fn a_full_history_keeps_recording() {
+    let mut history = History::new(0u32);
+    for value in 1..=50_010 {
+        history.record("step", value);
+    }
+    assert_eq!(history.state(), &50_010);
+    assert_eq!(history.len(), 50_000);
+    assert_eq!(history.undo(), Some(&50_009));
+    assert_eq!(history.path().len(), 49_999);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn a_pruned_history_survives_a_round_trip() {
+    let mut history = History::new(0u32);
+    for value in 1..=50_003 {
+        history.record("step", value);
+    }
+    let json = serde_json::to_string(&history).expect("serialize");
+    let mut back: History<u32> = serde_json::from_str(&json).expect("deserialize");
+    assert_eq!(back.state(), &50_003);
+    back.record("next", 7);
+    assert_eq!(back.undo(), Some(&50_003));
+}

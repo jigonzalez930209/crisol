@@ -163,37 +163,32 @@ impl<S> TryFrom<HistoryRepr<S>> for History<S> {
         if repr.nodes.len() > 100_000 {
             return Err("the history has too many nodes".to_owned());
         }
-        let len = repr.nodes.len();
-        for (index, node) in repr.nodes.iter().enumerate() {
-            if node.id.0 != index as u64 {
-                return Err("history node ids must be dense and in order".to_owned());
-            }
-            if let Some(parent) = node.parent
-                && (parent.0 as usize >= len || parent.0 as usize == index)
+        // Ids grow with creation, so they are sorted, and a parent is always older than
+        // its children. That also rules out cycles.
+        let ids: Vec<u64> = repr.nodes.iter().map(|node| node.id.0).collect();
+        if !ids.windows(2).all(|pair| pair.first() < pair.last()) {
+            return Err("history node ids must be in increasing order".to_owned());
+        }
+        let exists = |id: NodeId| ids.binary_search(&id.0).is_ok();
+        for node in &repr.nodes {
+            if node
+                .parent
+                .is_some_and(|parent| parent.0 >= node.id.0 || !exists(parent))
             {
                 return Err("a history parent points outside the tree".to_owned());
             }
-            if node.children.iter().any(|child| child.0 as usize >= len) {
+            if node
+                .children
+                .iter()
+                .any(|child| child.0 <= node.id.0 || !exists(*child))
+            {
                 return Err("a history child points outside the tree".to_owned());
             }
         }
-        let current = repr.current.0 as usize;
-        if current >= len {
+        if !exists(repr.current) {
             return Err("the current history node does not exist".to_owned());
         }
-        // A cycle in `parent` made `path()` and the panel's depth calculation loop.
-        for node in &repr.nodes {
-            let mut seen = 0usize;
-            let mut cursor = node.parent;
-            while let Some(parent) = cursor {
-                seen += 1;
-                if seen > len {
-                    return Err("the history parent chain contains a cycle".to_owned());
-                }
-                cursor = repr.nodes.get(parent.0 as usize).and_then(|node| node.parent);
-            }
-        }
-        let next_id = repr.next_id.max(len as u64);
+        let next_id = repr.next_id.max(ids.last().map_or(0, |id| id.saturating_add(1)));
         let next_group = repr
             .next_group
             .max(repr.nodes.iter().filter_map(|node| node.group).max().unwrap_or(0) + 1);
@@ -208,8 +203,8 @@ impl<S> TryFrom<HistoryRepr<S>> for History<S> {
     }
 }
 
-/// Most snapshots kept in one history; old branches are not silently deleted, so
-/// recording stops at the cap instead of growing without bound.
+/// Most snapshots kept in one history. Past it, each new record drops the oldest one the
+/// current state does not depend on, so undo keeps working on recent work.
 const MAX_NODES: usize = 50_000;
 
 impl<S> History<S> {
@@ -239,11 +234,10 @@ impl<S> History<S> {
     }
 
     /// The current state.
-    // The constructor always inserts the root and nodes are never removed, so these
-    // internal ids are valid; the index is not user input.
+    // The current node is never pruned, so its position is always found.
     #[allow(clippy::indexing_slicing)]
     pub fn state(&self) -> &S {
-        &self.nodes[self.current.0 as usize].state
+        &self.nodes[self.current_index()].state
     }
 
     /// The current node.
@@ -251,12 +245,20 @@ impl<S> History<S> {
     // internal ids are valid; the index is not user input.
     #[allow(clippy::indexing_slicing)]
     pub fn current_node(&self) -> &HistoryNode<S> {
-        &self.nodes[self.current.0 as usize]
+        &self.nodes[self.current_index()]
+    }
+
+    fn position(&self, id: NodeId) -> Option<usize> {
+        self.nodes.binary_search_by_key(&id.0, |node| node.id.0).ok()
+    }
+
+    fn current_index(&self) -> usize {
+        self.position(self.current).unwrap_or(0)
     }
 
     /// A node by id.
     pub fn node(&self, id: NodeId) -> Option<&HistoryNode<S>> {
-        self.nodes.iter().find(|node| node.id == id)
+        self.position(id).and_then(|index| self.nodes.get(index))
     }
 
     /// Every node, in creation order (the root first).
@@ -279,7 +281,7 @@ impl<S> History<S> {
     // internal ids are valid; the index is not user input.
     #[allow(clippy::indexing_slicing)]
     pub fn can_undo(&self) -> bool {
-        self.nodes[self.current.0 as usize].parent.is_some()
+        self.nodes[self.current_index()].parent.is_some()
     }
 
     /// Whether a redo is possible.
@@ -287,7 +289,7 @@ impl<S> History<S> {
     // internal ids are valid; the index is not user input.
     #[allow(clippy::indexing_slicing)]
     pub fn can_redo(&self) -> bool {
-        !self.nodes[self.current.0 as usize].children.is_empty()
+        !self.nodes[self.current_index()].children.is_empty()
     }
 
     /// The open coalescing group.
@@ -338,7 +340,7 @@ impl<S> History<S> {
     // internal ids are valid; the index is not user input.
     #[allow(clippy::indexing_slicing)]
     pub fn undo(&mut self) -> Option<&S> {
-        let parent = self.nodes[self.current.0 as usize].parent?;
+        let parent = self.nodes[self.current_index()].parent?;
         self.redo_to = Some(self.current);
         self.active_group = None;
         self.current = parent;
@@ -352,10 +354,10 @@ impl<S> History<S> {
     pub fn redo(&mut self) -> Option<&S> {
         let remembered = self
             .redo_to
-            .filter(|id| self.nodes[self.current.0 as usize].children.contains(id));
+            .filter(|id| self.nodes[self.current_index()].children.contains(id));
         let child = match remembered {
             Some(id) => id,
-            None => *self.nodes[self.current.0 as usize].children.last()?,
+            None => *self.nodes[self.current_index()].children.last()?,
         };
         self.redo_to = None;
         self.active_group = None;
@@ -388,10 +390,10 @@ impl<S: Clone + PartialEq> History<S> {
         self.redo_to = None;
         let label = label.into();
         if let Some(group) = self.active_group
-            && self.current != NodeId(0)
             && self.current_node().group == Some(group.index())
         {
-            let node = &mut self.nodes[self.current.0 as usize];
+            let index = self.current_index();
+            let node = &mut self.nodes[index];
             node.state = state;
             node.label = label;
             return node.id;
@@ -407,13 +409,43 @@ impl<S: Clone + PartialEq> History<S> {
         self.record_with_group(label.into(), state, self.active_group.map(GroupId::index), timestamp)
     }
 
-    // The constructor always inserts the root and nodes are never removed, so these
-    // internal ids are valid; the index is not user input.
+    /// Remove the oldest node that nothing else needs: the root while it has a single
+    /// child, otherwise the oldest leaf. The current node always stays.
+    fn prune_oldest(&mut self) -> bool {
+        let linear_root = self
+            .nodes
+            .first()
+            .is_some_and(|root| root.id != self.current && root.children.len() == 1);
+        let victim = if linear_root {
+            Some(0)
+        } else {
+            self.nodes
+                .iter()
+                .position(|node| node.id != self.current && node.children.is_empty())
+        };
+        let Some(victim) = victim else {
+            return false;
+        };
+        let removed = self.nodes.remove(victim);
+        if let Some(parent) = removed.parent.and_then(|id| self.position(id))
+            && let Some(parent) = self.nodes.get_mut(parent)
+        {
+            parent.children.retain(|child| *child != removed.id);
+        }
+        for child in removed.children {
+            if let Some(index) = self.position(child)
+                && let Some(child) = self.nodes.get_mut(index)
+            {
+                child.parent = None;
+            }
+        }
+        true
+    }
+
+    // Positions come from `current_index`, which is always in range.
     #[allow(clippy::indexing_slicing)]
     fn record_with_group(&mut self, label: String, state: S, group: Option<u64>, timestamp: f64) -> NodeId {
-        if self.nodes.len() >= MAX_NODES {
-            return self.current;
-        }
+        while self.nodes.len() >= MAX_NODES && self.prune_oldest() {}
         let id = NodeId(self.next_id);
         self.next_id += 1;
         self.nodes.push(HistoryNode {
@@ -425,7 +457,8 @@ impl<S: Clone + PartialEq> History<S> {
             group,
             timestamp,
         });
-        self.nodes[self.current.0 as usize].children.push(id);
+        let parent = self.current_index();
+        self.nodes[parent].children.push(id);
         self.current = id;
         id
     }

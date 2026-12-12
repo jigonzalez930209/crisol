@@ -37,7 +37,7 @@ impl<O: Send + 'static> JobQueue<O> {
     pub(super) fn schedule_pending(&mut self) {
         self.prune_workers();
         while self.workers.len() < MAX_WORKERS {
-            let Some((id, job, context, status)) = self.pending.pop() else {
+            let Some((id, job, context, status)) = self.pending.pop_front() else {
                 break;
             };
             self.spawn_worker(id, job, context, Arc::clone(&status));

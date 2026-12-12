@@ -116,3 +116,31 @@ fn duplicate_group_ids_are_reassigned_on_normalize() {
     assert!(layout.group(ids[0]).is_some());
     assert!(layout.group(ids[1]).is_some());
 }
+
+#[test]
+fn removing_a_tab_left_of_the_active_one_keeps_it_active() {
+    let tabs = || {
+        vec![
+            LayoutTab::new("a", "a"),
+            LayoutTab::new("b", "b"),
+            LayoutTab::new("c", "c"),
+        ]
+    };
+    let mut layout = Layout::with_tabs(tabs());
+    let group = layout.groups()[0];
+    layout.group_mut(group).expect("group").active = 1;
+    layout.close_tab(group, 0);
+    let active = |layout: &Layout| {
+        layout
+            .group(group)
+            .and_then(|group| group.active_tab())
+            .map(|tab| tab.id.clone())
+    };
+    assert_eq!(active(&layout).as_deref(), Some("b"));
+
+    let mut layout = Layout::with_tabs(tabs());
+    layout.group_mut(group).expect("group").active = 2;
+    let other = layout.split(group, SplitDirection::Horizontal).expect("split");
+    assert!(layout.move_tab(group, 0, other, 0));
+    assert_eq!(active(&layout).as_deref(), Some("c"));
+}
