@@ -13,8 +13,16 @@ All notable changes to this project are documented here. The format follows
 
 - `crisol-sciform` 1.0.0: 3D coordinates and geometry optimization with
   [`sci-form`](https://crates.io/crates/sci-form), implementing `SciFormBridge`.
+- `crisol-mol3d` 1.1.0: `Mol3dBuilder`, a 3D structure builder with automatic
+  hydrogens, undo, and geometry cleanup through `SciFormBridge`.
+- `open_directions`, `bond_length` and `add_hydrogens` in `crisol-chem-core`.
 - `to_smiles`, `to_smiles_with_order`, `implicit_hydrogens`, `target_valence` and
   `valence_issues` in `crisol-chem-core`, so they no longer need the editor.
+
+### Fixed
+
+- The 3D viewer drew distant atoms translucent, and drew bonds without depth order.
+  Ball-and-stick atoms are smaller, so bonds between neighbours show.
 
 ## [1.18.0] - 2026-12-12
 

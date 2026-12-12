@@ -64,6 +64,15 @@ impl Default for Mol3dStyle {
     }
 }
 
+/// Which primary-button gestures an editor keeps from the viewport.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Claim {
+    /// Do not orbit or pan with this drag.
+    pub drag: bool,
+    /// Do not select or refit on this click.
+    pub click: bool,
+}
+
 /// What the 3D viewport did this frame.
 pub struct Mol3dResponse {
     /// The viewport response.
@@ -158,13 +167,23 @@ impl Mol3dView {
 
     /// Draw and interact with the viewport.
     pub fn show(&mut self, ui: &mut Ui) -> Mol3dResponse {
+        self.show_claiming(ui, |_, _, _| Claim::default()).0
+    }
+
+    /// [`Self::show`], letting an editor keep the primary button for itself. Also returns
+    /// the viewport rectangle.
+    pub(crate) fn show_claiming(
+        &mut self,
+        ui: &mut Ui,
+        claim: impl FnOnce(&Self, Rect, &Response) -> Claim,
+    ) -> (Mol3dResponse, Rect) {
         let available = ui.available_size();
         let (viewport, response) = ui.allocate_exact_size(
             vec2(available.x.max(240.0), available.y.max(200.0)),
             Sense::click_and_drag(),
         );
         let pointer = response.hover_pos();
-        let hovered = pointer.and_then(|pointer| self.scene.pick(self.camera, viewport, pointer));
+        let hovered = pointer.and_then(|pointer| self.pick_atom(viewport, pointer));
 
         let mut selection_changed = false;
         #[cfg(feature = "gpu")]
@@ -181,7 +200,7 @@ impl Mol3dView {
         #[cfg(feature = "gpu")]
         if let Some((mode, pointer, pick_viewport)) = self.gpu_pick.take_fallback() {
             let before = self.selection.clone();
-            if let Some(atom) = self.scene.pick(self.camera, pick_viewport, pointer) {
+            if let Some(atom) = self.pick_atom(pick_viewport, pointer) {
                 self.selection.select_atom(atom, mode);
             } else if let Some(bond) = self.scene.pick_bond(self.camera, pick_viewport, pointer, 7.0) {
                 self.selection.select_bond(bond, mode);
@@ -191,7 +210,8 @@ impl Mol3dView {
             selection_changed |= self.selection != before;
         }
 
-        if response.dragged() {
+        let claim = claim(self, viewport, &response);
+        if response.dragged() && !(claim.drag && response.dragged_by(PointerButton::Primary)) {
             let delta = response.drag_delta();
             let pan = response.dragged_by(PointerButton::Middle) || ui.input(|input| input.modifiers.shift);
             if pan {
@@ -207,11 +227,12 @@ impl Mol3dView {
                 ui.ctx().input_mut(|input| input.smooth_scroll_delta = Vec2::ZERO);
             }
         }
-        if response.double_clicked() {
+        if response.double_clicked() && !claim.click {
             self.fit(viewport);
         }
 
         if response.clicked()
+            && !claim.click
             && let Some(pointer) = pointer
         {
             let before = self.selection.clone();
@@ -230,7 +251,7 @@ impl Mol3dView {
             if gpu_pick {
                 #[cfg(feature = "gpu")]
                 self.gpu_pick.schedule(pointer, viewport, mode, ui.ctx());
-            } else if let Some(atom) = self.scene.pick(self.camera, viewport, pointer) {
+            } else if let Some(atom) = self.pick_atom(viewport, pointer) {
                 self.selection.select_atom(atom, mode);
             } else if let Some(bond) = self.scene.pick_bond(self.camera, viewport, pointer, 7.0) {
                 self.selection.select_bond(bond, mode);
@@ -256,11 +277,27 @@ impl Mol3dView {
             .as_ref()
             .map(|grid| grid.visible(&self.scene, self.camera, viewport));
         self.paint(ui, viewport, hovered, visible.as_deref());
-        Mol3dResponse {
+        let shown = Mol3dResponse {
             response,
             hovered,
             selection_changed,
-        }
+        };
+        (shown, viewport)
+    }
+
+    /// The atom drawn under `pointer`. Atoms a representation shows only as bonds
+    /// can still be picked at their joint.
+    pub(crate) fn pick_atom(&self, viewport: Rect, pointer: egui::Pos2) -> Option<AtomId> {
+        self.scene.pick_sized(self.camera, viewport, pointer, |atom| {
+            let representation = self.representations.for_atom(atom.id);
+            let drawn = representation.atom_radius(atom) * self.style.atom_scale;
+            drawn.max(representation.bond_radius()).max(0.2)
+        })
+    }
+
+    /// Forget the spatial index after the scene was replaced.
+    pub(crate) fn reset_index(&mut self) {
+        self.spatial = None;
     }
 
     fn push_measurement(&mut self, measurement: Measurement) {

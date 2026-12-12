@@ -119,6 +119,12 @@ impl Mol3dScene {
         self
     }
 
+    /// This scene in the crystal cell of `other`.
+    pub(crate) fn with_cell_of(mut self, other: &Self) -> Self {
+        self.cell = other.cell;
+        self
+    }
+
     /// The atom with `id`.
     pub fn atom(&self, id: AtomId) -> Option<&Atom3D> {
         self.atoms.iter().find(|atom| atom.id == id)
@@ -188,10 +194,21 @@ impl Mol3dScene {
 
     /// The atom under `pointer`, using a ray-sphere test.
     pub fn pick(&self, camera: Camera3D, viewport: Rect, pointer: Pos2) -> Option<AtomId> {
+        self.pick_sized(camera, viewport, pointer, |atom| atom.radius)
+    }
+
+    /// [`Self::pick`], with the radius each atom is actually drawn at.
+    pub(crate) fn pick_sized(
+        &self,
+        camera: Camera3D,
+        viewport: Rect,
+        pointer: Pos2,
+        radius: impl Fn(&Atom3D) -> f64,
+    ) -> Option<AtomId> {
         let ray = camera.ray(pointer, viewport);
         let mut best: Option<(f64, AtomId)> = None;
         for atom in &self.atoms {
-            if let Some(distance) = ray_sphere(ray, atom.position, atom.radius * 1.15)
+            if let Some(distance) = ray_sphere(ray, atom.position, radius(atom) * 1.15)
                 && best.is_none_or(|(current, _)| distance < current)
             {
                 best = Some((distance, atom.id));

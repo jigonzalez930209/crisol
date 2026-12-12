@@ -3,6 +3,8 @@
 use crisol_chem_core::AtomId;
 use egui::{Align2, Color32, FontId, Rect, Stroke, Ui, vec2};
 
+mod solids;
+
 use super::Mol3dView;
 #[cfg(feature = "gpu")]
 use super::Renderer3D;
@@ -75,148 +77,8 @@ impl Mol3dView {
             }
         }
 
-        let pixels_per_angstrom = self.camera.project_radius(Vec3::ZERO, 1.0, viewport).max(0.01);
-        for bond in &self.scene.bonds {
-            let (Some(a), Some(b)) = (self.scene.atom(bond.a), self.scene.atom(bond.b)) else {
-                continue;
-            };
-            let representation = self.representations.for_atom(a.id);
-            if !representation.shows_bonds() {
-                continue;
-            }
-            let (Some((start, _)), Some((end, _))) = (
-                self.camera.project(a.position, viewport),
-                self.camera.project(b.position, viewport),
-            ) else {
-                continue;
-            };
-            let selected = self.selection.bonds().contains(&bond.id);
-            let width = (representation.bond_radius() as f32 * pixels_per_angstrom).clamp(0.5, 32.0);
-            let [ar, ag, ab] = self.color_scheme.color(a);
-            let [br, bg, bb] = self.color_scheme.color(b);
-            let color_a = Color32::from_rgb(ar, ag, ab);
-            let color_b = Color32::from_rgb(br, bg, bb);
-            if selected {
-                painter.line_segment(
-                    [start, end],
-                    Stroke::new(width.max(2.0), visuals.selection.stroke.color),
-                );
-                continue;
-            }
-            let direction = end - start;
-            let length = direction.length().max(0.001);
-            let perpendicular = vec2(-direction.y, direction.x) / length;
-            let strokes = f32::from(bond.order.strokes().max(1));
-            let spacing = width * 1.1;
-            for stroke in 0..bond.order.strokes().max(1) {
-                let offset = (f32::from(stroke) - (strokes - 1.0) * 0.5) * spacing;
-                let shift = perpendicular * offset;
-                let (from, to) = (start + shift, end + shift);
-                match bond.order {
-                    crisol_chem_core::BondOrder::Dative => {
-                        let segments = 8;
-                        for segment in 0..segments {
-                            if segment % 2 == 1 {
-                                continue;
-                            }
-                            let t0 = segment as f32 / segments as f32;
-                            let t1 = (segment + 1) as f32 / segments as f32;
-                            painter.line_segment(
-                                [from.lerp(to, t0), from.lerp(to, t1)],
-                                Stroke::new(width * 0.6, color_a),
-                            );
-                        }
-                    }
-                    _ => {
-                        let middle = from.lerp(to, 0.5);
-                        painter.line_segment([from, middle], Stroke::new(width, color_a));
-                        painter.line_segment([middle, to], Stroke::new(width, color_b));
-                    }
-                }
-            }
-        }
-
-        if !gpu_atoms {
-            self.paint_atoms(viewport, hovered, visuals, &painter, visible);
-        }
+        self.paint_solids(viewport, hovered, visuals, &painter, visible, !gpu_atoms);
         self.paint_measurements(viewport, &painter, visuals);
-    }
-
-    fn paint_atoms(
-        &self,
-        viewport: Rect,
-        hovered: Option<AtomId>,
-        visuals: &egui::Visuals,
-        painter: &egui::Painter,
-        visible: Option<&[usize]>,
-    ) {
-        let allowed = visible.map(|indices| {
-            indices
-                .iter()
-                .filter_map(|index| self.scene.atoms.get(*index).map(|atom| atom.id))
-                .collect::<std::collections::BTreeSet<_>>()
-        });
-        let mut atoms = self
-            .scene
-            .atoms
-            .iter()
-            .filter(|atom| allowed.as_ref().is_none_or(|allowed| allowed.contains(&atom.id)))
-            .filter_map(|atom| {
-                self.camera
-                    .project(atom.position, viewport)
-                    .map(|(screen, depth)| (atom, screen, depth))
-            })
-            .collect::<Vec<_>>();
-        atoms.sort_by(|a, b| b.2.total_cmp(&a.2));
-        let min_depth = atoms.iter().map(|(_, _, depth)| *depth).fold(f64::INFINITY, f64::min);
-        let max_depth = atoms
-            .iter()
-            .map(|(_, _, depth)| *depth)
-            .fold(f64::NEG_INFINITY, f64::max);
-        let span = (max_depth - min_depth).max(1.0e-6);
-        for (atom, screen, depth) in atoms {
-            let representation = self.representations.for_atom(atom.id);
-            if !representation.shows_atoms() {
-                continue;
-            }
-            let radius = self.camera.project_radius(
-                atom.position,
-                representation.atom_radius(atom) * self.style.atom_scale,
-                viewport,
-            );
-            if radius <= 0.2 {
-                continue;
-            }
-            if allowed.is_some() && radius <= crate::spatial::LOD_POINT_RADIUS as f32 {
-                let [r, g, b] = self.color_scheme.color(atom);
-                painter.circle_filled(screen, radius.max(0.8), Color32::from_rgb(r, g, b));
-                continue;
-            }
-            let [r, g, b] = self.color_scheme.color(atom);
-            let mut color = Color32::from_rgb(r, g, b);
-            if self.style.depth_cue {
-                let normalized = ((depth - min_depth) / span) as f32;
-                color = color.gamma_multiply(1.0 - 0.3 * normalized);
-            }
-            let selected = self.selection.atoms().contains(&atom.id);
-            let stroke = if selected {
-                Stroke::new(2.5, visuals.selection.stroke.color)
-            } else if hovered == Some(atom.id) {
-                Stroke::new(2.0, visuals.strong_text_color())
-            } else {
-                Stroke::new(1.0, visuals.widgets.noninteractive.bg_stroke.color)
-            };
-            painter.circle(screen, radius, color, stroke);
-            if selected || hovered == Some(atom.id) {
-                painter.text(
-                    screen,
-                    Align2::CENTER_CENTER,
-                    atom.element.symbol(),
-                    FontId::proportional((radius * 0.9).clamp(8.0, 16.0)),
-                    Color32::WHITE,
-                );
-            }
-        }
     }
 
     fn paint_measurements(&self, viewport: Rect, painter: &egui::Painter, visuals: &egui::Visuals) {

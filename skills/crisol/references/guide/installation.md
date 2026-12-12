@@ -51,7 +51,7 @@ Model are in [Extension SDK and registry](../guide/extensions-sdk.md).
 ```toml
 [dependencies]
 crisol-chem2d = "1.1"   # 2D structure editor
-crisol-mol3d = "1.0"    # 3D molecular and crystal viewer
+crisol-mol3d = "1.1"    # 3D molecular and crystal viewer
 ```
 
 `crisol-chem-core` and `crisol-chem-model` come in through either one. The library does not depend on

@@ -1,6 +1,6 @@
 [package]
 name = "crisol-mol3d"
-version = "1.0.2"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -26,6 +26,7 @@ bytemuck = { version = "1", features = ["derive"], optional = true }
 image = { version = "0.25", default-features = false, features = ["png"] }
 
 [dev-dependencies]
+crisol-sciform = { path = "../crisol-sciform", default-features = false }
 naga = { version = "30", features = ["wgsl-in"] }
 pollster = "1"
 eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }

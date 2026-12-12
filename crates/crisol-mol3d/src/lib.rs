@@ -16,6 +16,7 @@
 
 pub mod actions;
 pub mod biomol;
+pub mod builder;
 pub mod camera;
 pub mod cif;
 pub mod color;
@@ -37,6 +38,7 @@ pub mod volume;
 
 pub use actions::{ActionOutcome, Mol3dAction};
 pub use biomol::{BackboneTrace, Interaction, InteractionKind, SecondaryStructure, detect_interactions, ribbon_meshes};
+pub use builder::{BuildTool, Mol3dBuilder};
 pub use camera::{Camera3D, Projection3D};
 pub use cif::{SymmetryOperation, parse_cif, parse_operation};
 pub use color::ColorScheme;

@@ -14,12 +14,12 @@ your own `Command` enum, and leave the rest out.
 | `crisol-chem-core` | `1.1.0` | The egui-free document model, ids, selection bus, events, bridges, reactions, spectra, and background jobs | `serde` |
 | `crisol-chem-model` | `1.18.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
 | `crisol-chem2d` | `1.1.0` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-model`, `egui` |
-| `crisol-mol3d` | `1.0.2` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
+| `crisol-mol3d` | `1.1.0` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
 
 ```toml
 [dependencies]
 crisol-chem2d = "1.1"    # 2D editor; brings chem-model and chem-core
-crisol-mol3d = "1.0"     # add the `gpu` feature for the wgpu renderer
+crisol-mol3d = "1.1"     # add the `gpu` feature for the wgpu renderer
 ```
 
 The views depend on `crisol-chem-model`, not on each other. A headless service can use the
@@ -299,10 +299,37 @@ pixels, supersampling at most 4×; a larger request renders at the largest size 
 The pore and polyhedron searches do not consider periodic images, so results near the
 edges of a cell are approximate.
 
+## Building in 3D (`mol3d` and `sciform`)
+
+`Mol3dBuilder` is a `Mol3dView` that edits the molecule it shows. The draw tool places
+an atom on empty space, grows one from a clicked hydrogen, bonds by dragging from an
+atom, and cycles the order of a clicked bond; hydrogens follow the valences. The other
+tools erase and move, and every edit can be undone.
+
+Geometry cleanup is delegated to a `SciFormBridge`. `crisol-sciform` implements it with
+[`sci-form`](https://crates.io/crates/sci-form), and also shapes a flat drawing in 3D:
+
+```rust
+use std::sync::Arc;
+use crisol_mol3d::Mol3dBuilder;
+use crisol_sciform::SciForm;
+
+let engine = SciForm::default();
+// `drawing` comes from the 2D editor or from a SMILES.
+let shaped = engine.embed(&drawing)?;
+let mut builder = Mol3dBuilder::new(shaped).with_engine(Arc::new(engine));
+// Each frame:
+builder.toolbar(ui);
+builder.show(ui);
+```
+
+Stereochemistry is not carried from the drawing to the 3D shape yet.
+
 ## Examples
 
 ```bash
 cargo run -p crisol-chem2d --example editor
+cargo run -p crisol-mol3d --example builder3d
 cargo run -p crisol-mol3d --example viewer -- molecule.cif
 cargo run -p crisol-mol3d --example render -- figure.png molecule.pdb 3840 2160
 ```

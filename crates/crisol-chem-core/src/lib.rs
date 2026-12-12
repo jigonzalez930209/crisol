@@ -20,6 +20,7 @@
 pub mod bridge;
 pub mod element;
 pub mod events;
+pub mod hydrogens;
 pub mod id;
 pub mod jobs;
 pub mod model;
@@ -32,6 +33,7 @@ pub mod valence;
 pub use bridge::{BridgeError, SciFormBridge, XtalBridge};
 pub use element::Element;
 pub use events::{ChemEvent, EventQueue};
+pub use hydrogens::{add_hydrogens, add_hydrogens_to, bond_length, open_directions};
 pub use id::{AtomId, BondId, DocumentId, IdPool};
 pub use jobs::{CancellationToken, Job, JobContext, JobError, JobHandle, JobQueue, Progress};
 pub use model::{Atom, Bond, BondOrder, BondStereo, ChemDocument, Molecule, UnitCell};

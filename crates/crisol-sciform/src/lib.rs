@@ -6,14 +6,12 @@
 
 #![doc = include_str!("../README.md")]
 
-mod hydrogens;
-
 use crisol_chem_core::{AtomId, BridgeError, Element, Molecule, SciFormBridge, to_smiles_with_order};
+
+pub use crisol_chem_core::add_hydrogens;
 use sci_form_core::graph::Molecule as Graph;
 use sci_form_ff::forcefield::builder::build_uff_force_field;
 use sci_form_ff::optimization::bfgs::RustBfgsEngine;
-
-pub use hydrogens::add_hydrogens;
 
 /// Space left between fragments that are not bonded to each other, in ångström.
 const FRAGMENT_GAP: f64 = 2.0;

@@ -49,7 +49,8 @@ impl Representation {
     /// The atom display radius in Angstrom.
     pub fn atom_radius(self, atom: &Atom3D) -> f64 {
         match self {
-            Self::BallAndStick => atom.radius.max(0.25),
+            // Small enough to leave the bonds between neighbours in sight.
+            Self::BallAndStick => (atom.radius * 0.45).max(0.25),
             Self::SpaceFilling => vdw_radius(atom.element),
             Self::Licorice | Self::Wireframe => 0.0,
         }

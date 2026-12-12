@@ -53,7 +53,7 @@ EXPECTED = {
 EXPECTED["crisol-core"] = ".".join(VERSIONS["crisol-core"].split(".")[:2])
 EXPECTED["crisol-chem-core"] = "1.1"
 EXPECTED["crisol-chem2d"] = "1.1"
-EXPECTED["crisol-mol3d"] = "1.0"
+EXPECTED["crisol-mol3d"] = "1.1"
 EXPECTED["crisol-extension-sdk"] = "1.12"
 
 DEPENDENCY = re.compile(
