@@ -76,7 +76,7 @@ pub fn show_extension_manager(
                 if !info.requested.is_empty() {
                     ui.label(RichText::new("Requested capabilities").small());
                     for capability in &info.requested {
-                        let granted = info.granted.iter().any(|granted| granted.contains(capability));
+                        let granted = info.granted.contains(capability);
                         ui.horizontal(|ui| {
                             ui.label(RichText::new(capability).monospace());
                             if granted {

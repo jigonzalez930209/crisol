@@ -318,3 +318,63 @@ fn a_configured_verifier_rejects_an_unsigned_manifest() {
         "{error:?}"
     );
 }
+
+#[test]
+fn a_running_plugin_sees_data_set_after_it_started() {
+    let body = r#"(func (export "on_command") (param i32 i32) (result i32)
+    (call $rows (i32.const 1024) (i32.const 5)))
+  (data (i32.const 1024) "trace")"#;
+    let json = r#"{"id":"read","title":"Read"}"#;
+    let data = json.replace('"', "\\\"");
+    let module = wat::parse_str(format!(
+        r#"(module
+  (import "workbench" "host_register" (func $register (param i32 i32 i32) (result i32)))
+  (import "workbench" "host_dataset_rows" (func $rows (param i32 i32) (result i32)))
+  (memory (export "memory") 1)
+  (data (i32.const 0) "{data}")
+  (func (export "alloc") (param i32) (result i32) (i32.const 4096))
+  (func (export "init") (result i32)
+    (drop (call $register (i32.const 0) (i32.const 0) (i32.const {len})))
+    (i32.const 0))
+  {body})"#,
+        len = json.len(),
+    ))
+    .expect("wat");
+
+    let state = tempfile::tempdir().expect("temp");
+    let directory = state.path().join("extension");
+    std::fs::create_dir_all(&directory).expect("directory");
+    let manifest = serde_json::json!({
+        "id": "com.example.rows", "version": "0.1.0", "name": "Rows",
+        "api": { "min": "0.15", "max": "0.16" }, "entry": "ext.wasm",
+        "capabilities": ["commands", "data"],
+    });
+    std::fs::write(
+        directory.join("extension.json"),
+        serde_json::to_vec(&manifest).expect("json"),
+    )
+    .expect("manifest");
+    std::fs::write(directory.join("ext.wasm"), module).expect("module");
+    let mut manager = ExtensionManager::new(state.path().join("state")).expect("manager");
+    manager.install(directory).expect("install");
+    manager.grant("com.example.rows", "commands").expect("grant");
+    manager.grant("com.example.rows", "data").expect("grant");
+    manager.enable("com.example.rows").expect("enable");
+    assert_eq!(manager.invoke("read").expect("invoke"), Some(-4), "no dataset yet");
+
+    manager.set_datasets(BTreeMap::from([("trace".to_owned(), 42)]));
+    assert_eq!(manager.invoke("read").expect("invoke"), Some(42));
+}
+
+#[test]
+fn granted_capabilities_are_spelled_as_the_manifest_requests_them() {
+    let state = tempfile::tempdir().expect("temp");
+    let grant = state.path().join("grant");
+    std::fs::create_dir_all(&grant).expect("grant");
+    let manager = install_module(&reader_module(&grant.join("x"), 16), &grant);
+    let info = manager.info("com.example.reader").expect("info");
+    assert!(!info.requested.is_empty());
+    for capability in &info.requested {
+        assert!(info.granted.contains(capability), "{capability} in {:?}", info.granted);
+    }
+}

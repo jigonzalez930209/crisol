@@ -109,11 +109,10 @@ impl ExtensionRegistry {
 fn version_key(version: &str) -> Option<(u64, u64, u64)> {
     let core = version.split(['-', '+']).next()?;
     let mut parts = core.split('.');
-    Some((
-        parts.next()?.parse().ok()?,
-        parts.next()?.parse().ok()?,
-        parts.next()?.parse().ok()?,
-    ))
+    // A missing minor or patch is zero: `1.0` is the same release as `1.0.0`.
+    let major = parts.next()?.parse().ok()?;
+    let mut rest = || parts.next().map_or(Some(0), |part| part.parse().ok());
+    Some((major, rest()?, rest()?))
 }
 
 #[cfg(test)]
@@ -178,5 +177,17 @@ mod tests {
         assert_eq!(registry.updates(&installed).len(), 1);
         let installed = BTreeMap::from([("com.example.hello".to_owned(), "2.1.0".to_owned())]);
         assert!(registry.updates(&installed).is_empty());
+    }
+
+    #[test]
+    fn a_two_part_version_is_not_reported_as_outdated() {
+        let registry = ExtensionRegistry {
+            version: ExtensionRegistry::VERSION,
+            entries: vec![entry()],
+        };
+        let installed = |version: &str| BTreeMap::from([("com.example.hello".to_owned(), version.to_owned())]);
+        assert!(registry.updates(&installed("1.0")).is_empty());
+        assert!(registry.updates(&installed("1")).is_empty());
+        assert_eq!(registry.updates(&installed("0.9")).len(), 1);
     }
 }
