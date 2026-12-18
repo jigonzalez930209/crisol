@@ -7,6 +7,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-18
+
+### Fixed
+- **Windows (`crisol-window`):** handle `WM_NCCALCSIZE` for maximized borderless windows in
+  `frame_proc`, clamping `rgrc[0]` to the monitor work area via `MONITOR_DEFAULTTONEAREST`
+  instead of delegating to `winit` (`MONITOR_DEFAULTTONULL`).
+
+### Security
+- **Dependencies:** bump `wasmtime` to `48.0.12` (fixing `RUSTSEC-2026-0691`,
+  `RUSTSEC-2026-0692`, and `RUSTSEC-2026-0693`).
+
 ## [1.18.0] - 2026-12-12
 
 The result of a full review of the workbench, and 3D chemistry. `crisol-core` 1.6.0,
