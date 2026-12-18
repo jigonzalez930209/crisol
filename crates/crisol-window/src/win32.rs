@@ -3,12 +3,14 @@
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
+use windows_sys::Win32::Graphics::Gdi::{
+    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, MonitorFromWindow,
+};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed, STYLESTRUCT,
-    SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowLongPtrW,
-    SetWindowPos, WM_DPICHANGED, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_SIZE, WM_STYLECHANGED, WM_STYLECHANGING,
-    WM_WINDOWPOSCHANGED, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
+    CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed,
+    NCCALCSIZE_PARAMS, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE,
+    SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WM_DPICHANGED, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_SIZE,
+    WM_STYLECHANGED, WM_STYLECHANGING, WM_WINDOWPOSCHANGED, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
 };
 
 /// The caption styles a custom title bar must not carry.
@@ -104,9 +106,21 @@ unsafe extern "system" fn frame_proc(hwnd: HWND, message: u32, wparam: WPARAM, l
     if message == WM_EXITSIZEMOVE {
         ALLOW_RESIZE_BORDER.store(false, Ordering::Relaxed);
     }
-    if message == WM_NCCALCSIZE && wparam != 0 && unsafe { IsZoomed(hwnd) } == 0 {
-        // The proposed window rect (rgrc[0]) stays the client rect.
-        return 0;
+    if message == WM_NCCALCSIZE && wparam != 0 && lparam != 0 {
+        if unsafe { IsZoomed(hwnd) } == 0 {
+            // The proposed window rect (rgrc[0]) stays the client rect.
+            return 0;
+        }
+        // Maximized: WS_THICKFRAME extends the outer rect past the monitor work area by
+        // the invisible resize border. Clamp the client rect directly to the monitor's
+        // work area using MONITOR_DEFAULTTONEAREST (winit uses MONITOR_DEFAULTTONULL,
+        // which can leave rgrc[0] unclamped).
+        // SAFETY: for WM_NCCALCSIZE with wparam != 0, lparam points to NCCALCSIZE_PARAMS.
+        let params = unsafe { &mut *(lparam as *mut NCCALCSIZE_PARAMS) };
+        if let Some(work) = monitor_work_rect_for(&params.rgrc[0]) {
+            params.rgrc[0] = work;
+            return 0;
+        }
     }
     let original = ORIGINAL_PROC.load(Ordering::Acquire);
     // SAFETY: `original` is the procedure GetWindowLongPtrW returned for this window.
@@ -154,6 +168,33 @@ pub(crate) fn window_rect(hwnd: isize) -> Option<(i32, i32, i32, i32)> {
         }
     }
     Some(rect_tuple(rect))
+}
+
+/// The work-area rect of the monitor nearest `rect`.
+fn monitor_work_rect_for(rect: &RECT) -> Option<RECT> {
+    let monitor = unsafe { MonitorFromRect(rect, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        rcMonitor: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
+        rcWork: RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        },
+        dwFlags: 0,
+    };
+    unsafe {
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return None;
+        }
+    }
+    Some(info.rcWork)
 }
 
 /// The window monitor's rect and work-area rect.
