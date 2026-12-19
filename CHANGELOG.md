@@ -7,6 +7,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-12-19
+
+### Fixed
+- **Windows (`crisol-window`):** strip `WS_THICKFRAME` on maximized borderless windows
+  whenever `!allow_resize_border` so Wine/Mutter and compositors do not attach an OS
+  title bar outside the custom title bar.
+
 ## [1.18.1] - 2026-12-18
 
 ### Fixed
