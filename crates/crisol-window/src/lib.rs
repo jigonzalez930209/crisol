@@ -158,10 +158,7 @@ impl BorderlessFrame {
 fn strip(hwnd: isize) {
     let style = win32::style(hwnd);
     let allow = win32::ALLOW_RESIZE_BORDER.load(std::sync::atomic::Ordering::Relaxed);
-    let mut remove = win32::filtered_styles(style, allow);
-    if !allow && !win32::is_maximized(hwnd) {
-        remove |= win32::RESIZE_BORDER_STYLE;
-    }
+    let remove = win32::filtered_styles(style, allow);
     let borderless = style & !remove;
     if borderless == style {
         return;

@@ -10,7 +10,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallWindowProcW, EnumWindows, GWL_STYLE, GWLP_WNDPROC, GetWindowLongPtrW, GetWindowRect, IsZoomed,
     NCCALCSIZE_PARAMS, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE,
     SWP_NOZORDER, SetWindowLongPtrW, SetWindowPos, WM_DPICHANGED, WM_EXITSIZEMOVE, WM_NCCALCSIZE, WM_SIZE,
-    WM_STYLECHANGED, WM_STYLECHANGING, WM_WINDOWPOSCHANGED, WS_BORDER, WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME,
+    WM_STYLECHANGED, WM_STYLECHANGING, WM_WINDOWPOSCHANGED, WS_BORDER, WS_CAPTION, WS_THICKFRAME,
 };
 
 /// The caption styles a custom title bar must not carry.
@@ -139,11 +139,14 @@ pub(crate) fn is_frame_change(message: u32) -> bool {
     matches!(message, WM_WINDOWPOSCHANGED | WM_SIZE | WM_STYLECHANGED | WM_DPICHANGED)
 }
 
-/// The style bits to remove from `style`: the caption always, the resize border on a
-/// restored window unless an edge drag is running.
+/// The style bits to remove from `style`: the caption always, and the resize border
+/// unless an app-driven edge drag is running (a maximized window cannot be edge-resized,
+/// and keeping `WS_THICKFRAME` causes Wine/Mutter and some compositors to attach an OS
+/// frame/title bar around the custom one).
 pub(crate) fn filtered_styles(style: u32, allow_resize_border: bool) -> u32 {
+    let _ = style;
     let mut remove = CAPTION_STYLES;
-    if style & WS_MAXIMIZE == 0 && !allow_resize_border {
+    if !allow_resize_border {
         remove |= RESIZE_BORDER_STYLE;
     }
     remove
@@ -270,13 +273,18 @@ fn rect_tuple(rect: RECT) -> (i32, i32, i32, i32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::WS_MAXIMIZE;
 
     #[test]
     fn the_caption_is_always_filtered() {
         let restored = WS_CAPTION | WS_THICKFRAME;
         assert_eq!(filtered_styles(restored, false), CAPTION_STYLES | WS_THICKFRAME);
         assert_eq!(filtered_styles(restored, true), CAPTION_STYLES);
-        assert_eq!(filtered_styles(restored | WS_MAXIMIZE, false), CAPTION_STYLES);
+        assert_eq!(
+            filtered_styles(restored | WS_MAXIMIZE, false),
+            CAPTION_STYLES | WS_THICKFRAME
+        );
+        assert_eq!(filtered_styles(restored | WS_MAXIMIZE, true), CAPTION_STYLES);
     }
 
     #[test]
