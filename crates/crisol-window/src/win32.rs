@@ -280,7 +280,10 @@ mod tests {
         let restored = WS_CAPTION | WS_THICKFRAME;
         assert_eq!(filtered_styles(restored, false), CAPTION_STYLES | WS_THICKFRAME);
         assert_eq!(filtered_styles(restored, true), CAPTION_STYLES);
-        assert_eq!(filtered_styles(restored | WS_MAXIMIZE, false), CAPTION_STYLES | WS_THICKFRAME);
+        assert_eq!(
+            filtered_styles(restored | WS_MAXIMIZE, false),
+            CAPTION_STYLES | WS_THICKFRAME
+        );
         assert_eq!(filtered_styles(restored | WS_MAXIMIZE, true), CAPTION_STYLES);
     }
 
