@@ -1,6 +1,17 @@
 //! GPU shader, pipeline, and ID-buffer tests.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use super::*;
+
+/// Held by a test for as long as it uses the GPU, so taken before anything else.
+///
+/// The software driver of the CI machines now and then crashed the process while several
+/// tests opened and closed devices at once.
+fn gpu_turn() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// Build the headless GPU pipelines to validate the shaders and layouts.
 ///
@@ -57,6 +68,7 @@ fn test_uniform(camera: Camera3D, viewport: Rect) -> Uniform {
 
 #[test]
 fn the_id_pass_picks_an_atom_under_the_pointer() {
+    let _turn = gpu_turn();
     let Some((device, queue)) = test_device() else {
         return;
     };
@@ -92,6 +104,7 @@ fn the_id_pass_picks_an_atom_under_the_pointer() {
 
 #[test]
 fn the_id_pass_picks_a_bond_and_reports_background() {
+    let _turn = gpu_turn();
     let Some((device, queue)) = test_device() else {
         return;
     };
@@ -135,6 +148,7 @@ fn the_id_pass_picks_a_bond_and_reports_background() {
 
 #[test]
 fn a_pick_larger_than_the_texture_limit_returns_none() {
+    let _turn = gpu_turn();
     let Some((device, queue)) = test_device() else {
         return;
     };
@@ -188,6 +202,7 @@ fn the_wgsl_parses_and_validates() {
 
 #[test]
 fn the_headless_gpu_smoke_test_builds_pipelines_when_an_adapter_exists() {
+    let _turn = gpu_turn();
     match headless_smoke_test() {
         Ok(adapter) => eprintln!("GPU impostor pipelines validated on {adapter}"),
         Err(error) => eprintln!("GPU smoke test skipped: {error}"),
@@ -216,6 +231,7 @@ fn pick_state_starts_and_finishes_deferred() {
 
 #[test]
 fn the_offscreen_display_pass_writes_color_and_exact_depth() {
+    let _turn = gpu_turn();
     let Some((device, queue)) = test_device() else {
         return;
     };
