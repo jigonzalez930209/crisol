@@ -7,7 +7,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-A review of the circuit, 2D chemistry and 3D chemistry crates.
+## [1.19.0] - 2026-12-25
+
+A review of the circuit, 2D chemistry and 3D chemistry crates: `crisol-chem-core`,
+`crisol-chem2d` and `crisol-mol3d` 1.2.0, and `crisol-circuit` 1.1.0.
 
 ### Added
 

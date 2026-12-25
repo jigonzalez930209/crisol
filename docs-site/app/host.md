@@ -11,7 +11,7 @@ tree. The host renders it with the component layer, accepts patches, and emits e
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol-host = { version = "1.18", features = ["full"] }
+crisol-host = { version = "1.19", features = ["full"] }
 ```
 
 ## Spec

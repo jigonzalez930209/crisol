@@ -9,7 +9,9 @@
 A desktop workbench shell for [egui](https://github.com/emilk/egui): reusable IDE-style
 components plus the application runtime that new desktop projects start from.
 
-> **Crisol 1.18.0** fixes a full review of the workbench (agent permissions, keyboard
+> **Crisol 1.19.0** reviews the circuit, 2D chemistry and 3D chemistry crates: ring layout,
+> file readers, `R`/`S` and `E`/`Z` descriptors, and the editors;
+> **1.18.0** fixes a full review of the workbench (agent permissions, keyboard
 > shortcuts, data connectors, live datasets) and adds isotopes to the chemistry crates;
 > **1.17.1** repaints after Windows frame changes; **1.17.0** adds document-safe saving,
 > 58 findings in [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md), keeps **`crisol-core 1.6.0`**
@@ -190,7 +192,7 @@ plural rules, runtime switching, font fallbacks, and the accessibility report ar
 
 ```toml
 [dependencies]
-crisol-extensions = "1.18"
+crisol-extensions = "1.19"
 ```
 
 Sandboxed WebAssembly extensions with a versioned manifest, capability grants, a host
@@ -203,9 +205,9 @@ See the [Extensions guide](https://jigonzalez930209.github.io/crisol/guide/exten
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.1"   # 2D structure editor, SMILES and molfile, SVG/PNG export
-crisol-mol3d = "1.1"    # 3D molecular and crystal viewer, offscreen renderer
-crisol-circuit = "1.0"  # Boukamp DSL EIS circuit editor, SVG export, egui canvas
+crisol-chem2d = "1.2"   # 2D structure editor, SMILES and molfile, SVG/PNG export
+crisol-mol3d = "1.2"    # 3D molecular and crystal viewer, offscreen renderer
+crisol-circuit = "1.1"  # Boukamp DSL EIS circuit editor, SVG export, egui canvas
 ```
 
 Four optional crates: `crisol-chem-core` (the shared document model, reactions, spectra,
@@ -257,7 +259,7 @@ See the [host guide](https://jigonzalez930209.github.io/crisol/app/host.html).
 
 ```toml
 [dependencies]
-crisol = "1.18.0"
+crisol = "1.19.0"
 # or the latest main:
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```

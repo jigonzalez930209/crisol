@@ -6,7 +6,7 @@
 
 ```toml
 [dependencies]
-crisol-chem-core = "1.1"
+crisol-chem-core = "1.2"
 ```
 
 The shared foundation for the chemistry crates: an egui-free molecular document model,
