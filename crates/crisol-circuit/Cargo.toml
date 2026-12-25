@@ -23,10 +23,11 @@ required-features = ["egui"]
 [features]
 default = ["egui", "png"]
 egui = ["dep:egui"]
-png = ["dep:resvg", "dep:tiny-skia", "dep:png"]
+png = ["dep:resvg", "dep:tiny-skia", "dep:png", "dep:epaint_default_fonts"]
 
 [dependencies]
 egui = { version = "0.37", optional = true }
+epaint_default_fonts = { version = "0.37", optional = true }
 png = { version = "0.18", optional = true }
 resvg = { version = "0.48", default-features = false, features = ["text"], optional = true }
 serde = { version = "1", features = ["derive"] }

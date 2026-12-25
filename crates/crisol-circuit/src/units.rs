@@ -199,6 +199,13 @@ pub fn split_value_and_prefix(value: f64, spec: &ParamUnitSpec) -> (f64, SiPrefi
     (value / smallest.factor(), smallest)
 }
 
+/// A scaled value as a person would write it: `1e-5` in micro units is `10`, and not the
+/// `10.000000000000002` that the division leaves.
+pub fn mantissa_text(scaled: f64) -> String {
+    let rounded = format!("{scaled:.12e}").parse().unwrap_or(scaled);
+    crate::js::number_to_string(rounded)
+}
+
 /// Recombine a scaled mantissa and [`SiPrefix`] into the base SI value.
 pub fn combine_value_and_prefix(scaled: f64, prefix: SiPrefix) -> f64 {
     scaled * prefix.factor()
@@ -245,6 +252,7 @@ mod tests {
         assert_eq!(pf.label(c_spec.base_unit), "fF");
 
         let (vu, pu) = split_value_and_prefix(1e-5, &c_spec);
+        assert_eq!(mantissa_text(vu), "10");
         assert_eq!(pu, SiPrefix::Micro);
         assert!((vu - 10.0).abs() < 1e-9);
         assert_eq!(pu.label(c_spec.base_unit), "µF");

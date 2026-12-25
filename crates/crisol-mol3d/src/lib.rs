@@ -1,15 +1,15 @@
 //! A 3D molecular and crystal viewport for crisol.
 //!
-//! The viewport uses the shared [`crisol_chem_core`] molecule, ids, and
-//! selection. This milestone provides:
+//! The viewport uses the shared [`crisol_chem_core`] molecule, ids, and selection:
 //!
 //! - [`scene`]: atoms, bonds, radii, and cell edges.
 //! - [`math`]: a small quaternion/vector layer used by the camera.
 //! - [`camera`]: an arcball orbit camera with perspective and orthographic projection.
 //! - [`view`]: a depth-sorted `egui::Painter` viewport with picking and selection.
+//! - [`render`]: headless figures.
 //!
-//! The analytic wgpu impostor renderer is a later milestone; [`view`] is the reference
-//! renderer and the fallback.
+//! With the `gpu` feature the atoms and bonds are ray-traced on the GPU; [`view`] is the
+//! reference renderer and the fallback.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -25,12 +25,14 @@ pub mod descriptor;
 pub mod formats;
 #[cfg(feature = "gpu")]
 pub mod gpu;
+mod lattice;
 pub mod math;
 pub mod measure;
 pub mod render;
 pub mod representation;
 pub mod scene;
 pub mod spatial;
+mod sticks;
 pub mod surface;
 pub mod trajectory;
 pub mod view;
@@ -43,7 +45,7 @@ pub use camera::{Camera3D, Projection3D};
 pub use cif::{SymmetryOperation, parse_cif, parse_operation};
 pub use color::ColorScheme;
 pub use crisol_chem_core::{AtomId, BondId, ChemSelection, Element, SelectionMode};
-pub use crystal::{CellAxes, Polyhedron, miller_plane};
+pub use crystal::{CellAxes, Polyhedron, miller_plane, miller_polygon};
 pub use descriptor::SceneDescriptor;
 pub use formats::{FormatError, parse_mmcif, parse_mol, parse_pdb, parse_poscar, parse_xyz};
 #[cfg(feature = "gpu")]

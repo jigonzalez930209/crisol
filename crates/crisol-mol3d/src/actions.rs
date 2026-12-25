@@ -96,9 +96,7 @@ impl Mol3dView {
             Mol3dAction::LoadCif { text } => {
                 let scene = crate::cif::parse_cif(text).map_err(|error| error.to_string())?;
                 self.scene = scene;
-                self.surfaces.clear();
-                self.polyhedra.clear();
-                self.measurements.clear();
+                self.forget_scene();
                 self.fit(egui::Rect::from_min_size(
                     egui::pos2(0.0, 0.0),
                     egui::vec2(800.0, 600.0),
@@ -191,10 +189,13 @@ impl Mol3dView {
                 max.z.max(atom.position.z),
             );
         }
-        let center = (min + max) * 0.5;
-        let extent = (max - min).length().max(1.0);
-        self.camera.target = center;
-        self.camera.distance = extent * 1.6;
+        // Room for the atoms themselves around their centres.
+        let margin = Vec3::new(1.0, 1.0, 1.0);
+        let (min, max) = (min - margin, max + margin);
+        self.camera.fit(
+            [min.x, min.y, min.z, max.x, max.y, max.z],
+            egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0)),
+        );
         Ok(())
     }
 }

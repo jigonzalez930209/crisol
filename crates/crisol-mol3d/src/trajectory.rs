@@ -2,7 +2,8 @@
 
 use crisol_chem_core::AtomId;
 
-use crate::formats::{FormatError, parse_xyz};
+use crate::formats::{FormatError, parse_xyz, xyz_frames};
+use crate::lattice::Lattice;
 use crate::math::Vec3;
 use crate::scene::Mol3dScene;
 
@@ -164,43 +165,39 @@ impl TrajectoryPlayer {
 
 /// Read an extended XYZ with a `Lattice="..."` comment into a periodic scene.
 ///
+/// Atoms are turned with the lattice into the standard orientation of the cell, so they
+/// stay inside the box that is drawn.
+///
 /// # Errors
 /// When the frames are malformed.
 pub fn parse_extended_xyz(text: &str) -> Result<Vec<Mol3dScene>, FormatError> {
-    let mut frames = parse_xyz(text)?;
-    let mut comments = text
-        .lines()
-        .enumerate()
-        .filter(|(index, line)| index > &0 && line.to_ascii_lowercase().contains("lattice="))
-        .map(|(_, line)| line.to_owned());
-    for frame in &mut frames {
-        let Some(comment) = comments.next() else {
-            break;
-        };
-        let Some(start) = comment.find("Lattice=\"") else {
-            continue;
-        };
-        let rest = &comment[start + 9..];
-        let Some(end) = rest.find('"') else {
-            continue;
-        };
-        let numbers = rest[..end]
-            .split_whitespace()
-            .filter_map(|value| value.parse::<f64>().ok())
-            .collect::<Vec<_>>();
-        if numbers.len() != 9 {
-            continue;
-        }
-        let vectors = [
-            [numbers[0], numbers[1], numbers[2]],
-            [numbers[3], numbers[4], numbers[5]],
-            [numbers[6], numbers[7], numbers[8]],
-        ];
-        if let Some(cell) = crate::surface::cell_from_vectors(vectors) {
-            frame.cell = Some(cell);
-        }
-    }
+    let frames = xyz_frames(text)?
+        .into_iter()
+        .map(|(mut scene, comment)| {
+            if let Some(lattice) = lattice_of(comment) {
+                for atom in &mut scene.atoms {
+                    atom.position = lattice.place(atom.position);
+                }
+                scene.cell = Some(lattice.cell);
+            }
+            scene
+        })
+        .collect();
     Ok(frames)
+}
+
+/// The `Lattice="ax ay az bx by bz cx cy cz"` property of an extended XYZ comment.
+fn lattice_of(comment: &str) -> Option<Lattice> {
+    const KEY: &str = "lattice=\"";
+    let start = comment.to_ascii_lowercase().find(KEY)? + KEY.len();
+    let body = comment.get(start..)?;
+    let numbers = body
+        .get(..body.find('"')?)?
+        .split_whitespace()
+        .map(|value| value.parse::<f64>().ok())
+        .collect::<Option<Vec<_>>>()?;
+    let [ax, ay, az, bx, by, bz, cx, cy, cz] = numbers.try_into().ok()?;
+    Lattice::new([Vec3::new(ax, ay, az), Vec3::new(bx, by, bz), Vec3::new(cx, cy, cz)])
 }
 
 #[cfg(test)]

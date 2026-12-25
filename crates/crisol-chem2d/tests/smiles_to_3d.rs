@@ -75,8 +75,9 @@ fn every_wedge_keeps_its_chirality_in_3d() {
         let shaped = SciForm::default().embed(&drawn).expect("embed");
         let mut centers = 0;
         for atom in drawn.atoms.iter().filter(|atom| has_wedge(&drawn, atom.id)) {
-            let order: Vec<_> = drawn.neighbors(atom.id).into_iter().map(Some).collect();
-            // A hydrogen the SMILES gave is an atom of the drawing, so there are four.
+            let mut order: Vec<_> = drawn.neighbors(atom.id).into_iter().map(Some).collect();
+            // The hydrogen of the brackets is implied.
+            order.resize(4, None);
             let order: [_; 4] = order.try_into().expect("four neighbours");
             let flat = chirality(&drawn, atom.id, &order);
             assert_eq!(flat, chirality(&shaped, atom.id, &order), "{smiles}");

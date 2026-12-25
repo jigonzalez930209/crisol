@@ -22,6 +22,9 @@ let svg = render_dsl_preview_svg(
 assert!(svg.is_some_and(|svg| svg.starts_with("<svg")));
 ```
 
+`standalone_svg` turns that SVG into one that Inkscape or a document can open, and
+`render_circuit_png` (feature `png`) makes a PNG with its own embedded font.
+
 ## Element types
 
 | Code | Element | Params |

@@ -4,6 +4,7 @@ mod marks;
 
 use std::collections::BTreeMap;
 
+use crate::element::Element;
 use crate::id::AtomId;
 use crate::model::{Atom, BondOrder, Molecule};
 use crate::valence::implicit_hydrogens;
@@ -173,7 +174,13 @@ fn write_atom(molecule: &Molecule, atom: &Atom, aromatic: bool, chirality: Optio
         atom.element.symbol().to_owned()
     };
     let isotope = molecule.isotope(atom.id);
-    let bracket = atom.charge != 0
+    if atom.element == Element::UNKNOWN && atom.charge == 0 && isotope.is_none() {
+        output.push('*');
+        return;
+    }
+    // A lowercase nitrogen without brackets is pyridine's: pyrrole's names its hydrogen.
+    let bracket = (aromatic && matches!(symbol.as_str(), "n" | "p") && implicit_hydrogens(molecule, atom.id) > 0)
+        || atom.charge != 0
         || chirality.is_some()
         || isotope.is_some()
         || !matches!(

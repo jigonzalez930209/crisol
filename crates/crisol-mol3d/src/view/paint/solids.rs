@@ -2,12 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crisol_chem_core::{AtomId, BondOrder};
+use crisol_chem_core::AtomId;
 use egui::{Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape, Stroke, vec2};
 
-use crate::representation::Representation;
+use crate::math::Vec3;
 use crate::scene::{Atom3D, Bond3D};
-use crate::view::Mol3dView;
+use crate::sticks::Sticks;
+use crate::view::{Mol3dView, OverlayColors};
+
+/// Something to paint, once everything is sorted by depth.
+enum Item {
+    Shapes(Vec<Shape>),
+    /// A triangle; runs of them share one mesh, whose inner edges leave no seams.
+    Triangle([(Pos2, Color32); 3]),
+}
 
 /// An atom as it lands on the screen.
 struct Sphere {
@@ -51,21 +59,23 @@ impl Mol3dView {
         };
 
         // Each shape with its depth: the farthest is painted first.
-        let mut shapes = Vec::<(f64, Vec<Shape>)>::new();
+        let mut items = Vec::<(f64, Item)>::new();
+        let sticks = Sticks::new(&self.scene);
         // The GPU pass draws the bonds with the atoms; painting them again would cover its
         // shaded impostors with flat strokes.
         for bond in self.scene.bonds.iter().filter(|_| atoms) {
             self.bond_shapes(
                 bond,
+                &sticks,
                 &spheres,
                 viewport,
                 visuals,
-                atoms,
                 &cue,
                 painter.pixels_per_point(),
-                &mut shapes,
+                &mut items,
             );
         }
+        self.overlay_items(viewport, visuals, &mut items);
         let mut labels = Vec::new();
         for atom in &self.scene.atoms {
             if !atoms || allowed.as_ref().is_some_and(|allowed| !allowed.contains(&atom.id)) {
@@ -78,7 +88,7 @@ impl Mol3dView {
             let color = darken(Color32::from_rgb(r, g, b), cue(sphere.depth));
             if allowed.is_some() && sphere.radius <= crate::spatial::LOD_POINT_RADIUS as f32 {
                 let dot = Shape::circle_filled(sphere.center, sphere.radius.max(0.8), color);
-                shapes.push((sphere.depth, vec![dot]));
+                items.push((sphere.depth, Item::Shapes(vec![dot])));
                 continue;
             }
             let selected = self.selection.atoms().contains(&atom.id);
@@ -89,13 +99,13 @@ impl Mol3dView {
             } else {
                 Stroke::new(1.0, darken(color, 0.45))
             };
-            shapes.push((sphere.depth, ball(sphere, color, stroke)));
+            items.push((sphere.depth, Item::Shapes(ball(sphere, color, stroke))));
             if selected || hovered == Some(atom.id) {
                 labels.push((sphere.center, sphere.radius, atom.element.symbol()));
             }
         }
-        shapes.sort_by(|a, b| b.0.total_cmp(&a.0));
-        painter.extend(shapes.into_iter().flat_map(|(_, shapes)| shapes));
+        items.sort_by(|a, b| b.0.total_cmp(&a.0));
+        paint_items(items, painter);
         for (center, radius, symbol) in labels {
             let font = FontId::proportional((radius * 0.9).clamp(8.0, 16.0));
             // A dark copy underneath keeps the label readable on a white hydrogen.
@@ -116,14 +126,21 @@ impl Mol3dView {
         let radius = if representation.shows_atoms() {
             let radius = representation.atom_radius(atom) * self.style.atom_scale;
             self.camera.project_radius(atom.position, radius, viewport)
-        } else if representation == Representation::Licorice {
-            // A licorice joint: a ball as wide as the sticks that meet there.
-            self.camera
-                .project_radius(atom.position, representation.bond_radius(), viewport)
         } else {
-            0.0
+            // A ball as wide as the sticks that meet there, which is all there is of an
+            // atom with no bonds.
+            self.camera.project_radius(
+                atom.position,
+                representation.bond_radius() * self.bond_scale(),
+                viewport,
+            )
         };
         Some(Sphere { center, depth, radius })
+    }
+
+    /// Bond thickness relative to the default style.
+    fn bond_scale(&self) -> f64 {
+        f64::from(self.style.bond_width) * 0.5
     }
 
     /// The two halves of a bond, each colored and ordered by its own atom.
@@ -131,77 +148,119 @@ impl Mol3dView {
     fn bond_shapes(
         &self,
         bond: &Bond3D,
+        sticks: &Sticks<'_>,
         spheres: &BTreeMap<AtomId, Sphere>,
         viewport: Rect,
         visuals: &egui::Visuals,
-        atoms: bool,
         cue: &impl Fn(f64) -> f32,
-        painter_pixels_per_point: f32,
-        shapes: &mut Vec<(f64, Vec<Shape>)>,
+        pixels_per_point: f32,
+        items: &mut Vec<(f64, Item)>,
     ) {
-        let (Some(a), Some(b)) = (self.scene.atom(bond.a), self.scene.atom(bond.b)) else {
+        let Some((a, b)) = sticks.ends(bond) else {
             return;
         };
-        let representation = self.representations.for_atom(a.id);
-        if !representation.shows_bonds() {
-            return;
-        }
         let (Some(start), Some(end)) = (spheres.get(&bond.a), spheres.get(&bond.b)) else {
             return;
         };
-        let direction = end.center - start.center;
-        let length = direction.length().max(0.001);
-        let unit = direction / length;
-        let perpendicular = vec2(-unit.y, unit.x);
-        let scale = self.camera.project_radius(a.position, 1.0, viewport).max(0.01);
-        // The stick's full width on screen: twice its radius.
-        let width = (2.0 * representation.bond_radius() as f32 * scale).clamp(0.5, 64.0);
-        let feather = 1.0 / painter_pixels_per_point;
-        let strokes = bond.order.strokes().max(1);
         let selected = self.selection.bonds().contains(&bond.id);
-        let middle = start.center + direction * 0.5;
-        for (atom, sphere, toward) in [(a, start, unit), (b, end, -unit)] {
+        let feather = 1.0 / pixels_per_point;
+        let axis = b.position - a.position;
+        let length = axis.length();
+        let mut halves = [Vec::new(), Vec::new()];
+        for stick in sticks.drawn(bond, &self.representations, self.bond_scale(), self.camera.forward()) {
+            let (atom, sphere) = if stick.first { (a, start) } else { (b, end) };
             // Start at the surface of the ball, so the bond never crosses its own atom.
-            let inset = if atoms && representation.shows_atoms() {
-                sphere.radius * 0.8
+            let representation = self.representations.for_atom(atom.id);
+            let inset = if representation.shows_atoms() {
+                representation.atom_radius(atom) * self.style.atom_scale * 0.8
             } else {
                 0.0
             };
-            if inset >= length * 0.5 {
+            let along = |point: Vec3| (point - a.position).dot(axis) / length;
+            let (from, to) = if stick.first {
+                (along(stick.a).max(inset), along(stick.b))
+            } else {
+                (along(stick.a), along(stick.b).min(length - inset))
+            };
+            if from >= to {
                 continue;
             }
-            let from = sphere.center + toward * inset;
-            let depth = (sphere.depth * 3.0 + start.depth + end.depth) / 5.0;
-            let [r, g, b] = self.color_scheme.color(atom);
+            let at = |t: f64| stick.a + axis * ((t - along(stick.a)) / length);
+            let (Some((from, _)), Some((to, _))) = (
+                self.camera.project(at(from), viewport),
+                self.camera.project(at(to), viewport),
+            ) else {
+                continue;
+            };
+            let width = (2.0 * self.camera.project_radius(atom.position, stick.radius, viewport)).clamp(0.5, 64.0);
+            let [red, green, blue] = self.color_scheme.color(atom);
             let color = if selected {
                 visuals.selection.stroke.color
             } else {
-                darken(Color32::from_rgb(r, g, b), cue(sphere.depth))
+                darken(Color32::from_rgb(red, green, blue), cue(sphere.depth))
             };
-            let mut half = Vec::new();
-            // Several sticks of one bond share the width of a single one.
-            let stick = if strokes > 1 {
-                width / (f32::from(strokes) * 1.1)
+            halves[usize::from(!stick.first)].push(if width >= 3.0 {
+                cylinder(from, to, width, color, feather)
             } else {
-                width
-            };
-            for index in 0..strokes {
-                let offset = (f32::from(index) - f32::from(strokes - 1) * 0.5) * stick * 1.1;
-                let shift = perpendicular * offset;
-                let (from, to) = (from + shift, middle + shift);
-                if bond.order == BondOrder::Dative {
-                    for dash in [0.0, 0.5] {
-                        let line = [from.lerp(to, dash), from.lerp(to, dash + 0.25)];
-                        half.push(Shape::line_segment(line, Stroke::new(stick * 0.6, color)));
-                    }
-                } else if stick >= 3.0 {
-                    half.push(cylinder(from, to, stick, color, feather));
-                } else {
-                    half.push(Shape::line_segment([from, to], Stroke::new(stick, color)));
-                }
-            }
-            shapes.push((depth, half));
+                Shape::line_segment([from, to], Stroke::new(width, color))
+            });
         }
+        for (half, sphere) in halves.into_iter().zip([start, end]) {
+            if !half.is_empty() {
+                let depth = (sphere.depth * 3.0 + start.depth + end.depth) / 5.0;
+                items.push((depth, Item::Shapes(half)));
+            }
+        }
+    }
+
+    /// Ribbons, surfaces, polyhedra, planes, and lines, each at its own depth.
+    fn overlay_items(&self, viewport: Rect, visuals: &egui::Visuals, items: &mut Vec<(f64, Item)>) {
+        for triangle in self.triangles() {
+            let [Some(a), Some(b), Some(c)] = triangle.points.map(|point| self.camera.project(point, viewport)) else {
+                continue;
+            };
+            let corners = [
+                (a.0, triangle.colors[0]),
+                (b.0, triangle.colors[1]),
+                (c.0, triangle.colors[2]),
+            ];
+            items.push(((a.1 + b.1 + c.1) / 3.0, Item::Triangle(corners)));
+        }
+        let colors = OverlayColors {
+            cell: visuals.weak_text_color(),
+            accent: visuals.warn_fg_color,
+        };
+        for line in self.lines(colors) {
+            let [Some(a), Some(b)] = line.ends.map(|point| self.camera.project(point, viewport)) else {
+                continue;
+            };
+            let shape = Shape::line_segment([a.0, b.0], Stroke::new(line.width, line.color));
+            items.push(((a.1 + b.1) * 0.5, Item::Shapes(vec![shape])));
+        }
+    }
+}
+
+fn paint_items(items: Vec<(f64, Item)>, painter: &Painter) {
+    let mut mesh = Mesh::default();
+    for (_, item) in items {
+        match item {
+            Item::Triangle(corners) => {
+                let first = mesh.vertices.len() as u32;
+                for (position, color) in corners {
+                    mesh.colored_vertex(position, color);
+                }
+                mesh.add_triangle(first, first + 1, first + 2);
+            }
+            Item::Shapes(shapes) => {
+                if !mesh.is_empty() {
+                    painter.add(Shape::mesh(std::mem::take(&mut mesh)));
+                }
+                painter.extend(shapes);
+            }
+        }
+    }
+    if !mesh.is_empty() {
+        painter.add(Shape::mesh(mesh));
     }
 }
 

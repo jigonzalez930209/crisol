@@ -119,6 +119,110 @@ fn the_gpu_renderer_paints_every_representation() {
     }
 }
 
+/// A view of everything a scene can hold besides atoms and bonds.
+fn furnished(kind: &str) -> Mol3dView {
+    use crisol_mol3d::{Mol3dScene, OrbitalKind, Residue3D, Vec3};
+    let element = |symbol: &str| crisol_mol3d::Element::from_symbol(symbol).expect("element");
+    match kind {
+        "orbital" => {
+            let scene = parse_xyz(ETHANOL).expect("xyz").remove(0);
+            let center = scene.atoms[1].position;
+            let mut view = Mol3dView::new(scene);
+            view.show_orbital(OrbitalKind::ThreeDxz, center, 1.2, 48);
+            view.camera.zoom(0.5);
+            view
+        }
+        "crystal" => {
+            let text = "NaCl\n5.64\n1 0 0\n0 1 0\n0 0 1\nNa Cl\n4 4\nDirect\n0 0 0\n0.5 0.5 0\n0.5 0 0.5\n0 0.5 0.5\n0.5 0.5 0.5\n0.5 0 0\n0 0.5 0\n0 0 0.5\n";
+            let mut view = Mol3dView::new(crisol_mol3d::parse_poscar(text).expect("poscar"));
+            view.expand_supercell(2, 2, 2);
+            view.toggle_polyhedra(&["Na"], 3.0);
+            view.toggle_miller_plane(1, 1, 1);
+            view.camera.orbit(egui::vec2(70.0, 45.0));
+            view
+        }
+        "protein" => {
+            let mut scene = Mol3dScene::default();
+            for index in 0..26 {
+                let turn = f64::from(index) * 100.0_f64.to_radians();
+                let position = if index < 14 {
+                    [2.3 * turn.cos(), 2.3 * turn.sin(), f64::from(index) * 1.5]
+                } else {
+                    let step = f64::from(index - 14);
+                    let side = if index % 2 == 0 { 0.9 } else { -0.9 };
+                    [4.0 + 3.35 * step.min(0.5), 5.0 + side, 21.0 - 3.35 * (step - 1.0)]
+                };
+                scene.push_atom(element("C"), position);
+                let atom = scene.atoms.last_mut().expect("atom");
+                atom.label = Some("CA".to_owned());
+                atom.residue = Some(Residue3D {
+                    name: "ALA".to_owned(),
+                    chain: "A".to_owned(),
+                    number: index,
+                });
+            }
+            scene.bonds.clear();
+            let mut view = Mol3dView::new(scene);
+            view.show_cartoon();
+            view.representations.default = Representation::Wireframe;
+            view.camera.align_to(Vec3::new(-1.0, 0.3, 0.1));
+            view
+        }
+        _ => {
+            // Benzene, acetylene, and formaldehyde: every bond order.
+            let mut document = crisol_chem_core::ChemDocument::new(crisol_chem_core::DocumentId::new(1), "bonds");
+            let molecule = &mut document.molecule;
+            let ring = [0, 1, 2, 3, 4, 5].map(|index| {
+                let angle = f64::from(index) * std::f64::consts::FRAC_PI_3;
+                molecule.add_atom(element("C"), [1.4 * angle.cos(), 1.4 * angle.sin(), 0.0])
+            });
+            for index in 0..6 {
+                let order = crisol_chem_core::BondOrder::Aromatic;
+                molecule
+                    .add_bond(ring[index], ring[(index + 1) % 6], order)
+                    .expect("bond");
+            }
+            let mut pair = |a: &str, b: &str, x: f64, order| {
+                let first = molecule.add_atom(element(a), [x, -0.7, 0.0]);
+                let second = molecule.add_atom(element(b), [x, 0.6, 0.0]);
+                molecule.add_bond(first, second, order).expect("bond");
+            };
+            pair("C", "C", 2.8, crisol_chem_core::BondOrder::Triple);
+            pair("C", "O", 4.0, crisol_chem_core::BondOrder::Double);
+            pair("N", "B", 5.2, crisol_chem_core::BondOrder::Dative);
+            Mol3dView::new(Mol3dScene::from_molecule(&document.molecule))
+        }
+    }
+}
+
+/// Surfaces, ribbons, polyhedra, planes, and bond orders paint on screen and in a figure.
+#[test]
+fn figures_show_what_the_view_shows() {
+    for kind in ["orbital", "crystal", "protein", "bonds"] {
+        let view = furnished(kind);
+        let png = view.capture_png(720, 520, true).expect("capture");
+        let figure = image::load_from_memory(&png).expect("png").to_rgba8();
+        let covered = figure.pixels().filter(|pixel| pixel[3] > 0).count();
+        assert!(covered > 6_000, "{kind}: {covered} pixels in the figure");
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(360.0, 260.0))
+            .with_pixels_per_point(2.0)
+            .build_ui_state(
+                |ui, view: &mut Mol3dView| {
+                    view.show(ui);
+                },
+                view,
+            );
+        harness.run();
+        let screen = harness.render().expect("render");
+        assert!(painted(&screen) > 6_000, "{kind} on screen");
+        if let Ok(dir) = std::env::var("MOL3D_SHOTS") {
+            figure.save(format!("{dir}/figure-{kind}.png")).expect("save");
+            screen.save(format!("{dir}/screen-{kind}.png")).expect("save");
+        }
+    }
+}
+
 /// Orbiting from empty space keeps turning the camera when the pointer crosses atoms.
 #[test]
 fn an_orbit_drag_keeps_going_over_atoms() {

@@ -17,13 +17,16 @@
 pub mod annotations;
 pub mod camera;
 pub mod cdxml;
+mod cip;
 pub mod delta;
 pub mod document;
+mod drawing;
 pub mod editor;
 pub mod export;
 pub mod fragment;
 pub mod history;
 pub mod interact;
+mod label;
 pub mod layout;
 pub mod library;
 pub mod link;
@@ -55,7 +58,7 @@ pub use properties::{MolecularProperties, StereoDescriptor, properties, stereo_d
 pub use rings::{Ring, aromatic_rings, cycle_basis, ring_for_bond};
 pub use smiles::{SmilesError, SmilesGraph, parse_smiles};
 pub use superatom::{Superatom, SuperatomGroup, library as superatom_library};
-pub use templates::{RingTemplate, add_chain, add_ring, attach_ring, snap_angle};
+pub use templates::{RingTemplate, add_chain, add_ring, attach_ring, fuse_ring, snap_angle};
 
 /// Why a 2D editing or chemistry operation failed.
 #[derive(Clone, Debug, PartialEq, Eq)]

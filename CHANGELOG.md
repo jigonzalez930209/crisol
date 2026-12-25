@@ -7,6 +7,63 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+A review of the circuit, 2D chemistry and 3D chemistry crates.
+
+### Added
+
+- **`crisol-chem2d`:** the ring tool on a bond fuses the ring to it
+  (`Chem2dEditor::fuse_ring`, `Command::FuseRing`, `fuse_ring`), and the wedge tool on a
+  wedge turns it around (`Command::ReverseBond`).
+- **`crisol-chem2d`:** `stereo_descriptors` assigns `R`, `S`, `E` and `Z` by the CIP rules 1 and 2,
+  instead of the placeholders `R/S` and `E/Z`.
+- **`crisol-chem2d`:** ChemDraw nicknames (`OMe`, `Ph`) in CDXML are read as their atoms.
+- **`crisol-mol3d`:** `miller_polygon`, the cut of a plane through the cell.
+- **`crisol-circuit`:** `standalone_svg`, for an SVG that other programs can open, and
+  `CircuitEditor::edit_params`, a parameter change that can be undone.
+
+### Changed
+
+- **`crisol-chem2d`:** `ReactionArrow::bend` is in ångström, so a curved arrow keeps its
+  shape at any zoom. An arrow that was bent by eye in pixels needs its value again.
+- **`crisol-chem2d`:** the hydrogens of brackets (`[C@H]`, `[nH]`) are implied by the
+  drawing instead of being atoms, unless the valence would imply another number.
+- **`crisol-chem2d`:** `to_v2000` writes V3000 for a molecule with a dative or dotted bond,
+  which V2000 cannot hold.
+
+### Fixed
+
+- **`crisol-chem-core`:** hydrogens of S, P, Se and the halogens at their higher valences,
+  of aromatic nitrogens, and of unknown atoms.
+- **`crisol-chem2d`, layout:** fused, bridged and spiro rings, cages, long branches and
+  linear atoms are placed without atoms on top of each other; cleaning a drawing keeps
+  its orientation, its `cis` and `trans` bonds and its wedges.
+- **`crisol-chem2d`, drawing:** the canvas and the SVG/PNG export share one renderer. Bonds
+  stop at the labels, the hydrogens of a label go on its free side, second lines of double
+  bonds lie inside their ring, and reaction arrows have their proper heads. Labels of light
+  elements (H, S, F, Cl) can be read on a light canvas.
+- **`crisol-chem2d`, SMILES:** malformed strings that were read as another molecule are
+  errors; a name after the string is ignored; `*`, `b`, dative bonds and chiral
+  sulfoxides and phosphines are read.
+- **`crisol-chem2d`, aromaticity:** counted by π electrons over fused rings.
+- **`crisol-chem2d`, files:** wedges, hashes, wavy, crossed, dotted and dative bonds are kept by
+  molfiles and CDXML. CDXML is in points with y down, as ChemDraw expects, and real ChemDraw
+  files are read. Charges and isotopes of the V2000 atom block, `D` and `T`, R groups, V3000
+  atoms with any numbering and continued lines are read; truncated V3000 blocks are errors.
+  RXN files with a name of two words or ten molecules are read.
+- **`crisol-chem2d`, editor:** typing `H` or `W` no longer changes the bond tool; `Space` with a
+  drawing tool no longer draws; the arrow keys and `Escape` stay in the canvas; a pinch zooms;
+  a copy is pasted clear of the original.
+- **`crisol-mol3d`, files:** PDB, mmCIF, CIF, POSCAR, extended XYZ and cube files with the
+  variations that real programs write; bonds between ions of a salt are not invented.
+- **`crisol-mol3d`, view:** ribbons, surfaces, polyhedra, planes and lines are sorted by depth
+  with the atoms; a figure shows the representation of the view; switching to perspective
+  keeps the size; a new scene drops the selection and measurements of the old one.
+- **`crisol-circuit`:** the canvas selects, zooms, pinches and undoes as expected, keeps its own
+  colors inside an application with another theme, and does not scroll the page around it;
+  long parameter labels of
+  neighbours no longer overlap; numbers can be typed through `1.` and `4e-`; values such as
+  `10.000000000000002` are shown as `10`; a PNG has its own font and is the same on every machine.
+
 ## [1.18.2] - 2026-12-19
 
 ### Fixed

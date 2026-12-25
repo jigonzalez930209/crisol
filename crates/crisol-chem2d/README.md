@@ -1,12 +1,12 @@
 # crisol-chem2d
 
-> Part of the Crisol **chemistry plugins**, versioned with the library (`0.1.x`):
+> Part of the Crisol **chemistry plugins**, versioned on their own line (`1.x`):
 > `crisol-chem-core`, `crisol-chem2d`, and `crisol-mol3d`. Guide:
 > <https://jigonzalez930209.github.io/crisol/guide/chemistry.html>
 
 ```toml
 [dependencies]
-crisol-chem2d = "0.1"
+crisol-chem2d = "1.1"
 ```
 
 A vector 2D chemistry editor built on `egui::Painter` and the shared
@@ -34,12 +34,12 @@ A vector 2D chemistry editor built on `egui::Painter` and the shared
   reaction schemes.
 - `layout::optimize_layout`, the geometry optimizer used by `Command::CleanLayout`
   (`Ctrl+Shift+K`): a deterministic canonical layout with 1.5 Å bonds, 120° chain angles,
-  ring-specific interior angles, fused-ring placement, branch clearance, and packed
-  components. It keeps the drawing centred and a second call is a no-op.
-- SMILES read/write with the same 2D layout, Molfile V2000/V3000, SDF, RXN, and a compact
-  CDXML reader/writer.
+  ring-specific interior angles, fused rings and bridged cages, and branch clearance. It
+  keeps the centre, the orientation, and the stereochemistry of each molecule.
+- SMILES read/write with the same 2D layout, Molfile V2000/V3000, SDF, RXN, and CDXML with
+  ChemDraw nicknames; wedges and undefined stereochemistry survive in all of them.
 - Molecular formula, average and exact mass, elemental analysis, double-bond
-  equivalents, simple stereo descriptors, and valence validation.
+  equivalents, CIP stereo descriptors, and valence validation.
 - SVG and PNG export (96/300/600 DPI) with ACS, RSC, Wiley, and dark styles.
 - Serializable `DocumentDelta` operations for the remote server and agent.
 - Deterministic command history for atoms, bonds, templates, superatoms, annotations,
@@ -52,7 +52,8 @@ A vector 2D chemistry editor built on `egui::Painter` and the shared
   (30° snapping, ghost endpoint). Clicking a single bond with the single tool makes it
   double; clicking again makes it single. Double bonds are drawn as two separated lines,
   with the second line inside a ring. Each gesture is one undo step.
-- Ring tools attach to a clicked atom with one bond, or stamp freely on empty canvas.
+- Ring tools attach to a clicked atom with one bond, fuse to a clicked bond, or stamp
+  freely on empty canvas.
   `EditorTool::AttachFragment` plus `fragment_smiles` attaches a whole parsed SMILES
   fragment to the clicked atom, oriented outward so it does not grow over the existing
   molecule.
@@ -62,7 +63,7 @@ A vector 2D chemistry editor built on `egui::Painter` and the shared
   circles and double bonds. The SVG/PNG export uses the same convention.
 - Atom and bond editing without a dialog: type an element symbol over a selection or
   hovered atom, `+`/`-` adjust formal charge, `1`–`4` set bond order (also over a hovered
-  bond), `W`/`H` set a wedge or hash, arrow keys nudge, and `Ctrl+A` selects all.
+  bond), `W`/`H` over a bond set a wedge or hash, arrow keys nudge, and `Ctrl+A` selects all.
   Double-click an atom for element, charge, and custom-label fields.
 - `EditorTool::Charge` exposes the MolView `e+`/`e−` tools. Custom atom labels (`Ph`,
   `COOH`, a residue name) render in the editor, SVG, and PNG; `Ctrl+V` inserts clipboard

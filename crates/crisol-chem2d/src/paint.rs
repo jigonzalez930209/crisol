@@ -1,14 +1,14 @@
 //! The `egui::Painter` renderer for a 2D document.
 
-use crisol_chem_core::{Bond, BondOrder, BondStereo, ChemSelection, Element};
-use egui::epaint::{PathShape, PathStroke};
-use egui::{Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
+use crisol_chem_core::{AtomId, BondId, ChemSelection, Element};
+use egui::{Color32, FontId, Pos2, Rect, Stroke, Ui, Vec2, pos2};
 
 use crate::camera::Camera2D;
-use crate::document::{Atom2D, ChemDocument};
-use crate::interact::{Hit, atom_label};
+use crate::document::ChemDocument;
+use crate::drawing::{Drawing, Owner, Shape, Sizes};
+use crate::interact::Hit;
 
-/// Draw the grid, bonds, atoms, and labels.
+/// Draw the grid, bonds, atoms, labels, and annotations.
 pub fn paint(
     ui: &Ui,
     viewport: Rect,
@@ -24,170 +24,108 @@ pub fn paint(
         paint_grid(&painter, viewport, camera, visuals.weak_text_color());
     }
     let scale = (camera.zoom / 40.0).clamp(0.75, 2.2) as f32;
-    let font_size = (camera.zoom * 0.34).clamp(9.0, 28.0) as f32;
-    let bond_color = visuals.text_color().gamma_multiply(0.8);
-    let index = document
-        .molecule
-        .atoms
-        .iter()
-        .enumerate()
-        .map(|(index, atom)| (atom.id, index))
-        .collect::<std::collections::HashMap<_, _>>();
-    let centers = document
-        .molecule
-        .atoms
-        .iter()
-        .map(|atom| camera.world_to_screen(position(atom), viewport))
-        .collect::<Vec<_>>();
-    let mut labels = vec![None; document.molecule.atoms.len()];
-    for (index, atom) in document.molecule.atoms.iter().enumerate() {
-        let text = atom_label(&document.molecule, atom.id);
-        if text.is_empty() {
+    let sizes = Sizes {
+        unit: camera.zoom as f32,
+        font: (camera.zoom * 0.38).clamp(9.0, 30.0) as f32,
+        line: 1.5 * scale,
+        gap: 5.5 * scale,
+        margin: 2.0 * scale,
+    };
+    let layout = |text: &str, size: f32| {
+        painter.layout_no_wrap(text.to_owned(), FontId::proportional(size), Color32::PLACEHOLDER)
+    };
+    let drawing = Drawing::new(
+        document,
+        sizes,
+        &|point| camera.world_to_screen(point, viewport),
+        &|text, size| layout(text, size).size().x,
+    );
+    let accent = visuals.selection.stroke.color;
+    // Opaque: a line and its round ends lie on each other.
+    let bond_color = visuals.text_color();
+    let atom_on = |id: AtomId| selection.atoms().contains(&id) || hovered == Some(Hit::Atom(id));
+    let bond_on = |id: BondId| selection.bonds().contains(&id) || hovered == Some(Hit::Bond(id));
+
+    for atom in &document.molecule.atoms {
+        let center = camera.world_to_screen([atom.position[0], atom.position[1]], viewport);
+        if !atom_on(atom.id) || !center.is_finite() {
             continue;
         }
-        let color = element_label_color(atom.element.cpk_color(), visuals.dark_mode);
-        let galley = painter.layout_no_wrap(text.clone(), FontId::proportional(font_size), color);
-        let rect = Align2::CENTER_CENTER.anchor_size(centers[index], galley.size());
-        labels[index] = Some(AtomLabelPaint { text, rect, color });
+        if let Some(label) = drawing.labels.get(&atom.id) {
+            painter.rect_stroke(
+                label.expand(3.0 * scale),
+                2.0 * scale,
+                Stroke::new(1.5 * scale, accent),
+                egui::StrokeKind::Outside,
+            );
+        } else {
+            painter.circle_stroke(center, 5.0 * scale, Stroke::new(2.0 * scale, accent));
+        }
     }
-
-    let rings = document.molecule.rings();
-    let mut ring_centroids = std::collections::BTreeMap::new();
-    let mut circle_bonds = std::collections::BTreeSet::new();
-    for ring in &rings {
-        if let Some(centroid) = ring.centroid(&document.molecule) {
-            for bond in &ring.bonds {
-                ring_centroids.insert(*bond, camera.world_to_screen(centroid, viewport));
-                if ring.aromatic {
-                    circle_bonds.insert(*bond);
+    let visible = viewport.expand(4.0 * sizes.font);
+    for mark in &drawing.marks {
+        let (color, highlighted) = match mark.owner {
+            Owner::Atom(id) => {
+                let element = document.molecule.atom(id).map_or(Element::UNKNOWN, |atom| atom.element);
+                (element_label_color(element.cpk_color(), visuals.dark_mode), false)
+            }
+            Owner::Bond(id) if bond_on(id) => (accent, true),
+            Owner::Ring(index) => {
+                let (atoms, bonds) = &drawing.rings[index];
+                let selected = |id: &AtomId| selection.atoms().contains(id);
+                let on = atoms.iter().all(selected) || bonds.iter().any(|id| bond_on(*id));
+                (if on { accent } else { bond_color }, on)
+            }
+            Owner::Bond(_) => (bond_color, false),
+            Owner::Annotation => (visuals.text_color(), false),
+        };
+        let stroke = |width: f32| Stroke::new(if highlighted { 2.0 * width } else { width }, color);
+        match &mark.shape {
+            Shape::Line { points, width } => {
+                if Rect::from_points(points).intersects(visible) {
+                    painter.add(egui::Shape::line(points.clone(), stroke(*width)));
+                    // egui ends lines square; round them so that corners close.
+                    if let [a, .., b] = points.as_slice() {
+                        for end in [a, b] {
+                            painter.circle_filled(*end, 0.5 * stroke(*width).width, color);
+                        }
+                    }
                 }
             }
-        }
-    }
-    for bond in &document.molecule.bonds {
-        let (Some(a), Some(b)) = (index.get(&bond.a), index.get(&bond.b)) else {
-            continue;
-        };
-        let start = trim_to_label(centers[*a], centers[*b], labels[*a].as_ref());
-        let end = trim_to_label(centers[*b], centers[*a], labels[*b].as_ref());
-        if !start.is_finite() || !end.is_finite() {
-            continue;
-        }
-        let selected = selection.bonds().contains(&bond.id);
-        let highlighted = selected || hovered == Some(Hit::Bond(bond.id));
-        let color = if highlighted {
-            visuals.selection.stroke.color
-        } else {
-            bond_color
-        };
-        let width = if highlighted { 3.0 * scale } else { 1.5 * scale };
-        let display_order = if circle_bonds.contains(&bond.id) {
-            // A ring with an aromatic circle uses the circle as its delocalization mark;
-            // drawing Kekulé double bonds as well would show the same information twice.
-            BondOrder::Aromatic
-        } else {
-            bond.order
-        };
-        draw_bond(
-            &painter,
-            start,
-            end,
-            bond,
-            display_order,
-            BondStyle { color, width, scale },
-            ring_centroids.get(&bond.id).copied(),
-        );
-    }
-    for ring in &rings {
-        if !ring.aromatic {
-            continue;
-        }
-        let Some(centroid) = ring.centroid(&document.molecule) else {
-            continue;
-        };
-        let center = camera.world_to_screen(centroid, viewport);
-        let radius = ring
-            .atoms
-            .iter()
-            .filter_map(|id| document.molecule.atom(*id))
-            .map(|atom| camera.world_to_screen(position(atom), viewport).distance(center))
-            .fold(f32::INFINITY, f32::min)
-            * 0.55;
-        if radius > 2.0 {
-            let highlighted = ring
-                .bonds
-                .iter()
-                .any(|bond| selection.bonds().contains(bond) || hovered == Some(Hit::Bond(*bond)))
-                || ring
-                    .atoms
-                    .iter()
-                    .any(|atom| selection.atoms().contains(atom) || hovered == Some(Hit::Atom(*atom)));
-            let color = if highlighted {
-                visuals.selection.stroke.color
-            } else {
-                bond_color
-            };
-            painter.circle_stroke(
-                center,
-                radius,
-                Stroke::new(if highlighted { 1.6 * scale } else { 1.0 * scale }, color),
-            );
-        }
-    }
-    for (index, atom) in document.molecule.atoms.iter().enumerate() {
-        let center = centers[index];
-        if !center.is_finite() || !viewport.expand(20.0).contains(center) {
-            continue;
-        }
-        let highlighted = selection.atoms().contains(&atom.id) || hovered == Some(Hit::Atom(atom.id));
-        if let Some(label) = &labels[index] {
-            if highlighted {
-                painter.rect_stroke(
-                    label.rect.expand(2.0 * scale),
-                    2.0,
-                    Stroke::new(1.5 * scale, visuals.selection.stroke.color),
-                    egui::StrokeKind::Outside,
+            Shape::Fill(points) => {
+                painter.add(egui::Shape::convex_polygon(points.clone(), color, Stroke::NONE));
+            }
+            Shape::Circle { center, radius, width } => {
+                if *radius > 2.0 {
+                    painter.circle_stroke(*center, *radius, stroke(*width));
+                }
+            }
+            Shape::Dot { center, radius } => {
+                painter.circle_filled(*center, *radius, color);
+            }
+            Shape::Text { at, text, size } => {
+                if !visible.contains(*at) {
+                    continue;
+                }
+                let galley = layout(text, *size);
+                let baseline = galley
+                    .rows
+                    .first()
+                    .and_then(|row| Some(row.pos.y + row.row.glyphs.first()?.pos.y))
+                    .unwrap_or(0.8 * size);
+                painter.galley_with_override_text_color(pos2(at.x, at.y - baseline), galley, color);
+            }
+            Shape::Frame(rect) => {
+                painter.rect(
+                    *rect,
+                    3.0,
+                    visuals.window_fill.gamma_multiply(0.9),
+                    Stroke::new(1.0, color.gamma_multiply(0.5)),
+                    egui::StrokeKind::Inside,
                 );
             }
-            painter.text(
-                center,
-                Align2::CENTER_CENTER,
-                &label.text,
-                FontId::proportional(font_size),
-                label.color,
-            );
-        } else if highlighted {
-            painter.circle_stroke(
-                center,
-                5.0 * scale,
-                Stroke::new(2.0 * scale, visuals.selection.stroke.color),
-            );
         }
     }
-    crate::annotations::paint(ui, viewport, document, camera);
-}
-
-/// The point where a bond leaves an atom label, so the line does not run under a
-/// heteroatom symbol.
-fn trim_to_label(center: Pos2, other: Pos2, label: Option<&AtomLabelPaint>) -> Pos2 {
-    let Some(label) = label else {
-        return center;
-    };
-    let direction = other - center;
-    if direction.length_sq() <= 1.0e-6 {
-        return center;
-    }
-    label
-        .rect
-        .expand(1.0)
-        .intersects_ray_from_center(direction.normalized())
-}
-
-#[derive(Clone, Debug)]
-struct AtomLabelPaint {
-    text: String,
-    rect: Rect,
-    color: Color32,
 }
 
 fn paint_grid(painter: &egui::Painter, viewport: Rect, camera: Camera2D, color: Color32) {
@@ -203,8 +141,11 @@ fn paint_grid(painter: &egui::Painter, viewport: Rect, camera: Camera2D, color: 
     let major = Stroke::new(1.0, color.gamma_multiply(0.34));
     let axis = Stroke::new(1.0, color.gamma_multiply(0.55));
     let major_step = step * 5.0;
-    let mut x = (min_x / step).floor() * step;
-    while x <= max_x && x / step < 500.0 {
+    // Counted, so that a far away view draws the same lines as one around the origin.
+    let steps = |low: f64, high: f64| ((high - low) / step).ceil().clamp(0.0, 1_000.0) as u32 + 1;
+    let first = (min_x / step).floor();
+    for index in 0..=steps(min_x, max_x) {
+        let x = (first + f64::from(index)) * step;
         let screen_x = camera.world_to_screen([x, 0.0], viewport).x;
         let distance = (x - (x / major_step).round() * major_step).abs();
         let stroke = if x.abs() < step * 0.01 {
@@ -218,10 +159,10 @@ fn paint_grid(painter: &egui::Painter, viewport: Rect, camera: Camera2D, color: 
             [pos2(screen_x, viewport.top()), pos2(screen_x, viewport.bottom())],
             stroke,
         );
-        x += step;
     }
-    let mut y = (min_y / step).floor() * step;
-    while y <= max_y && y / step < 500.0 {
+    let first = (min_y / step).floor();
+    for index in 0..=steps(min_y, max_y) {
+        let y = (first + f64::from(index)) * step;
         let screen_y = camera.world_to_screen([0.0, y], viewport).y;
         let distance = (y - (y / major_step).round() * major_step).abs();
         let stroke = if y.abs() < step * 0.01 {
@@ -235,155 +176,25 @@ fn paint_grid(painter: &egui::Painter, viewport: Rect, camera: Camera2D, color: 
             [pos2(viewport.left(), screen_y), pos2(viewport.right(), screen_y)],
             stroke,
         );
-        y += step;
     }
 }
 
-#[derive(Clone, Copy)]
-struct BondStyle {
-    color: Color32,
-    width: f32,
-    scale: f32,
-}
-
-fn draw_bond(
-    painter: &egui::Painter,
-    start: Pos2,
-    end: Pos2,
-    bond: &Bond,
-    order: BondOrder,
-    style: BondStyle,
-    inward: Option<Pos2>,
-) {
-    let BondStyle { color, width, scale } = style;
-    let delta = end - start;
-    let length = delta.length();
-    if length <= f32::EPSILON {
-        return;
-    }
-    let direction = delta / length;
-    let normal = vec2(-direction.y, direction.x);
-    match bond.stereo {
-        BondStereo::Wedge => {
-            let half = 4.0 * scale;
-            painter.add(Shape::convex_polygon(
-                vec![start, end + normal * half, end - normal * half],
-                color,
-                Stroke::NONE,
-            ));
-            return;
-        }
-        BondStereo::Hash => {
-            for index in 1..=6 {
-                let t = index as f32 / 7.0;
-                let center = start + delta * t;
-                let half = (1.0 + 3.0 * t) * scale;
-                painter.line_segment(
-                    [center - normal * half, center + normal * half],
-                    Stroke::new(width, color),
-                );
-            }
-            return;
-        }
-        BondStereo::Wavy => {
-            let mut points = Vec::with_capacity(12);
-            for index in 0..=10 {
-                let t = index as f32 / 10.0;
-                let wave = (t * std::f32::consts::TAU * 2.0).sin() * 2.5 * scale;
-                points.push(start + delta * t + normal * wave);
-            }
-            painter.add(Shape::Path(PathShape::line(
-                points,
-                PathStroke::from(Stroke::new(width, color)),
-            )));
-            return;
-        }
-        BondStereo::Either => {
-            painter.line_segment([start, end], Stroke::new(width, color));
-            let middle = start + delta * 0.5;
-            let cross = normal * 4.0 * scale;
-            painter.line_segment([middle - cross, middle + cross], Stroke::new(width, color));
-            return;
-        }
-        BondStereo::Dotted => {
-            for index in 1..10 {
-                let t = index as f32 / 10.0;
-                painter.circle_filled(start + delta * t, width * 0.6, color);
-            }
-            return;
-        }
-        BondStereo::None => {}
-        _ => {}
-    }
-    match order {
-        BondOrder::Single => {
-            painter.line_segment([start, end], Stroke::new(width, color));
-        }
-        BondOrder::Double => {
-            // Two parallel lines with a clear gap. A ring bond keeps the first line on
-            // the ring edge and puts the second one inside; a chain bond is symmetric.
-            // The old code drew three lines on a chain and put the ring line only
-            // 2.5 points from the edge, which made a double bond look like one thick
-            // stroke.
-            let offset = 4.0 * scale;
-            if let Some(inward) = inward {
-                painter.line_segment([start, end], Stroke::new(width, color));
-                let midpoint = start + delta * 0.5;
-                let side = if normal.dot(inward - midpoint) < 0.0 {
-                    -normal
-                } else {
-                    normal
-                };
-                painter.line_segment([start + side * offset, end + side * offset], Stroke::new(width, color));
-            } else {
-                painter.line_segment(
-                    [start + normal * (offset * 0.75), end + normal * (offset * 0.75)],
-                    Stroke::new(width, color),
-                );
-                painter.line_segment(
-                    [start - normal * (offset * 0.75), end - normal * (offset * 0.75)],
-                    Stroke::new(width, color),
-                );
-            }
-        }
-        BondOrder::Triple => {
-            for offset in [-4.0 * scale, 0.0, 4.0 * scale] {
-                painter.line_segment(
-                    [start + normal * offset, end + normal * offset],
-                    Stroke::new(width, color),
-                );
-            }
-        }
-        BondOrder::Aromatic => {
-            // The aromatic ring circle marks delocalization; a second dashed line would
-            // draw the same information twice.
-            painter.line_segment([start, end], Stroke::new(width, color));
-        }
-        BondOrder::Dative => {
-            painter.extend(Shape::dashed_line(&[start, end], Stroke::new(width, color), 5.0, 3.0));
-        }
-        _ => {
-            painter.line_segment([start, end], Stroke::new(width, color));
-        }
-    }
-}
-
-fn position(atom: &Atom2D) -> [f64; 2] {
-    [atom.position[0], atom.position[1]]
-}
-
-/// The CPK colour, lifted toward white on a dark canvas so a blue N or a brown Fe
-/// stays readable. Light themes keep the pure CPK hue.
+/// The CPK colour, lifted toward white on a dark canvas so a blue N or a brown Fe stays
+/// readable, and darkened on a light one until a white H or a yellow S does.
 fn element_label_color(cpk: [u8; 3], dark: bool) -> Color32 {
+    /// The most light a label on a light canvas gives back: a contrast of 3 with white.
+    const LIGHTEST: f32 = 0.3;
     if dark {
         let lift = |channel: u8| {
             let channel = u16::from(channel);
             u8::try_from(channel + (255 - channel) * 45 / 100).unwrap_or(255)
         };
-        Color32::from_rgb(lift(cpk[0]), lift(cpk[1]), lift(cpk[2]))
-    } else {
-        Color32::from_rgb(cpk[0], cpk[1], cpk[2])
+        return Color32::from_rgb(lift(cpk[0]), lift(cpk[1]), lift(cpk[2]));
     }
+    let [r, g, b, _] = egui::Rgba::from(Color32::from_rgb(cpk[0], cpk[1], cpk[2])).to_array();
+    let light = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let keep = (LIGHTEST / light.max(LIGHTEST)).min(1.0);
+    Color32::from(egui::Rgba::from_rgb(r * keep, g * keep, b * keep))
 }
 
 /// The bond midpoint in screen points, for labels and tests.
@@ -404,3 +215,24 @@ pub fn element_color(element: Element) -> Color32 {
 
 /// Keep the `Pos2` import used by downstream helpers.
 pub type ScreenPoint = Pos2;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_label_stands_out_from_its_canvas() {
+        let light = |color: Color32| {
+            let [r, g, b, _] = egui::Rgba::from(color).to_array();
+            0.2126 * r + 0.7152 * g + 0.0722 * b
+        };
+        for element in (0..=118).filter_map(Element::new) {
+            for dark in [false, true] {
+                let color = light(element_label_color(element.cpk_color(), dark));
+                let canvas = if dark { 0.011 } else { 0.94 };
+                let contrast = (color.max(canvas) + 0.05) / (color.min(canvas) + 0.05);
+                assert!(contrast > 2.7, "{} {dark}: {contrast}", element.symbol());
+            }
+        }
+    }
+}

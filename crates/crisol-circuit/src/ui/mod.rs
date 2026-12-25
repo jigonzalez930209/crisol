@@ -12,8 +12,8 @@ pub mod symbols;
 pub mod toolbar;
 
 pub use canvas::{
-    CanvasOutput, CanvasRenderOptions, ConnectionHover, ElementDragPreview, drop_target_at_pointer, hit_test_element,
-    paint_circuit_canvas, screen_to_world, world_to_screen,
+    CanvasOutput, CanvasRenderOptions, ConnectionHover, ElementDragPreview, drawn_bounds, drop_target_at_pointer,
+    hit_test_element, paint_circuit_canvas, screen_to_world, world_to_screen,
 };
 pub use dsl_editor::{DslEditorMode, DslEditorState, build_dsl_layout_job, show_dsl_editor};
 pub use grid_view::{CircuitGridState, show_circuit_grid};

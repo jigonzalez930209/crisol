@@ -85,14 +85,10 @@ pub(super) fn paint_infinite_grid(
 ) {
     let step = options.step.max(1.0);
     let margin = options.margin.unwrap_or(step * 2.0);
-    let [left, top, right, bottom] = visible_world(
-        f64::from(canvas_rect.width()),
-        f64::from(canvas_rect.height()),
-        viewport.pan_x,
-        viewport.pan_y,
-        viewport.zoom.max(0.01),
-        margin,
-    );
+    // `visible_world` divides the pan by the zoom, which this canvas does not.
+    let (left, top) = screen_to_world(canvas_rect, viewport, canvas_rect.min);
+    let (right, bottom) = screen_to_world(canvas_rect, viewport, canvas_rect.max);
+    let (left, top, right, bottom) = (left - margin, top - margin, right + margin, bottom + margin);
     let grid_color = Color32::from_rgba_unmultiplied(palette.border.r(), palette.border.g(), palette.border.b(), 128);
     let stroke = Stroke::new(1.0, grid_color);
 
@@ -115,10 +111,6 @@ pub(super) fn paint_infinite_grid(
         y += step;
         guard += 1;
     }
-
-    let origin = world_to_screen(canvas_rect, viewport, 0.0, 0.0);
-    let origin_color = Color32::from_rgba_unmultiplied(palette.grid.r(), palette.grid.g(), palette.grid.b(), 153);
-    painter.circle_filled(origin, (2.0 * viewport.zoom as f32).max(1.5), origin_color);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -132,7 +124,8 @@ pub(super) fn paint_connections(
     stroke_width: f32,
     draw_open_stubs: bool,
 ) {
-    let stroke = Stroke::new((stroke_width * viewport.zoom as f32).max(1.0), color);
+    // `vector-effect: non-scaling-stroke` in the reference: wires keep their width.
+    let stroke = Stroke::new(stroke_width, color);
     if draw_open_stubs {
         for node in graph.nodes() {
             let is_junction = match node.circuit() {
@@ -199,6 +192,7 @@ pub(super) fn paint_node(
     palette: &UiPalette,
     selected_ids: &HashSet<&str>,
     invalid_ids: &HashSet<String>,
+    label: Option<&str>,
 ) {
     let is_junction = match node.circuit() {
         None => true,
@@ -217,7 +211,9 @@ pub(super) fn paint_node(
     let node_rect = Rect::from_min_size(top_left, size);
 
     let elem_name = node.element_name();
-    let is_selected = selected_ids.contains(node.node_id.as_str());
+    // The editor selects by element name.
+    let is_selected = elem_name.as_deref().is_some_and(|name| selected_ids.contains(name))
+        || selected_ids.contains(node.node_id.as_str());
     let is_hovered = elem_name
         .as_deref()
         .is_some_and(|name| options.hovered_element_id.as_deref() == Some(name));
@@ -225,13 +221,8 @@ pub(super) fn paint_node(
 
     if is_invalid || is_selected || is_hovered {
         let halo_rect = node_rect.expand(2.0 * zoom);
-        let (halo_color, halo_width) = if is_invalid {
-            (palette.error, (options.stroke_width as f32) * 2.0)
-        } else if is_selected {
-            (palette.accent, (options.stroke_width as f32) * 2.0)
-        } else {
-            (palette.accent, (options.stroke_width as f32) * 1.25)
-        };
+        let halo_color = if is_invalid { palette.error } else { palette.accent };
+        let halo_width = (options.stroke_width as f32) * 1.25;
         painter.rect_stroke(
             halo_rect,
             CornerRadius::same((6.0 * zoom).round().clamp(2.0, 12.0) as u8),
@@ -257,32 +248,15 @@ pub(super) fn paint_node(
     }
 
     if options.show_labels
-        && let Some(element) = node.circuit().and_then(CircuitNode::as_element)
+        && let Some(label) = label
     {
-        let param_label = if options.show_params {
-            element
-                .params
-                .as_ref()
-                .filter(|p| !p.is_empty())
-                .map(|p| format_param_label(element, p))
-                .unwrap_or_default()
-        } else {
-            String::new()
-        };
-        let label_text = if param_label.is_empty() {
-            element.name()
-        } else {
-            param_label
-        };
-        if !label_text.is_empty() {
-            let label_pos = pos2(node_rect.center().x, node_rect.max.y + 4.0 * zoom);
-            painter.text(
-                label_pos,
-                Align2::CENTER_TOP,
-                label_text,
-                FontId::monospace((fs * zoom).max(7.0)),
-                palette.text,
-            );
+        // Line by line, so that each is centred.
+        let font = FontId::monospace((fs * zoom).max(7.0));
+        let mut at = pos2(node_rect.center().x, node_rect.max.y + 4.0 * zoom);
+        for line in label.lines() {
+            at.y = painter
+                .text(at, Align2::CENTER_TOP, line, font.clone(), palette.text)
+                .bottom();
         }
     }
 }

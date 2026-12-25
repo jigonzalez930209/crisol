@@ -14,7 +14,10 @@ use crate::scene::Mol3dScene;
 use crate::spatial::{CULLING_THRESHOLD, SpatialGrid};
 use crate::volume::SurfaceMesh;
 
+mod overlay;
 mod paint;
+
+pub(crate) use overlay::{OverlayColors, Triangle, light};
 
 /// Which renderer draws the atoms.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -113,7 +116,7 @@ pub struct Mol3dView {
     pub surfaces: Vec<SurfaceLayer>,
     /// Spatial index for frustum culling on large scenes.
     spatial: Option<SpatialGrid>,
-    spatial_atoms: usize,
+    spatial_fingerprint: u64,
     #[cfg(feature = "gpu")]
     gpu_pick: crate::gpu::PickState,
 }
@@ -145,7 +148,7 @@ impl Mol3dView {
             interactions: Vec::new(),
             surfaces: Vec::new(),
             spatial: None,
-            spatial_atoms: 0,
+            spatial_fingerprint: 0,
             #[cfg(feature = "gpu")]
             gpu_pick: crate::gpu::PickState::default(),
         };
@@ -153,9 +156,20 @@ impl Mol3dView {
         view
     }
 
-    /// Frame the whole scene.
+    /// Frame the whole scene, with its cell when that is drawn.
     pub fn fit(&mut self, viewport: Rect) {
-        if let Some(bounds) = self.scene.bounds() {
+        if let Some(mut bounds) = self.scene.bounds() {
+            let edges = if self.style.show_cell {
+                self.scene.cell_edges()
+            } else {
+                Vec::new()
+            };
+            for corner in edges.into_iter().flatten().filter(|corner| corner.is_finite()) {
+                for (axis, value) in [corner.x, corner.y, corner.z].into_iter().enumerate() {
+                    bounds[axis] = bounds[axis].min(value);
+                    bounds[axis + 3] = bounds[axis + 3].max(value);
+                }
+            }
             self.camera.fit(bounds, viewport);
         }
     }
@@ -221,9 +235,10 @@ impl Mol3dView {
             }
         }
         if response.hovered() {
-            let scroll = ui.input(|input| input.smooth_scroll_delta.y);
-            if scroll != 0.0 {
-                self.camera.zoom((f64::from(scroll) * 0.002).exp());
+            // A pinch, or a scroll with the zoom modifier, arrives as a zoom factor.
+            let (scroll, pinch) = ui.input(|input| (input.smooth_scroll_delta.y, input.zoom_delta()));
+            if scroll != 0.0 || pinch != 1.0 {
+                self.camera.zoom((f64::from(scroll) * 0.002).exp() * f64::from(pinch));
                 ui.ctx().input_mut(|input| input.smooth_scroll_delta = Vec2::ZERO);
             }
         }
@@ -255,22 +270,28 @@ impl Mol3dView {
                 self.selection.select_atom(atom, mode);
             } else if let Some(bond) = self.scene.pick_bond(self.camera, viewport, pointer, 7.0) {
                 self.selection.select_bond(bond, mode);
+            } else if mode == SelectionMode::Replace {
+                self.selection.clear();
             }
-            selection_changed = self.selection != before;
+            selection_changed |= self.selection != before;
         }
-        if ui.input(|input| input.key_pressed(Key::Escape)) {
+        // Escape belongs to whatever the pointer is over: a dialog, another view.
+        if response.hovered() && ui.input(|input| input.key_pressed(Key::Escape)) {
+            let before = self.selection.clone();
             self.selection.clear();
-            selection_changed = true;
+            selection_changed |= self.selection != before;
         }
 
-        if self.scene.atoms.len() >= CULLING_THRESHOLD
-            && (self.spatial.is_none() || self.spatial_atoms != self.scene.atoms.len())
-        {
+        let culls = self.scene.atoms.len() >= CULLING_THRESHOLD;
+        let fingerprint = if culls { position_fingerprint(&self.scene) } else { 0 };
+        if !culls {
+            self.spatial = None;
+        } else if self.spatial.is_none() || self.spatial_fingerprint != fingerprint {
             let extent = self.scene.bounds().map_or(8.0, |bounds| {
                 Vec3::new(bounds[3] - bounds[0], bounds[4] - bounds[1], bounds[5] - bounds[2]).length()
             });
             self.spatial = Some(SpatialGrid::build(&self.scene, (extent / 24.0).max(0.5)));
-            self.spatial_atoms = self.scene.atoms.len();
+            self.spatial_fingerprint = fingerprint;
         }
         let visible = self
             .spatial
@@ -298,6 +319,21 @@ impl Mol3dView {
     /// Forget the spatial index after the scene was replaced.
     pub(crate) fn reset_index(&mut self) {
         self.spatial = None;
+    }
+
+    /// Drop everything that describes the previous scene: its atom ids mean nothing in
+    /// the new one.
+    pub(crate) fn forget_scene(&mut self) {
+        self.selection.clear();
+        self.representations.clear_rules();
+        self.measurements.clear();
+        self.polyhedra.clear();
+        self.miller_planes.clear();
+        self.pore_points.clear();
+        self.ribbons.clear();
+        self.interactions.clear();
+        self.surfaces.clear();
+        self.reset_index();
     }
 
     fn push_measurement(&mut self, measurement: Measurement) {
@@ -342,9 +378,13 @@ impl Mol3dView {
 
     /// Expand the current scene into a supercell, replacing it.
     pub fn expand_supercell(&mut self, na: usize, nb: usize, nc: usize) {
-        self.scene = self.scene.supercell(na, nb, nc);
-        self.polyhedra.clear();
-        self.measurements.clear();
+        let expanded = self.scene.supercell(na, nb, nc);
+        // A scene without a cell, or too large to repeat, comes back as it was.
+        if expanded.atoms.len() != self.scene.atoms.len() {
+            self.scene = expanded;
+            self.forget_scene();
+            self.fit(Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(800.0, 600.0)));
+        }
     }
 
     /// Detect coordination polyhedra around the given metal symbols.
@@ -414,66 +454,16 @@ impl Mol3dView {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crisol_chem_core::{BondOrder, DocumentId, Element};
-    use egui::Context;
-
-    fn scene() -> Mol3dScene {
-        let mut document = crisol_chem_core::ChemDocument::new(DocumentId::new(1), "water");
-        let oxygen = document
-            .molecule
-            .add_atom(Element::from_symbol("O").expect("O"), [0.0, 0.0, 0.0]);
-        let hydrogen = document
-            .molecule
-            .add_atom(Element::from_symbol("H").expect("H"), [0.96, 0.0, 0.0]);
-        document
-            .molecule
-            .add_bond(oxygen, hydrogen, BondOrder::Single)
-            .expect("bond");
-        Mol3dScene::from_molecule(&document.molecule)
-    }
-
-    #[test]
-    fn the_viewport_paints_without_a_panic() {
-        let mut view = Mol3dView::new(scene());
-        let context = Context::default();
-        let mut output = context.run_ui(egui::RawInput::default(), |ui| {
-            view.show(ui);
-        });
-        output.textures_delta.clear();
-    }
-
-    #[test]
-    fn a_click_selects_the_picked_atom() {
-        let view = Mol3dView::new(scene());
-        let viewport = Rect::from_min_size(egui::pos2(0.0, 0.0), vec2(800.0, 600.0));
-        let (screen, _) = view
-            .camera
-            .project(view.scene.atoms[0].position, viewport)
-            .expect("project");
-        let atom = view.scene.pick(view.camera, viewport, screen);
-        assert_eq!(atom, Some(view.scene.atoms[0].id));
-    }
-    #[cfg(feature = "gpu")]
-    #[test]
-    fn a_completed_gpu_pick_updates_the_selection() {
-        let mut view = Mol3dView::new(scene());
-        let atom = view.scene.atoms[0].id;
-        let context = Context::default();
-        view.gpu_pick.schedule(
-            egui::pos2(400.0, 300.0),
-            egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0)),
-            SelectionMode::Replace,
-            &context,
-        );
-        let request = view.gpu_pick.request().expect("pick request");
-        *request.result.lock().expect("lock") = Some(Some(crate::gpu::PickTarget::Atom(atom)));
-        let mut output = context.run_ui(egui::RawInput::default(), |ui| {
-            view.show(ui);
-        });
-        output.textures_delta.clear();
-        assert!(view.selection.atoms().contains(&atom));
-    }
+/// A number that changes when an atom moves, for the index built from the positions.
+fn position_fingerprint(scene: &Mol3dScene) -> u64 {
+    scene.atoms.iter().fold(scene.atoms.len() as u64, |hash, atom| {
+        [atom.position.x, atom.position.y, atom.position.z]
+            .iter()
+            .fold(hash, |hash, value| {
+                (hash.rotate_left(5) ^ value.to_bits()).wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            })
+    })
 }
+
+#[cfg(test)]
+mod tests;

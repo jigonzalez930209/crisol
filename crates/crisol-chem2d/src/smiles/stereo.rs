@@ -2,10 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crisol_chem_core::stereo::{can_be_cis_or_trans, clockwise, same_side};
+use crisol_chem_core::stereo::{can_be_cis_or_trans, clockwise};
 use crisol_chem_core::{AtomId, BondOrder, BondStereo, Molecule};
 
 use crate::document::Molecule2D;
+use crate::layout::Side;
 
 /// A neighbour of an atom, in the order the SMILES names them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,13 +71,8 @@ impl Marks {
         }
     }
 
-    /// Make the laid-out `molecule`, whose parsed atoms are `ids`, say what the marks say.
-    pub fn apply(&self, molecule: &mut Molecule2D, ids: &[AtomId]) {
-        self.apply_double_bonds(molecule, ids);
-        self.apply_centers(molecule, ids);
-    }
-
-    fn apply_double_bonds(&self, molecule: &mut Molecule2D, ids: &[AtomId]) {
+    /// The cis or trans the `/` and `\\` marks ask for, where `ids` are the parsed atoms.
+    pub fn sides(&self, molecule: &Molecule2D, ids: &[AtomId]) -> Vec<Side> {
         // The side of a substituent relative to its end of the bond: a mark says the
         // second atom written is above (`/`) or below the first.
         let side = |end: usize| {
@@ -88,43 +84,47 @@ impl Marks {
                 }
             })
         };
-        let doubles = molecule
+        let index = |id| ids.iter().position(|candidate| *candidate == id);
+        molecule
             .bonds
             .iter()
-            .filter(|bond| bond.order == BondOrder::Double)
-            .map(|bond| (bond.id, bond.a, bond.b))
-            .collect::<Vec<_>>();
-        for (bond, a, b) in doubles {
-            if !can_be_cis_or_trans(molecule, bond) {
-                continue;
-            }
-            let index = |id| ids.iter().position(|candidate| *candidate == id);
-            let (Some(first), Some(second)) = (index(a), index(b)) else {
-                continue;
-            };
-            let (Some((near, near_up)), Some((far, far_up))) = (side(first), side(second)) else {
-                continue;
-            };
-            if same_side(molecule, a, b, ids[near], ids[far]).is_some_and(|drawn| drawn != (near_up == far_up)) {
-                mirror_side(molecule, a, b);
-            }
-        }
+            .filter(|bond| can_be_cis_or_trans(molecule, bond.id))
+            .filter_map(|bond| {
+                let (near, near_up) = side(index(bond.a)?)?;
+                let (far, far_up) = side(index(bond.b)?)?;
+                Some(Side {
+                    a: bond.a,
+                    b: bond.b,
+                    near: ids[near],
+                    far: ids[far],
+                    together: near_up == far_up,
+                })
+            })
+            .collect()
     }
 
-    fn apply_centers(&self, molecule: &mut Molecule2D, ids: &[AtomId]) {
+    /// Wedge the laid-out `molecule` so that its centres read as `@` and `@@` say.
+    pub fn apply_centers(&self, molecule: &mut Molecule2D, ids: &[AtomId]) {
         for (index, wanted) in self.clockwise.iter().enumerate() {
             let (Some(wanted), Some(&center)) = (wanted, ids.get(index)) else {
                 continue;
             };
             // The hydrogen atoms added for the brackets are the neighbours not parsed.
             let hydrogen = molecule.neighbors(center).into_iter().find(|id| !ids.contains(id));
-            let order = self.neighbors[index]
+            let mut order = self.neighbors[index]
                 .iter()
                 .map(|neighbor| match neighbor {
                     Neighbor::Atom(other) => ids.get(*other).copied(),
                     _ => hydrogen,
                 })
                 .collect::<Vec<_>>();
+            // The lone pair of a sulfoxide or a phosphine takes the place a hydrogen has:
+            // after the atom that comes before the centre.
+            let element = molecule.atom(center).map_or("", |atom| atom.element.symbol());
+            if order.len() == 3 && matches!(element, "S" | "Se" | "P" | "As") {
+                let after = matches!(self.neighbors[index][0], Neighbor::Atom(first) if first < index);
+                order.insert(usize::from(after), None);
+            }
             let Ok(order) = <[Option<AtomId>; 4]>::try_from(order) else {
                 continue;
             };

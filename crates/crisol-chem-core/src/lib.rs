@@ -23,6 +23,7 @@ pub mod events;
 pub mod hydrogens;
 pub mod id;
 pub mod jobs;
+mod kekule;
 pub mod model;
 pub mod reaction;
 pub mod selection;

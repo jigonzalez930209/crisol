@@ -1,6 +1,6 @@
 //! Hit testing, selection, implicit hydrogens, and atom labels.
 
-use crisol_chem_core::{AtomId, BondId, ChemSelection, Element, SelectionMode};
+use crisol_chem_core::{AtomId, BondId, ChemSelection, SelectionMode};
 
 use crate::document::Molecule2D;
 
@@ -111,71 +111,15 @@ pub fn implicit_hydrogens(molecule: &Molecule2D, id: AtomId) -> u8 {
 
 /// The display label for an atom, including implicit hydrogens and formal charge.
 ///
-/// Carbon atoms with no charge and no custom label are unlabelled (skeletal drawing).
+/// Carbon atoms with a bond, no charge and no custom label are unlabelled (skeletal
+/// drawing).
 /// A heteroatom whose neighbours lie to its left shows `HO`/`H2N`; one whose neighbours
 /// lie to its right shows `OH`/`NH2`.
 pub fn atom_label(molecule: &Molecule2D, id: AtomId) -> String {
-    let Some(atom) = molecule.atom(id) else {
-        return String::new();
-    };
-    let hydrogens = implicit_hydrogens(molecule, id);
-    let charge = charge_suffix(atom.charge);
-    if let Some(label) = atom.label.as_deref().map(str::trim).filter(|label| !label.is_empty()) {
-        // A custom label is the whole group (`COOH`, `Ph`, a residue name); drawing the
-        // element symbol and implicit hydrogens next to it would duplicate the group.
-        return format!("{label}{charge}");
-    }
-    if atom.element == Element::UNKNOWN {
-        return format!("?{charge}");
-    }
-    let isotope = molecule.isotope(id);
-    if atom.element.atomic_number() == 6 && atom.charge == 0 && isotope.is_none() {
-        return String::new();
-    }
-    let hydrogen = match hydrogens {
-        0 => String::new(),
-        1 => "H".to_owned(),
-        count => format!("H{count}"),
-    };
-    let neighbours = molecule.neighbors(id);
-    let prefix = hydrogens > 0
-        && matches!(atom.element.symbol(), "N" | "O" | "S" | "P")
-        && neighbour_centroid(molecule, &neighbours).is_some_and(|[x, _]| x > atom.position[0]);
-    let symbol = isotope.map_or_else(
-        || atom.element.symbol().to_owned(),
-        |mass_number| format!("{mass_number}{}", atom.element.symbol()),
-    );
-    if prefix {
-        format!("{hydrogen}{symbol}{charge}")
-    } else {
-        format!("{symbol}{hydrogen}{charge}")
-    }
-}
-
-fn charge_suffix(charge: i8) -> String {
-    match charge {
-        0 => String::new(),
-        1 => "+".to_owned(),
-        -1 => "-".to_owned(),
-        value if value > 1 => format!("{value}+"),
-        value => format!("{}-", value.unsigned_abs()),
-    }
-}
-
-fn neighbour_centroid(molecule: &Molecule2D, ids: &[AtomId]) -> Option<[f64; 2]> {
-    if ids.is_empty() {
-        return None;
-    }
-    let mut sum = [0.0; 2];
-    let mut count = 0.0;
-    for id in ids {
-        if let Some(atom) = molecule.atom(*id) {
-            sum[0] += atom.position[0];
-            sum[1] += atom.position[1];
-            count += 1.0;
-        }
-    }
-    (count > 0.0).then(|| [sum[0] / count, sum[1] / count])
+    crate::label::label(molecule, id)
+        .as_ref()
+        .map(crate::label::plain_text)
+        .unwrap_or_default()
 }
 
 fn batch_mode(selection: &mut ChemSelection, mode: SelectionMode) -> SelectionMode {

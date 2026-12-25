@@ -1,12 +1,12 @@
 # crisol-mol3d
 
-> Part of the Crisol **chemistry plugins**, versioned with the library (`0.1.x`):
+> Part of the Crisol **chemistry plugins**, versioned on their own line (`1.x`):
 > `crisol-chem-core`, `crisol-chem2d`, and `crisol-mol3d`. Guide:
 > <https://jigonzalez930209.github.io/crisol/guide/chemistry.html>
 
 ```toml
 [dependencies]
-crisol-mol3d = "0.1"
+crisol-mol3d = "1.1"
 ```
 
 A 3D molecular, biomolecular, and crystallographic viewport for `crisol`, built on

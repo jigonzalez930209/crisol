@@ -64,8 +64,19 @@ pub fn cycle_basis(molecule: &Molecule) -> Vec<Ring> {
             }
         }
     }
-    candidates.sort_by_key(|ring| (ring.atoms.len(), ring.bonds.len()));
     let expected = expected_rank(molecule);
+    // In a cage the shortest ring through each bond is not always enough: there, take also
+    // the shortest ring through each atom and bond.
+    if candidates.len() < expected || is_cage(&candidates) {
+        for ring in rings_through_atoms(&adjacency, molecule, &candidates) {
+            let mut key = ring.bonds.clone();
+            key.sort_unstable_by_key(|id| id.slot());
+            if seen.insert(key) {
+                candidates.push(ring);
+            }
+        }
+    }
+    candidates.sort_by_key(|ring| (ring.atoms.len(), ring.bonds.len()));
     let mut selected = Vec::new();
     let mut basis = Vec::<Vec<u64>>::new();
     // Index bond slots densely over the molecule, not up to `u32::MAX`: a forged
@@ -77,7 +88,7 @@ pub fn cycle_basis(molecule: &Molecule) -> Vec<Ring> {
         .map(|(index, bond)| (bond.id.slot(), index))
         .collect::<std::collections::HashMap<_, _>>();
     let max_bond = molecule.bonds.len().max(1);
-    for mut ring in candidates {
+    for ring in candidates {
         let mut row = vec![0u64; max_bond.div_ceil(64)];
         for bond in &ring.bonds {
             if let Some(slot) = slots.get(&bond.slot()).copied() {
@@ -100,14 +111,111 @@ pub fn cycle_basis(molecule: &Molecule) -> Vec<Ring> {
         }
         if row.iter().any(|word| *word != 0) {
             basis.push(row);
-            ring.aromatic = is_aromatic(molecule, &ring);
             selected.push(ring);
             if selected.len() == expected {
                 break;
             }
         }
     }
+    let ring_bonds = selected
+        .iter()
+        .flat_map(|ring| ring.bonds.iter().copied())
+        .collect::<HashSet<_>>();
+    for ring in &mut selected {
+        ring.aromatic = is_aromatic(molecule, ring, &ring_bonds);
+    }
     selected
+}
+
+/// Whether two rings share more than one bond.
+fn is_cage(rings: &[Ring]) -> bool {
+    let mut owners = BTreeMap::<BondId, Vec<usize>>::new();
+    for (index, ring) in rings.iter().enumerate() {
+        for bond in &ring.bonds {
+            owners.entry(*bond).or_default().push(index);
+        }
+    }
+    let mut pairs = HashSet::new();
+    owners.values().any(|sharing| {
+        sharing
+            .iter()
+            .enumerate()
+            .any(|(at, a)| sharing.iter().skip(at + 1).any(|b| !pairs.insert((*a, *b))))
+    })
+}
+
+/// Horton's candidates: for every atom and bond of the rings, the shortest ring through both.
+fn rings_through_atoms(adjacency: &[Vec<(usize, BondId)>], molecule: &Molecule, rings: &[Ring]) -> Vec<Ring> {
+    /// Beyond this a cage keeps the rings already found: the search grows with the square.
+    const MOST_ATOMS: usize = 300;
+    let atoms = rings
+        .iter()
+        .flat_map(|ring| ring.atoms.iter().copied())
+        .collect::<HashSet<_>>();
+    if atoms.len() > MOST_ATOMS {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    for root in 0..adjacency.len() {
+        if !atoms.contains(&molecule.atoms[root].id) {
+            continue;
+        }
+        let mut previous = vec![None::<(usize, BondId)>; adjacency.len()];
+        let mut order = vec![root];
+        let mut reached = vec![false; adjacency.len()];
+        reached[root] = true;
+        let mut at = 0;
+        while let Some(node) = order.get(at).copied() {
+            at += 1;
+            for (next, bond) in &adjacency[node] {
+                if !reached[*next] {
+                    reached[*next] = true;
+                    previous[*next] = Some((node, *bond));
+                    order.push(*next);
+                }
+            }
+        }
+        let to_root = |mut node: usize| {
+            let mut nodes = vec![node];
+            let mut bonds = Vec::new();
+            while let Some((up, bond)) = previous[node] {
+                nodes.push(up);
+                bonds.push(bond);
+                node = up;
+            }
+            (nodes, bonds)
+        };
+        for a in &order {
+            for (b, bond) in &adjacency[*a] {
+                let tree = [previous[*a], previous[*b]]
+                    .iter()
+                    .flatten()
+                    .any(|(_, own)| own == bond);
+                if a > b || tree {
+                    continue;
+                }
+                let (near, near_bonds) = to_root(*a);
+                let (far, far_bonds) = to_root(*b);
+                // The two ways back may meet only at the root.
+                if near.iter().any(|node| *node != root && far.contains(node)) {
+                    continue;
+                }
+                let nodes = near.iter().rev().chain(far.iter().take(far.len() - 1));
+                found.push(Ring {
+                    atoms: nodes.map(|node| molecule.atoms[*node].id).collect(),
+                    bonds: near_bonds
+                        .iter()
+                        .rev()
+                        .chain([bond])
+                        .chain(&far_bonds)
+                        .copied()
+                        .collect(),
+                    aromatic: false,
+                });
+            }
+        }
+    }
+    found
 }
 
 /// The aromatic rings of the molecule.
@@ -206,68 +314,47 @@ fn component_count(molecule: &Molecule) -> usize {
         .len()
 }
 
-/// Furan, pyrrole, and thiophene in Kekulé form: two non-adjacent double bonds, and the
-/// ring atom they leave out is N, O, S, or Se, whose lone pair completes the six pi
-/// electrons. Cyclopentadiene leaves out a carbon and is not aromatic.
-fn is_kekule_heteroaromatic(molecule: &Molecule, ring: &Ring, orders: &[BondOrder]) -> bool {
-    let doubles = orders.iter().filter(|order| **order == BondOrder::Double).count();
-    if doubles != 2
-        || orders
-            .iter()
-            .any(|order| !matches!(order, BondOrder::Double | BondOrder::Single))
-    {
-        return false;
-    }
-    let touched = |atom: AtomId| {
-        ring.bonds.iter().any(|id| {
-            molecule
-                .bond(*id)
-                .is_some_and(|bond| bond.order == BondOrder::Double && (bond.a == atom || bond.b == atom))
-        })
-    };
-    let mut left_out = ring.atoms.iter().filter(|atom| !touched(**atom));
-    match (left_out.next(), left_out.next()) {
-        (Some(atom), None) => molecule
-            .atom(*atom)
-            .is_some_and(|atom| matches!(atom.element.atomic_number(), 7 | 8 | 16 | 34)),
-        _ => false,
-    }
-}
-
-fn is_aromatic(molecule: &Molecule, ring: &Ring) -> bool {
-    let orders = ring
+/// Whether `ring` is aromatic, drawn with aromatic bonds or in a Kekulé form.
+///
+/// A Kekulé ring is aromatic when every atom takes part with a p orbital and the pi
+/// electrons obey Hückel's rule, 4n + 2. An atom gives one electron when its double bond
+/// is in this ring or in one fused to it, and two when it is a heteroatom that keeps its
+/// lone pair, as in furan. A double bond that leaves the ring system (a quinone) breaks it.
+fn is_aromatic(molecule: &Molecule, ring: &Ring, ring_bonds: &HashSet<BondId>) -> bool {
+    let bonds = ring
         .bonds
         .iter()
-        .filter_map(|id| molecule.bond(*id).map(|bond| bond.order))
+        .filter_map(|id| molecule.bond(*id))
         .collect::<Vec<_>>();
-    if orders.is_empty() {
+    if bonds.is_empty() {
         return false;
     }
-    if orders.iter().all(|order| *order == BondOrder::Aromatic) {
+    if bonds.iter().all(|bond| bond.order == BondOrder::Aromatic) {
         return true;
     }
-    if orders.len() == 5 && is_kekule_heteroaromatic(molecule, ring, &orders) {
-        return true;
-    }
-    // A Kekulé ring (alternating single and double bonds) is aromatic only when its pi
-    // electron count obeys Hückel's rule: 4n + 2, so 6, 10, 14... Four- and eight-membered
-    // alternating rings (cyclobutadiene, cyclooctatetraene) are not aromatic.
-    if orders.len() % 4 != 2 {
-        return false;
-    }
-    orders.iter().enumerate().all(|(index, order)| {
-        if index.is_multiple_of(2) {
-            *order == BondOrder::Double
-        } else {
-            *order == BondOrder::Single
+    let mut electrons = 0;
+    for id in &ring.atoms {
+        let Some(atom) = molecule.atom(*id) else {
+            return false;
+        };
+        let (mut doubles, mut aromatic) = (0, false);
+        for bond in molecule.bonds.iter().filter(|bond| bond.a == *id || bond.b == *id) {
+            match bond.order {
+                BondOrder::Double if ring_bonds.contains(&bond.id) => doubles += 1,
+                BondOrder::Aromatic => aromatic = true,
+                BondOrder::Double | BondOrder::Triple => return false,
+                _ => {}
+            }
         }
-    }) || orders.iter().enumerate().all(|(index, order)| {
-        if index.is_multiple_of(2) {
-            *order == BondOrder::Single
-        } else {
-            *order == BondOrder::Double
-        }
-    })
+        let pi = if aromatic { 1 } else { doubles };
+        electrons += match (pi, atom.element.atomic_number(), atom.charge) {
+            (1, _, _) => 1,
+            (0, 7 | 8 | 16 | 34, 0) | (0, 6 | 7, -1) => 2,
+            (0, 6, 1) | (0, 5, 0) => 0,
+            _ => return false,
+        };
+    }
+    electrons % 4 == 2
 }
 
 #[cfg(test)]

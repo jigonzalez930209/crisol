@@ -2,9 +2,14 @@
 
 use crate::element::Element;
 use crate::id::AtomId;
+use crate::kekule;
 use crate::model::{BondOrder, Molecule};
 
-/// Atoms whose common valence is exceeded by their bond orders.
+/// Atoms with more bonds than any of their valences takes, and by how many.
+///
+/// Sulfur, phosphorus, silicon, selenium and the heavier halogens also have the expanded
+/// valences of sulfones, phosphates and perchlorates, and a nitrogen with five bonds is
+/// the uncharged way to draw a nitro group.
 pub fn valence_issues(molecule: &Molecule) -> Vec<(AtomId, i16)> {
     let mut issues = Vec::new();
     for atom in &molecule.atoms {
@@ -14,8 +19,16 @@ pub fn valence_issues(molecule: &Molecule) -> Vec<(AtomId, i16)> {
         let Some(bonded) = bonded_valence(molecule, atom.id, atom.element) else {
             continue;
         };
-        if bonded > target {
-            issues.push((atom.id, bonded - target));
+        if bonded <= target || (atom.element.atomic_number() == 7 && atom.charge == 0 && bonded == 5) {
+            continue;
+        }
+        let highest = highest_valence(atom.element, atom.charge, target);
+        // The hydrogens a drawing leaves out complete an odd count, except on a halogen,
+        // which has none to give.
+        let fits = bonded <= highest && (!is_halogen(atom.element) || (bonded - target) % 2 == 0);
+        if !fits {
+            let nearest = target + (highest.min(bonded) - target) / 2 * 2;
+            issues.push((atom.id, bonded - nearest));
         }
     }
     issues
@@ -26,7 +39,7 @@ pub fn valence_issues(molecule: &Molecule) -> Vec<(AtomId, i16)> {
 /// Aromatic bonds count 1.5, so a carbon shared by two rings (three aromatic bonds) sums
 /// to 4.5; rounding that up to 5 reported a valence error on every naphthalene. It uses
 /// one sigma bond per neighbour plus the single pi bond a carbon contributes, so the sum
-/// is truncated for carbon. Aromatic N, O, S, and Se need a Kekulé structure: `None`.
+/// is truncated for carbon. Aromatic N, O, P, S, and Se need a Kekulé structure: `None`.
 fn bonded_valence(molecule: &Molecule, id: AtomId, element: Element) -> Option<i16> {
     let mut sum = 0.0;
     let mut aromatic = false;
@@ -37,7 +50,7 @@ fn bonded_valence(molecule: &Molecule, id: AtomId, element: Element) -> Option<i
     if !aromatic {
         return Some(sum.round() as i16);
     }
-    if matches!(element.atomic_number(), 7 | 8 | 16 | 34) {
+    if matches!(element.atomic_number(), 7 | 8 | 15 | 16 | 34) {
         return None;
     }
     Some(sum.floor() as i16)
@@ -51,12 +64,40 @@ pub fn implicit_hydrogens(molecule: &Molecule, id: AtomId) -> usize {
     let Some(target) = target_valence(atom.element, atom.charge) else {
         return 0;
     };
-    // An aromatic heteroatom cannot be given a hydrogen count without kekulizing the ring
-    // (pyridine N has none, pyrrole N has one), so it gets none rather than a guess.
     let Some(bonded) = bonded_valence(molecule, id, atom.element) else {
-        return 0;
+        // Pyridine's nitrogen has no hydrogen and pyrrole's has one: the double bonds of
+        // the whole ring system tell which this is.
+        return usize::from(kekule::lacks_double_bond(molecule, id));
     };
+    let mut target = target;
+    if !is_halogen(atom.element) {
+        let highest = highest_valence(atom.element, atom.charge, target);
+        while target < bonded && target < highest {
+            target += 2;
+        }
+    }
     usize::try_from((target - bonded).max(0)).unwrap_or(0)
+}
+
+/// The most bonds an atom below the second row makes: all its outer electrons, two at a
+/// time above the common valence.
+fn highest_valence(element: Element, charge: i8, common: i16) -> i16 {
+    let outer = match element.atomic_number() {
+        14 => 4,
+        15 => 5,
+        16 | 34 => 6,
+        17 | 35 | 53 => 7,
+        _ => return common,
+    } - i16::from(charge);
+    if (5..=7).contains(&outer) {
+        outer.max(common)
+    } else {
+        common
+    }
+}
+
+fn is_halogen(element: Element) -> bool {
+    matches!(element.atomic_number(), 9 | 17 | 35 | 53)
 }
 
 /// The valence an atom of `element` with formal `charge` fills with bonds and hydrogens.

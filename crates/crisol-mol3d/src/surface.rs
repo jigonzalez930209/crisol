@@ -10,23 +10,7 @@ use crate::volume::VolumeGrid;
 /// Rebuild a cell from explicit lattice vectors.
 #[must_use]
 pub fn cell_from_vectors(vectors: [[f64; 3]; 3]) -> Option<UnitCell> {
-    let length = |vector: [f64; 3]| (vector[0] * vector[0] + vector[1] * vector[1] + vector[2] * vector[2]).sqrt();
-    let angle = |a: [f64; 3], b: [f64; 3]| {
-        let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-        (dot / (length(a) * length(b)).max(1.0e-9))
-            .clamp(-1.0, 1.0)
-            .acos()
-            .to_degrees()
-    };
-    UnitCell::new(
-        length(vectors[0]),
-        length(vectors[1]),
-        length(vectors[2]),
-        angle(vectors[1], vectors[2]),
-        angle(vectors[0], vectors[2]),
-        angle(vectors[0], vectors[1]),
-    )
-    .ok()
+    crate::lattice::Lattice::new(vectors.map(|[x, y, z]| Vec3::new(x, y, z))).map(|lattice| lattice.cell)
 }
 
 /// Build a distance-field grid for molecular surfaces.

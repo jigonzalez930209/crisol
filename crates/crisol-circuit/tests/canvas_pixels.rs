@@ -1,13 +1,13 @@
 //! Pixel parity tests comparing the egui canvas against Chrome oracle screenshots.
 #![cfg(feature = "egui")]
-#![allow(missing_docs)]
+#![allow(missing_docs, clippy::expect_used)]
 
 use std::path::Path;
 
 use crisol_circuit::editor::{CircuitEditor, EditorOptions};
-use crisol_circuit::layout::{build_layout, compute_bounds};
-use crisol_circuit::render::{ThemeMode, ViewportController, wheel_zoom_factor};
-use crisol_circuit::ui::{CanvasRenderOptions, UiPalette, paint_circuit_canvas};
+use crisol_circuit::layout::build_layout;
+use crisol_circuit::render::{ThemeMode, ViewportController};
+use crisol_circuit::ui::{CanvasRenderOptions, UiPalette, drawn_bounds, paint_circuit_canvas};
 use egui_kittest::Harness;
 use serde::Deserialize;
 
@@ -30,29 +30,14 @@ struct ScenarioAction {
     y: Option<f64>,
 }
 
-fn load_fonts(ctx: &egui::Context) {
-    let font_dir = Path::new("/tmp/claude-1000/s/428433270567/scratchpad/fonts");
-    let inter = font_dir.join("Inter-Regular.ttf");
-    let fira = font_dir.join("FiraCode-Regular.ttf");
-    if !inter.exists() && !fira.exists() {
-        return;
+/// The most common pixel.
+fn background(image: &image::RgbaImage) -> image::Rgba<u8> {
+    let mut counts = std::collections::HashMap::new();
+    for pixel in image.pixels() {
+        *counts.entry(*pixel).or_insert(0_usize) += 1;
     }
-    let mut defs = egui::FontDefinitions::default();
-    if let Ok(bytes) = std::fs::read(&inter) {
-        defs.font_data
-            .insert("Inter".to_owned(), egui::FontData::from_owned(bytes).into());
-        if let Some(fam) = defs.families.get_mut(&egui::FontFamily::Proportional) {
-            fam.insert(0, "Inter".to_owned());
-        }
-    }
-    if let Ok(bytes) = std::fs::read(&fira) {
-        defs.font_data
-            .insert("FiraCode".to_owned(), egui::FontData::from_owned(bytes).into());
-        if let Some(fam) = defs.families.get_mut(&egui::FontFamily::Monospace) {
-            fam.insert(0, "FiraCode".to_owned());
-        }
-    }
-    ctx.set_fonts(defs);
+    let most = counts.into_iter().max_by_key(|(_, count)| *count);
+    most.expect("an image").0
 }
 
 fn rmse_rgb(a: &image::RgbaImage, b: &image::RgbaImage) -> f64 {
@@ -86,18 +71,18 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
             height: Some(f64::from(scenario.height)),
             ..EditorOptions::default()
         });
-        let graph = build_layout(editor.ast());
-        let bounds = compute_bounds(&graph);
-        let mut vc = ViewportController::new(editor.viewport());
-        vc.resize(f64::from(scenario.width), f64::from(scenario.height));
-        vc.zoom_to_fit(bounds, f64::from(scenario.width), f64::from(scenario.height), 40.0);
-        editor.set_viewport(vc.state());
-
         let mut show_params = false;
         if scenario.name.contains("params") || scenario.dsl.contains('{') {
             show_params = true;
         }
         editor.set_show_params(show_params);
+
+        let graph = build_layout(editor.ast());
+        let bounds = drawn_bounds(&graph, show_params);
+        let mut vc = ViewportController::new(editor.viewport());
+        vc.resize(f64::from(scenario.width), f64::from(scenario.height));
+        vc.zoom_to_fit(bounds, f64::from(scenario.width), f64::from(scenario.height), 40.0);
+        editor.set_viewport(vc.state());
 
         for action in &scenario.actions {
             if let Some(target) = &action.click {
@@ -105,7 +90,8 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
             }
             if let Some(delta_y) = action.wheel {
                 let mut vc = ViewportController::new(editor.viewport());
-                let factor = wheel_zoom_factor(delta_y);
+                // The wheel step of the reference editor, and of `CircuitEditorUi`.
+                let factor = if delta_y < 0.0 { 1.08 } else { 1.0 / 1.08 };
                 vc.zoom(factor, action.x.unwrap_or(0.0), action.y.unwrap_or(0.0));
                 editor.set_viewport(vc.state());
             }
@@ -120,6 +106,8 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
             theme_mode,
             show_params,
             show_grid: true,
+            // The stubs at open junctions are ours; the reference has none.
+            interactive: false,
             ..CanvasRenderOptions::default()
         };
 
@@ -128,14 +116,17 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
             .with_size(egui::vec2(scenario.width as f32, scenario.height as f32))
             .with_pixels_per_point(1.0)
             .with_context_setup(move |ctx| {
-                load_fonts(ctx);
                 ctx.all_styles_mut(|s| {
                     s.spacing.window_margin = egui::Margin::ZERO;
                     s.visuals.panel_fill = bg_color;
                 });
             })
             .build_ui(|ui| {
-                paint_circuit_canvas(ui, &editor, &options);
+                // The whole window: the harness leaves a margin around `ui`.
+                let window = ui.ctx().content_rect();
+                let mut whole = ui.new_child(egui::UiBuilder::new().max_rect(window));
+                whole.set_clip_rect(window);
+                paint_circuit_canvas(&mut whole, &editor, &options);
             });
         harness.run();
 
@@ -152,8 +143,8 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
             scenario.name
         );
 
-        let bg_rendered = rendered.get_pixel(10, 10);
-        let bg_oracle = oracle.get_pixel(10, 10);
+        let bg_rendered = background(&rendered);
+        let bg_oracle = background(&oracle);
         for (c, (&cr, &co)) in bg_rendered.0.iter().take(3).zip(bg_oracle.0.iter().take(3)).enumerate() {
             let diff = (i16::from(cr) - i16::from(co)).abs();
             assert!(
@@ -174,6 +165,7 @@ fn canvas_matches_chrome_pixel_oracle_scenarios() {
         );
 
         let rmse = rmse_rgb(&rendered, &oracle);
-        assert!(rmse < 0.30, "{}: RMSE {rmse:.4} exceeded threshold", scenario.name);
+        // What is left is the font: the reference draws Fira Code.
+        assert!(rmse < 0.06, "{}: RMSE {rmse:.4} exceeded threshold", scenario.name);
     }
 }

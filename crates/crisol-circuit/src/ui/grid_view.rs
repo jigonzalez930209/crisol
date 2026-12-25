@@ -6,7 +6,7 @@ use super::canvas::{CanvasRenderOptions, paint_circuit_canvas};
 use super::palette::UiPalette;
 use crate::editor::{CircuitEditor, EditorOptions};
 use crate::grid::{CatalogFilter, CircuitCatalogItem, catalog_categories, default_catalog, filter_catalog};
-use crate::layout::{build_layout, compute_bounds};
+use crate::layout::build_layout;
 use crate::render::{SymbolColorMode, ThemeMode, ViewportController};
 
 /// State for [`show_circuit_grid`].
@@ -47,6 +47,7 @@ pub fn show_circuit_grid(
         .fill(palette.bg)
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| {
+            palette.apply(ui, theme_mode);
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new("Circuit Catalog").strong().color(palette.text));
                 ui.add(
@@ -87,15 +88,11 @@ pub fn show_circuit_grid(
                     ui.horizontal_top(|ui| {
                         ui.spacing_mut().item_spacing.x = gap;
                         for item in row {
-                            if show_catalog_card(
-                                ui,
-                                item,
-                                card_w,
-                                state.selected_id.as_deref(),
-                                theme_mode,
-                                color_mode,
-                                &palette,
-                            ) {
+                            let selected = state.selected_id.as_deref();
+                            let card = ui.vertical(|ui| {
+                                show_catalog_card(ui, item, card_w, selected, theme_mode, color_mode, &palette)
+                            });
+                            if card.inner {
                                 state.selected_id = Some(item.id.clone());
                                 chosen_dsl = Some(item.dsl.clone());
                             }
@@ -149,7 +146,7 @@ fn show_catalog_card(
                 ..EditorOptions::default()
             });
             let graph = build_layout(preview_editor.ast());
-            let bounds = compute_bounds(&graph);
+            let bounds = super::canvas::drawn_bounds(&graph, false);
             let mut vc = ViewportController::new(preview_editor.viewport());
             vc.resize(f64::from(preview_w), f64::from(preview_h));
             vc.zoom_to_fit(bounds, f64::from(preview_w), f64::from(preview_h), 12.0);

@@ -75,7 +75,7 @@ impl EditorApp {
                 ui,
                 Icon::Select,
                 self.editor.tool == EditorTool::Select,
-                "Select and move (V)",
+                "Select and move",
             )
             .clicked()
             {
@@ -161,6 +161,7 @@ impl EditorApp {
                 let selected = self.editor.bond_order == order && self.editor.tool == EditorTool::AddBond;
                 if icon_button_sized(ui, icon, selected, egui::vec2(28.0, 28.0), hover).clicked() {
                     self.editor.bond_order = order;
+                    self.editor.bond_stereo = BondStereo::None;
                     self.editor.tool = EditorTool::AddBond;
                     self.status = "Bond: click empty space, click an atom to grow, or drag.".to_owned();
                 }
@@ -177,6 +178,7 @@ impl EditorApp {
                 let selected = self.editor.bond_stereo == stereo && self.editor.tool == EditorTool::AddBond;
                 if icon_button_sized(ui, icon, selected, egui::vec2(28.0, 28.0), hover).clicked() {
                     self.editor.bond_stereo = stereo;
+                    self.editor.bond_order = BondOrder::Single;
                     self.editor.tool = EditorTool::AddBond;
                     self.status = "Bond style selected.".to_owned();
                 }
@@ -189,7 +191,7 @@ impl EditorApp {
             for template in RingTemplate::ALL {
                 let selected = self.editor.tool == EditorTool::AddRing(template);
                 let hover = format!(
-                    "{} — click empty space to stamp, or an atom to attach",
+                    "{} — click empty space to stamp, an atom to attach, or a bond to fuse",
                     template.label()
                 );
                 if icon_button_sized(ui, ring_icon(template), selected, egui::vec2(28.0, 28.0), &hover).clicked() {
@@ -311,8 +313,8 @@ impl EditorApp {
         ui.separator();
         self.libraries(ui);
         ui.separator();
-        ui.heading("Label");
-        ui.text_edit_singleline(&mut self.label);
+        let name = ui.heading("Label").id;
+        ui.text_edit_singleline(&mut self.label).labelled_by(name);
         ui.horizontal(|ui| {
             if ui.button("Set").clicked() {
                 match self.editor.set_selected_label(Some(self.label.as_str())) {
@@ -407,6 +409,11 @@ impl EditorApp {
                 ui.label(format!("MW: {:.2}", properties.molecular_weight));
                 ui.label(format!("Exact: {:.4}", properties.exact_mass));
                 ui.label(format!("DBE: {:.1}", properties.double_bond_equivalents));
+                let stereo = crisol_chem2d::stereo_descriptors(&self.editor.document.molecule);
+                if !stereo.is_empty() {
+                    let labels = stereo.iter().map(|entry| entry.label.as_str()).collect::<Vec<_>>();
+                    ui.label(format!("Stereo: {}", labels.join(", ")));
+                }
                 let issues = self.editor.validate_valences();
                 if issues.is_empty() {
                     ui.label("Valences: OK");
@@ -425,7 +432,8 @@ impl EditorApp {
 
     fn smiles_panel(&mut self, ui: &mut egui::Ui) {
         egui::CollapsingHeader::new("SMILES").default_open(true).show(ui, |ui| {
-            ui.text_edit_singleline(&mut self.smiles);
+            let name = ui.label("Structure").id;
+            ui.text_edit_singleline(&mut self.smiles).labelled_by(name);
             if ui.button("Insert SMILES").clicked() {
                 let center = [self.editor.camera.center[0] - 3.0, self.editor.camera.center[1] - 3.0];
                 match self.editor.insert_smiles(&self.smiles, center) {

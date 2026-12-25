@@ -1,6 +1,6 @@
 //! The ready-to-use 2D editor widget.
 
-use crisol_chem_core::{AtomId, BondOrder, BondStereo, ChemSelection, Element, SelectionMode};
+use crisol_chem_core::{AtomId, BondId, BondOrder, BondStereo, ChemSelection, Element, SelectionMode};
 use egui::{Rect, Response, Ui, pos2, vec2};
 
 use crate::camera::Camera2D;
@@ -556,6 +556,14 @@ impl Chem2dEditor {
     /// When the anchor is unknown or the ring cannot be attached.
     pub fn attach_ring(&mut self, template: RingTemplate, anchor: AtomId) -> Result<(), Chem2dError> {
         self.execute(&Command::AttachRing { template, atom: anchor })
+    }
+
+    /// Fuse a ring to `bond`, which becomes one of its sides, through the history.
+    ///
+    /// # Errors
+    /// When the bond is unknown or the ring cannot be fused.
+    pub fn fuse_ring(&mut self, template: RingTemplate, bond: BondId) -> Result<(), Chem2dError> {
+        self.execute(&Command::FuseRing { template, bond })
     }
 
     /// Optimize bond lengths, bond angles, ring shapes, and overlap through the history.

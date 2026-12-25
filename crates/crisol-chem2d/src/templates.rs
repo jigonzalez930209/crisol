@@ -1,6 +1,6 @@
 //! Ring templates, chain building, and angular snapping.
 
-use crisol_chem_core::{AtomId, BondOrder, Element};
+use crisol_chem_core::{AtomId, BondId, BondOrder, Element};
 
 use crate::document::Molecule2D;
 
@@ -54,21 +54,21 @@ impl RingTemplate {
         let carbon = Element::from_symbol("C").expect("carbon");
         let nitrogen = Element::from_symbol("N").expect("nitrogen");
         match self {
-            Self::Benzene => polygon(6, 1.4, carbon),
-            Self::Cyclohexane => polygon(6, 1.4, carbon),
-            Self::Cyclopentadiene => polygon(5, 1.2, carbon),
+            Self::Benzene => polygon(6, carbon),
+            Self::Cyclohexane => polygon(6, carbon),
+            Self::Cyclopentadiene => polygon(5, carbon),
             Self::Pyridine => {
-                let mut atoms = polygon(6, 1.4, carbon);
+                let mut atoms = polygon(6, carbon);
                 atoms[0].0 = nitrogen;
                 atoms
             }
             Self::Pyrrole => {
-                let mut atoms = polygon(5, 1.2, carbon);
+                let mut atoms = polygon(5, carbon);
                 atoms[0].0 = nitrogen;
                 atoms
             }
-            Self::Chair => chair(1.4),
-            Self::Boat => boat(1.4),
+            Self::Chair => chair(1.5),
+            Self::Boat => boat(1.5),
         }
     }
 
@@ -86,7 +86,7 @@ impl RingTemplate {
                 (4, 0, BondOrder::Single),
             ],
             // Kekulé form, so the nitrogen has two single bonds and one implicit hydrogen
-            // (N-H). Aromatic bonds would give it valence 3 and hide the hydrogen.
+            // (N-H).
             Self::Pyrrole => vec![
                 (0, 1, BondOrder::Single),
                 (1, 2, BondOrder::Double),
@@ -131,6 +131,133 @@ pub fn attach_ring(molecule: &mut Molecule2D, template: RingTemplate, anchor: At
         let _ = molecule.add_bond(anchor, *first, BondOrder::Single);
     }
     ids
+}
+
+/// Fuse a ring to `bond`, which becomes one of its sides.
+///
+/// The ring goes on the side with more room. Corners that fall on atoms already drawn use
+/// them, so a ring can close a bay between two others. The side of the ring laid on the
+/// bond is one between carbons, chosen so that no fused atom gets two double bonds.
+/// Returns the new atoms.
+pub fn fuse_ring(molecule: &mut Molecule2D, template: RingTemplate, bond: BondId) -> Vec<AtomId> {
+    /// A corner this close to an atom, in bond lengths, is that atom.
+    const SAME: f64 = 0.35;
+    let Some(bond) = molecule.bond(bond).cloned() else {
+        return Vec::new();
+    };
+    let (Some(a), Some(b)) = (molecule.position_2d(bond.a), molecule.position_2d(bond.b)) else {
+        return Vec::new();
+    };
+    let has_pi = |atom: AtomId| {
+        molecule
+            .bonds
+            .iter()
+            .filter(|other| other.id != bond.id && (other.a == atom || other.b == atom))
+            .any(|other| matches!(other.order, BondOrder::Double | BondOrder::Triple | BondOrder::Aromatic))
+    };
+    let pi = [has_pi(bond.a), has_pi(bond.b)];
+    let atoms = template.atoms();
+    let bonds = template.bonds();
+    let corner_has_double = |corner: usize, side: usize| {
+        bonds.iter().enumerate().any(|(index, (x, y, order))| {
+            index != side && (*x == corner || *y == corner) && *order == BondOrder::Double
+        })
+    };
+    let side = bonds
+        .iter()
+        .enumerate()
+        .filter(|(_, (x, y, _))| [x, y].iter().all(|corner| atoms[**corner].0.atomic_number() == 6))
+        .min_by_key(|(index, (x, y, order))| {
+            let clashes = usize::from(pi[0] && corner_has_double(*x, *index))
+                + usize::from(pi[1] && corner_has_double(*y, *index));
+            4 * clashes + usize::from(*order != bond.order)
+        });
+    let Some((side, (from, to, order))) = side.map(|(index, side)| (index, *side)) else {
+        return Vec::new();
+    };
+    // Lay the side on the bond: a turn and a scale, and a mirror for the other face.
+    let (start, end) = (atoms[from].1, atoms[to].1);
+    let along = [end[0] - start[0], end[1] - start[1]];
+    let target = [b[0] - a[0], b[1] - a[1]];
+    let square = along[0] * along[0] + along[1] * along[1];
+    let length = target[0].hypot(target[1]);
+    if square <= f64::EPSILON || length <= f64::EPSILON {
+        return Vec::new();
+    }
+    let place = |point: [f64; 2], mirror: f64| {
+        let arm = [point[0] - start[0], point[1] - start[1]];
+        let x = (arm[0] * along[0] + arm[1] * along[1]) / square;
+        let y = mirror * (arm[1] * along[0] - arm[0] * along[1]) / square;
+        [
+            a[0] + x * target[0] - y * target[1],
+            a[1] + x * target[1] + y * target[0],
+        ]
+    };
+    let apart = |p: [f64; 2], q: [f64; 2]| (p[0] - q[0]).hypot(p[1] - q[1]);
+    let near = |point: [f64; 2]| {
+        molecule
+            .atoms
+            .iter()
+            .map(|atom| (apart(point, [atom.position[0], atom.position[1]]), atom.id))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .filter(|(distance, _)| *distance < SAME * length)
+            .map(|(_, id)| id)
+    };
+    // The side of a ring that is there already has an atom at every corner.
+    let taken = |mirror: f64| {
+        atoms
+            .iter()
+            .filter(|(_, point)| near(place(*point, mirror)).is_some())
+            .count()
+    };
+    let room = |mirror: f64| {
+        let center = place([0.0, 0.0], mirror);
+        molecule
+            .atoms
+            .iter()
+            .filter(|atom| atom.id != bond.a && atom.id != bond.b)
+            .map(|atom| apart(center, [atom.position[0], atom.position[1]]))
+            .fold(f64::INFINITY, f64::min)
+    };
+    let mirror = match taken(1.0).cmp(&taken(-1.0)) {
+        std::cmp::Ordering::Less => 1.0,
+        std::cmp::Ordering::Greater => -1.0,
+        std::cmp::Ordering::Equal if room(-1.0) > room(1.0) + 1e-9 => -1.0,
+        std::cmp::Ordering::Equal => 1.0,
+    };
+    let places = atoms
+        .iter()
+        .map(|(_, point)| {
+            let position = place(*point, mirror);
+            (position, near(position))
+        })
+        .collect::<Vec<_>>();
+    let mut added = Vec::new();
+    let mut ids = Vec::with_capacity(atoms.len());
+    for (corner, ((element, _), (position, there))) in atoms.iter().zip(places).enumerate() {
+        ids.push(if corner == from {
+            bond.a
+        } else if corner == to {
+            bond.b
+        } else {
+            there.unwrap_or_else(|| {
+                let id = molecule.add_atom(*element, [position[0], position[1], 0.0]);
+                added.push(id);
+                id
+            })
+        });
+    }
+    if pi == [false; 2]
+        && let Some(entry) = molecule.bonds.iter_mut().find(|entry| entry.id == bond.id)
+    {
+        entry.order = order;
+    }
+    for (index, (x, y, order)) in bonds.iter().enumerate() {
+        if index != side && molecule.bond_between(ids[*x], ids[*y]).is_none() {
+            let _ = molecule.add_bond(ids[*x], ids[*y], *order);
+        }
+    }
+    added
 }
 
 /// The direction in which a new bond or fragment sprouts from `atom`.
@@ -310,7 +437,9 @@ pub fn snap_angle(angle: f64, step_degrees: f64) -> f64 {
     (angle / step).round() * step
 }
 
-fn polygon(count: usize, radius: f64, element: Element) -> Vec<(Element, [f64; 2])> {
+/// A regular polygon with sides of one bond length.
+fn polygon(count: usize, element: Element) -> Vec<(Element, [f64; 2])> {
+    let radius = 0.75 / (std::f64::consts::PI / count as f64).sin();
     (0..count)
         .map(|index| {
             let angle = std::f64::consts::TAU * index as f64 / count as f64;

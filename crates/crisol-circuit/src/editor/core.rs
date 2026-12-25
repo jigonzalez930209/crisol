@@ -354,6 +354,18 @@ impl CircuitEditor {
         });
     }
 
+    /// Sets an element's parameters as an undo step of its own, unlike
+    /// [`update_params`](Self::update_params), which follows the reference library.
+    ///
+    /// `continued` adds to the step before: a value applied while it is typed is one step.
+    pub fn edit_params(&mut self, target: &str, params: &[f64], continued: bool) {
+        if !continued {
+            self.store.push_history();
+            self.relay(vec![StoreEventType::HistoryChanged]);
+        }
+        self.update_params(target, params);
+    }
+
     /// Applies a store command and reports it.
     pub fn dispatch(&mut self, command: EditorCommand) {
         self.store_dispatch(&command);

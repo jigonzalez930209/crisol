@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crisol_chem_core::implicit_hydrogens;
 pub use crisol_chem_core::valence_issues;
-use crisol_chem_core::{BondStereo, Element, Molecule};
+use crisol_chem_core::{BondOrder, BondStereo, Element, Molecule};
 
 /// Calculated molecular properties.
 #[derive(Clone, Debug, PartialEq)]
@@ -94,28 +94,43 @@ pub fn properties(molecule: &Molecule) -> MolecularProperties {
     }
 }
 
-/// A simple stereochemistry descriptor.
+/// The stereochemistry of one bond.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StereoDescriptor {
     /// Bond id slot.
     pub bond: u32,
-    /// `R`, `S`, or `E/Z`-style label.
+    /// `R` or `S` of the centre where a wedge or hash starts, `E` or `Z` of a double bond;
+    /// `R/S` or `E/Z` where it is not defined.
     pub label: String,
 }
 
-/// Report the stereo bonds as `R/S` (wedge/hash) or `E/Z` (crossed) descriptors.///
-/// This is a conservative graph label, not a full CIP implementation; it names every
-/// bond that carries stereochemistry so a UI can show it and a future CIP pass can
-/// replace the label.
+/// The Cahn-Ingold-Prelog descriptors of the drawing.
+///
+/// There is one for every wedge, hash, wavy and crossed bond, and for every double bond
+/// that is `E` or `Z`. Substituents that differ only in their own stereochemistry are not
+/// told apart, and an undefined or impossible centre is `R/S`.
 pub fn stereo_descriptors(molecule: &Molecule) -> Vec<StereoDescriptor> {
+    let on_double = |id| {
+        let mut bonds = molecule.bonds.iter();
+        bonds.any(|bond| bond.order == BondOrder::Double && (bond.a == id || bond.b == id))
+    };
     molecule
         .bonds
         .iter()
         .filter_map(|bond| {
             let label = match bond.stereo {
-                BondStereo::Wedge | BondStereo::Hash => "R/S",
-                BondStereo::Either | BondStereo::Wavy => "E/Z",
-                _ => return None,
+                BondStereo::Wedge | BondStereo::Hash => match crate::cip::is_r(molecule, bond.a) {
+                    Some(true) => "R",
+                    Some(false) => "S",
+                    None => "R/S",
+                },
+                BondStereo::Either => "E/Z",
+                BondStereo::Wavy if on_double(bond.a) || on_double(bond.b) => "E/Z",
+                BondStereo::Wavy => "R/S",
+                _ => match crate::cip::is_z(molecule, bond)? {
+                    true => "Z",
+                    false => "E",
+                },
             };
             Some(StereoDescriptor {
                 bond: bond.id.slot(),
@@ -206,7 +221,6 @@ fn exact_mass(element: Element) -> f64 {
 mod tests {
     use super::*;
     use crate::document::Molecule2D;
-    use crisol_chem_core::{BondOrder, Element};
 
     #[test]
     fn water_has_the_expected_formula_and_mass() {
@@ -263,7 +277,6 @@ mod tests {
 mod chemistry_tests {
     use super::*;
     use crate::document::Molecule2D;
-    use crisol_chem_core::{BondOrder, Element};
 
     fn element(symbol: &str) -> Element {
         Element::from_symbol(symbol).expect("element")

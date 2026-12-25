@@ -66,7 +66,7 @@ fn shape(graph: &SmilesGraph) -> Vec<String> {
     let mut labels: Vec<String> = (0..graph.atoms.len())
         .map(|atom| format!("{}{}", graph.atoms[atom].symbol(), graph.charges[atom]))
         .collect();
-    // Bracket hydrogens come back as explicit atoms, so expand them on both sides.
+    // Bracket hydrogens may come back as atoms of their own: expand them on both sides.
     let mut bonds = graph.bonds.clone();
     for (atom, hydrogens) in graph.hydrogens.iter().enumerate() {
         for _ in 0..*hydrogens {
@@ -140,7 +140,7 @@ fn isotopes_survive_reading_writing_and_the_file_formats() {
     let molecule = graph.to_molecule();
     let carbon = molecule.atoms[0].id;
     assert_eq!(molecule.isotope(carbon), Some(13));
-    assert!(to_smiles(&molecule).starts_with("[13C]"), "{}", to_smiles(&molecule));
+    assert!(to_smiles(&molecule).starts_with("[13CH4]"), "{}", to_smiles(&molecule));
 
     let found = |read: &crate::Molecule2D| read.isotope(read.atoms[0].id);
     for read in [

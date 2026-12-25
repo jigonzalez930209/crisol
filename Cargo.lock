@@ -1266,7 +1266,9 @@ dependencies = [
  "crisol-sciform",
  "eframe",
  "egui",
+ "epaint_default_fonts",
  "resvg",
+ "roxmltree 0.21.2",
  "serde",
  "serde_json",
 ]
@@ -1278,6 +1280,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_kittest",
+ "epaint_default_fonts",
  "flate2",
  "image",
  "png",

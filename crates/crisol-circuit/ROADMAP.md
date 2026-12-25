@@ -1,8 +1,8 @@
 # crisol-circuit roadmap
 
 The port of velo-circuit 1.3.0, part by part. Each part ends with parity tests against
-the reference before the next starts. The crate is `publish = false` until every part is
-done; then it is published once, as `1.0.0`, on its own version line.
+the reference before the next starts. Every part is
+done, and the crate was published as `1.0.0` on its own version line.
 
 | Part | Scope | Reference sources | Status |
 |------|-------|-------------------|--------|

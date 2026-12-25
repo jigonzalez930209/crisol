@@ -1,6 +1,7 @@
 //! Regression tests for hostile or unusual input to the readers.
 
-use crisol_mol3d::{parse_cif, parse_cube, parse_mmcif, parse_mol, parse_pdb};
+use crisol_chem_core::Element;
+use crisol_mol3d::{Mol3dScene, parse_cif, parse_cube, parse_mmcif, parse_mol, parse_pdb};
 
 #[test]
 fn a_multibyte_character_in_a_mol_column_is_an_error() {
@@ -62,4 +63,28 @@ fn bond_inference_finds_the_same_bonds_in_a_large_chain() {
     let scene = parse_pdb(&text).expect("pdb");
     assert_eq!(scene.atoms.len(), 3000);
     assert_eq!(scene.bonds.len(), 2999);
+}
+
+/// The old renderer tested every pixel against every atom and 25 balls for each bond.
+#[test]
+fn a_large_figure_does_not_cost_pixels_times_atoms() {
+    let mut scene = Mol3dScene::default();
+    let carbon = Element::from_symbol("C").expect("C");
+    for index in 0..4_000 {
+        let (x, y, z) = (index % 16, index / 16 % 16, index / 256);
+        scene.push_atom(carbon, [x, y, z].map(|cell| f64::from(cell) * 1.5));
+    }
+    scene.infer_bonds();
+    let view = crisol_mol3d::Mol3dView::new(scene);
+    let started = std::time::Instant::now();
+    view.capture_figure(&crisol_mol3d::RenderOptions {
+        supersample: 1,
+        ..Default::default()
+    })
+    .expect("figure");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(60),
+        "{:?}",
+        started.elapsed()
+    );
 }

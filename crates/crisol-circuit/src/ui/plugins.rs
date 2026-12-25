@@ -6,7 +6,7 @@ use super::canvas::CanvasRenderOptions;
 use super::dsl_editor::DslEditorState;
 use super::grid_view::CircuitGridState;
 use crate::editor::{CircuitEditor, EditorOptions};
-use crate::layout::{build_layout, compute_bounds};
+use crate::layout::build_layout;
 use crate::render::{ConnectionStyle, SymbolColorMode, ThemeMode, ViewportController};
 use crate::units::{SiPrefix, param_unit_spec, split_value_and_prefix};
 
@@ -257,6 +257,13 @@ pub struct CircuitEditorUi {
     pub(crate) pending_drag_element: Option<String>,
     /// True after initial fit-to-view on first layout.
     pub(crate) initial_fit_done: bool,
+    /// Whether the last press was on this editor, so that keys are meant for it.
+    pub(crate) in_use: bool,
+    /// The parameters that the inline drafts stand for: after an undo, or a change made in
+    /// the side panel, the drafts are old.
+    pub(crate) inline_params_seen: Option<Vec<f64>>,
+    /// Whether the value being typed in the floating toolbar already has its undo step.
+    pub(crate) typing_param: bool,
     /// Last known canvas size for fit/resize.
     pub(crate) last_canvas_size: egui::Vec2,
     /// Optional host callback for file downloads (browser Blob or native save).
@@ -294,6 +301,9 @@ impl CircuitEditorUi {
             drag_element: None,
             pending_drag_element: None,
             initial_fit_done: false,
+            in_use: true,
+            typing_param: false,
+            inline_params_seen: None,
             last_canvas_size: egui::vec2(800.0, 600.0),
             on_export: None,
         }
@@ -375,7 +385,7 @@ impl CircuitEditorUi {
         let w = f64::from(self.last_canvas_size.x.max(120.0));
         let h = f64::from(self.last_canvas_size.y.max(120.0));
         let graph = build_layout(self.editor.ast());
-        let bounds = compute_bounds(&graph);
+        let bounds = super::canvas::drawn_bounds(&graph, self.config.show_params);
         let mut vc = ViewportController::new(self.editor.viewport());
         vc.resize(w, h);
         vc.zoom_to_fit(bounds, w, h, 40.0);
@@ -405,13 +415,28 @@ impl CircuitEditorUi {
         self.sync_inline_params();
     }
 
+    /// The parameters of the selected element as they are now.
+    pub(crate) fn selected_params(&self) -> Option<Vec<f64>> {
+        let selected = self.editor.selected_id()?;
+        let elements = self.editor.ast().elements();
+        elements
+            .into_iter()
+            .find(|element| element.name() == selected)?
+            .params
+            .clone()
+    }
+
     /// Ensure `inline_params_drafts` matches the currently selected element.
     pub fn sync_inline_params(&mut self) {
         let selected = self.editor.selected_id().map(str::to_owned);
-        if selected.as_deref() == self.inline_params_target.as_deref() && selected.is_some() {
+        if selected.is_some()
+            && selected == self.inline_params_target
+            && self.selected_params() == self.inline_params_seen
+        {
             return;
         }
         self.inline_params_target = selected.clone();
+        self.inline_params_seen = self.selected_params();
         self.inline_params_drafts.clear();
         self.inline_params_prefixes.clear();
         let Some(target_id) = selected else {
@@ -426,7 +451,7 @@ impl CircuitEditorUi {
             let raw = elem.params.as_ref().and_then(|p| p.get(i)).copied();
             if let Some(v) = raw {
                 let (scaled, prefix) = split_value_and_prefix(v, &spec);
-                self.inline_params_drafts.push(crate::js::number_to_string(scaled));
+                self.inline_params_drafts.push(crate::units::mantissa_text(scaled));
                 self.inline_params_prefixes.push(prefix);
             } else {
                 self.inline_params_drafts.push(String::new());

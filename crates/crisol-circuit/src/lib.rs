@@ -38,6 +38,7 @@ pub mod units;
 pub use domain::{CircuitElement, CircuitNode, EditableGraph, ElementKind, ValidationIssue, ValidationResult};
 pub use export::{
     DownloadCircuitSvgOptions, build_download_circuit_svg, sanitize_dsl_filename, serialize_ast_for_export,
+    standalone_svg,
 };
 pub use layout::{LayoutBounds, LayoutOptions, build_layout, build_layout_with, compute_bounds};
 pub use parser::{

@@ -150,17 +150,11 @@ pub fn paint_element_symbol(
         ElementKind::WarburgShort => {
             tf.polyline(
                 painter,
-                &[
-                    (0.0, 20.0),
-                    (20.0, 20.0),
-                    (20.0, 32.0),
-                    (54.0, 10.0),
-                    (54.0, 32.0),
-                    (54.0, 20.0),
-                    (80.0, 20.0),
-                ],
+                &[(0.0, 20.0), (20.0, 20.0), (20.0, 32.0), (54.0, 10.0), (54.0, 32.0)],
                 s,
             );
+            // Apart from the bar: a path that turns back on itself gets a spike there.
+            tf.line(painter, 54.0, 20.0, 80.0, 20.0, s);
             tf.annotation(painter, 39.0, 40.0, "s", font_size, color);
         }
         ElementKind::WarburgOpen => {

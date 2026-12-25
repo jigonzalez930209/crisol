@@ -53,32 +53,61 @@ pub struct SmilesGraph {
 /// Parse a SMILES string.
 ///
 /// Supports the organic subset, bracket atoms with charge/hydrogen counts, branches,
-/// ring closures 1-9, aromatic lowercase atoms, and `-`, `=`, `#`, `:` bond symbols.
+/// ring closures 0-9 and `%10`-`%99`, aromatic lowercase atoms, the `*` of an open end,
+/// and `-`, `=`, `#`, `:`, `->`, `<-` bond symbols. What follows the first blank is the
+/// molecule's name, as in a `.smi` file, and is not read.
 ///
 /// # Errors
 /// When the string has an unknown atom, an unmatched branch/ring, or an invalid bond.
 pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
     /// Most atoms one SMILES string may describe.
     const MAX_ATOMS: usize = 100_000;
-    let chars = text.chars().collect::<Vec<_>>();
+    let chars = text
+        .split_whitespace()
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .collect::<Vec<_>>();
     let mut atoms = Vec::<SmilesAtom>::new();
     let mut bonds = Vec::<(usize, usize, BondOrder)>::new();
     let mut current = None::<usize>;
     let mut branches = Vec::<usize>::new();
     let mut rings = BTreeMap::<u8, (usize, Option<BondOrder>)>::new();
     let mut pending = None::<BondOrder>;
+    // `<-`: the pair comes from the second atom.
+    let mut towards_first = false;
     let mut marks = stereo::Marks::default();
     let mut index = 0;
     while index < chars.len() {
         let character = chars[index];
+        // A bond symbol must be followed by the atom or the ring number it leads to.
+        let follows_bond = matches!(character, '-' | '=' | '#' | ':' | '/' | '\\' | '<' | '.' | '(' | ')');
+        if pending.is_some() && follows_bond {
+            return Err(error("a bond without its second atom"));
+        }
         match character {
             '(' => {
                 branches.push(current.ok_or_else(|| error("branch without an atom"))?);
+                if chars.get(index + 1) == Some(&')') {
+                    return Err(error("empty branch"));
+                }
                 index += 1;
             }
             ')' => {
                 current = Some(branches.pop().ok_or_else(|| error("unmatched `)`"))?);
                 index += 1;
+            }
+            '-' | '=' | '#' | ':' | '/' | '\\' | '<' if current.is_none() => {
+                return Err(error("a bond without its first atom"));
+            }
+            '-' if chars.get(index + 1) == Some(&'>') => {
+                pending = Some(BondOrder::Dative);
+                index += 2;
+            }
+            '<' if chars.get(index + 1) == Some(&'-') => {
+                pending = Some(BondOrder::Dative);
+                towards_first = true;
+                index += 2;
             }
             '-' => {
                 pending = Some(BondOrder::Single);
@@ -122,6 +151,14 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 };
                 let atom = current.ok_or_else(|| error("ring closure without an atom"))?;
                 if let Some((other, stored)) = rings.remove(&number) {
+                    if pending.is_some() && stored.is_some() && pending != stored {
+                        return Err(error("a ring closure with two bond orders"));
+                    }
+                    let joined =
+                        |(a, b, _): &(usize, usize, BondOrder)| (*a, *b) == (other, atom) || (*a, *b) == (atom, other);
+                    if other == atom || bonds.iter().any(joined) {
+                        return Err(error("a ring closure between atoms already joined"));
+                    }
                     let order = pending
                         .or(stored)
                         .unwrap_or_else(|| default_order(atoms[atom].aromatic, atoms[other].aromatic));
@@ -153,18 +190,27 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 if let Some(previous) = current {
                     let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, aromatic));
                     bonds.push((previous, atom_index, order));
+                    if std::mem::take(&mut towards_first)
+                        && let Some((first, second, _)) = bonds.last_mut()
+                    {
+                        std::mem::swap(first, second);
+                    }
                 }
                 current = Some(atom_index);
                 pending = None;
                 index = end + 1;
             }
-            'C' | 'N' | 'O' | 'P' | 'S' | 'F' | 'I' | 'B' => {
+            'C' | 'N' | 'O' | 'P' | 'S' | 'F' | 'I' | 'B' | '*' => {
                 let mut symbol = String::from(character);
                 if index + 1 < chars.len() && matches!((character, chars[index + 1]), ('C', 'l') | ('B', 'r')) {
                     symbol.push(chars[index + 1]);
                     index += 1;
                 }
-                let element = Element::from_symbol(&symbol).ok_or_else(|| error("unknown element"))?;
+                let element = if character == '*' {
+                    Element::UNKNOWN
+                } else {
+                    Element::from_symbol(&symbol).ok_or_else(|| error("unknown element"))?
+                };
                 let atom_index = atoms.len();
                 atoms.push(SmilesAtom {
                     element,
@@ -177,12 +223,17 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 marks.atom(current, atom_index, false);
                 if let Some(previous) = current {
                     bonds.push((previous, atom_index, pending.unwrap_or(BondOrder::Single)));
+                    if std::mem::take(&mut towards_first)
+                        && let Some((first, second, _)) = bonds.last_mut()
+                    {
+                        std::mem::swap(first, second);
+                    }
                 }
                 current = Some(atom_index);
                 pending = None;
                 index += 1;
             }
-            'c' | 'n' | 'o' | 's' | 'p' => {
+            'b' | 'c' | 'n' | 'o' | 's' | 'p' => {
                 let element = Element::from_symbol(&character.to_uppercase().to_string())
                     .ok_or_else(|| error("unknown aromatic element"))?;
                 let atom_index = atoms.len();
@@ -198,6 +249,11 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
                 if let Some(previous) = current {
                     let order = pending.unwrap_or_else(|| default_order(atoms[previous].aromatic, true));
                     bonds.push((previous, atom_index, order));
+                    if std::mem::take(&mut towards_first)
+                        && let Some((first, second, _)) = bonds.last_mut()
+                    {
+                        std::mem::swap(first, second);
+                    }
                 }
                 current = Some(atom_index);
                 pending = None;
@@ -205,6 +261,9 @@ pub fn parse_smiles(text: &str) -> Result<SmilesGraph, SmilesError> {
             }
             other => return Err(error(&format!("unexpected `{other}`"))),
         }
+    }
+    if pending.is_some() {
+        return Err(error("a bond without its second atom"));
     }
     if atoms.len() > MAX_ATOMS {
         return Err(error("the SMILES has too many atoms"));
@@ -242,7 +301,7 @@ fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
     let mut chars = body.chars().skip(mass.len()).peekable();
     let mut symbol = String::new();
     if let Some(first) = chars.next() {
-        if !first.is_ascii_alphabetic() {
+        if !first.is_ascii_alphabetic() && first != '*' {
             return Err(error("bracket atom must start with an element"));
         }
         symbol.push(first);
@@ -260,7 +319,11 @@ fn parse_bracket(body: &str) -> Result<SmilesAtom, SmilesError> {
         }
     }
     let aromatic = symbol.chars().next().is_some_and(|first| first.is_ascii_lowercase());
-    let element = Element::from_symbol(&symbol.to_uppercase()).ok_or_else(|| error("unknown bracket element"))?;
+    let element = if symbol == "*" {
+        Element::UNKNOWN
+    } else {
+        Element::from_symbol(&symbol.to_uppercase()).ok_or_else(|| error("unknown bracket element"))?
+    };
     let mut hydrogens = 0;
     let mut charge = 0;
     let rest = chars.collect::<String>();
@@ -325,7 +388,7 @@ fn error(message: &str) -> SmilesError {
 }
 
 impl SmilesGraph {
-    /// Build a 2D molecule with a deterministic force-directed layout.
+    /// Build a 2D molecule with a deterministic layout.
     pub fn to_molecule(&self) -> Molecule2D {
         let mut molecule = Molecule2D::new();
         let count = self.atoms.len();
@@ -345,20 +408,25 @@ impl SmilesGraph {
                 let _ = molecule.add_bond(*a, *b, *order);
             }
         }
+        // The hydrogens in brackets stay implied, as a chemist draws them, unless the
+        // valence of their atom implies another number.
         for (index, count) in self.hydrogens.iter().enumerate() {
+            if ids
+                .get(index)
+                .is_some_and(|id| *count == crisol_chem_core::implicit_hydrogens(&molecule, *id))
+            {
+                continue;
+            }
             if let Some(parent) = ids.get(index) {
                 for _ in 0..*count {
-                    let position = molecule.atom(*parent).map_or([0.0, 0.0, 0.0], |atom| atom.position);
-                    let hydrogen = molecule.add_atom(
-                        Element::from_symbol("H").unwrap_or(Element::UNKNOWN),
-                        [position[0] + 1.0, position[1] + 0.5, position[2]],
-                    );
+                    let hydrogen = molecule.add_atom(Element::from_symbol("H").unwrap_or(Element::UNKNOWN), [0.0; 3]);
                     let _ = molecule.add_bond(*parent, hydrogen, BondOrder::Single);
                 }
             }
         }
-        crate::layout::relax(&mut molecule);
-        self.stereo.apply(&mut molecule, &ids);
+        let sides = self.stereo.sides(&molecule, &ids);
+        crate::layout::arrange(&mut molecule, &sides, false);
+        self.stereo.apply_centers(&mut molecule, &ids);
         molecule
     }
 

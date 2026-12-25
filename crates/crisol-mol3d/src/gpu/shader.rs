@@ -111,7 +111,7 @@ fn fs_sphere(in: SphereOut) -> ColorOut {
     let normal = normalize(hit - in.center);
     var out: ColorOut;
     out.color = shade(in.color, normal);
-    out.depth = clamp(t * 0.001, 0.0, 0.999999);
+    out.depth = clamp(t * 0.0001, 0.0, 0.999999);
     return out;
 }
 
@@ -126,7 +126,7 @@ fn fs_sphere_id(in: SphereOut) -> PickOut {
     if (t < 0.0) { discard; }
     var out: PickOut;
     out.id = in.pick;
-    out.depth = clamp(t * 0.001, 0.0, 0.999999);
+    out.depth = clamp(t * 0.0001, 0.0, 0.999999);
     return out;
 }
 
@@ -236,7 +236,7 @@ fn fs_bond(in: BondOut) -> ColorOut {
     let normal = normalize(hit - closest);
     var out: ColorOut;
     out.color = shade(in.color, normal);
-    out.depth = clamp(t * 0.001, 0.0, 0.999999);
+    out.depth = clamp(t * 0.0001, 0.0, 0.999999);
     return out;
 }
 
@@ -246,7 +246,7 @@ fn fs_bond_id(in: BondOut) -> PickOut {
     if (t < 0.0) { discard; }
     var out: PickOut;
     out.id = in.pick;
-    out.depth = clamp(t * 0.001, 0.0, 0.999999);
+    out.depth = clamp(t * 0.0001, 0.0, 0.999999);
     return out;
 }
 "#;

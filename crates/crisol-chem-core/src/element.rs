@@ -51,30 +51,27 @@ impl Element {
     /// The element symbol.
     pub fn symbol(self) -> &'static str {
         ELEMENTS
-            .get(usize::from(self.0.saturating_sub(1)))
+            .get(usize::from(self.0).wrapping_sub(1))
             .map_or("X", |entry| entry.0)
     }
 
     /// Covalent radius in Angstrom.
     pub fn covalent_radius(self) -> f64 {
         ELEMENTS
-            .get(usize::from(self.0.saturating_sub(1)))
+            .get(usize::from(self.0).wrapping_sub(1))
             .map_or(0.7, |entry| entry.1)
     }
 
     /// The CPK/Jmol color as RGB.
     pub fn cpk_color(self) -> [u8; 3] {
         ELEMENTS
-            .get(usize::from(self.0.saturating_sub(1)))
+            .get(usize::from(self.0).wrapping_sub(1))
             .map_or([128, 128, 128], |entry| entry.2)
     }
 
     /// Average atomic mass in unified atomic mass units.
     pub fn atomic_mass(self) -> f64 {
-        MASSES
-            .get(usize::from(self.0.saturating_sub(1)))
-            .copied()
-            .unwrap_or(0.0)
+        MASSES.get(usize::from(self.0).wrapping_sub(1)).copied().unwrap_or(0.0)
     }
 }
 
@@ -237,6 +234,7 @@ mod tests {
         }
         assert_eq!(Element::from_symbol("cl").map(Element::symbol), Some("Cl"));
         assert_eq!(Element::from_symbol("X"), Some(Element::UNKNOWN));
+        assert_eq!(Element::UNKNOWN.symbol(), "X");
         assert!(Element::from_symbol("Qq").is_none());
     }
 

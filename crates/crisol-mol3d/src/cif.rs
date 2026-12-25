@@ -2,7 +2,10 @@
 
 use crisol_chem_core::{Element, UnitCell};
 
-use crate::formats::FormatError;
+use crate::crystal::CellAxes;
+use crate::formats::star::{self, Block, Table, is_missing};
+use crate::formats::{FormatError, error, loose_element};
+use crate::math::Vec3;
 use crate::scene::Mol3dScene;
 
 /// Most symmetry operators expanded for one structure.
@@ -11,27 +14,33 @@ const MAX_SYMMETRY_OPERATIONS: usize = 192;
 const MAX_CIF_ROWS: usize = 100_000;
 /// Most atoms one expanded structure may contain.
 const MAX_CIF_ATOMS: usize = 200_000;
+/// Images of one atom closer than this, in Angstrom, are the same atom.
+const SAME_SITE: f64 = 0.05;
 
 /// Read a CIF, expanding the asymmetric unit through its symmetry operations.
 ///
 /// Supports the `_atom_site` loop with fractional or Cartesian coordinates and
-/// `_symmetry_equiv_pos_as_xyz` / `_space_group_symop_operation_xyz` operators.
+/// `_symmetry_equiv_pos_as_xyz` / `_space_group_symop_operation_xyz` operators, numbered
+/// or not. A file that only names its space group is shown as its asymmetric unit.
 ///
 /// # Errors
 /// When the cell or the atom-site loop is missing or malformed.
 pub fn parse_cif(text: &str) -> Result<Mol3dScene, FormatError> {
-    let cell = read_cell(text)?;
-    let mut operations = read_operations(text);
-    if operations.len() > MAX_SYMMETRY_OPERATIONS {
-        operations.truncate(MAX_SYMMETRY_OPERATIONS);
-    }
+    let blocks = star::parse(text);
+    let block = blocks
+        .iter()
+        .find(|block| atom_table(block).is_some())
+        .ok_or_else(|| error("no CIF atom_site loop"))?;
+    let cell = read_cell(block)?;
+    let mut operations = read_operations(block, text);
+    operations.truncate(MAX_SYMMETRY_OPERATIONS);
     if operations.is_empty() {
         operations.push(SymmetryOperation {
             coefficients: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
             translation: [0.0; 3],
         });
     }
-    let rows = atom_rows(text)?;
+    let rows = atom_rows(block, cell)?;
     if rows.len() > MAX_CIF_ROWS {
         return Err(error("the CIF has too many atom rows"));
     }
@@ -39,33 +48,29 @@ pub fn parse_cif(text: &str) -> Result<Mol3dScene, FormatError> {
         return Err(error("the CIF expands to too many atoms"));
     }
     let mut scene = Mol3dScene::default().with_cell(cell);
-    // Quantized positions make duplicate detection O(1); the nested scan was O(M^2)
-    // when a small file expanded to many equivalent sites.
+    // The same site listed twice; quantized, so that finding it does not scan the scene.
     let mut seen = std::collections::HashSet::new();
     for row in rows {
-        let base = row.position;
+        let mut images = Vec::<[f64; 3]>::new();
         for operation in &operations {
-            let fractional = apply_operation(operation, base);
-            if !fractional.iter().all(|value| value.is_finite()) {
+            let fractional = operation.apply(row.position).map(wrap);
+            // An atom on a symmetry element is its own image, up to the digits of the file.
+            if !fractional.iter().all(|value| value.is_finite())
+                || images
+                    .iter()
+                    .any(|image| periodic_distance(cell, *image, fractional) < SAME_SITE)
+            {
                 continue;
             }
-            let fractional = fractional.map(|value| value.rem_euclid(1.0));
+            images.push(fractional);
             let cartesian = cell.fractional_to_cartesian(fractional);
-            let key = (
-                (cartesian[0] * 1000.0).round() as i64,
-                (cartesian[1] * 1000.0).round() as i64,
-                (cartesian[2] * 1000.0).round() as i64,
-                row.element.atomic_number(),
-            );
-            if !seen.insert(key) {
+            let [x, y, z] = cartesian.map(|value| (value * 1000.0).round() as i64);
+            if !seen.insert((x, y, z, row.element.atomic_number())) {
                 continue;
             }
-            if scene.atoms.len() >= MAX_CIF_ATOMS {
-                return Err(error("the CIF expands to too many atoms"));
-            }
-            let id = scene.push_atom(row.element, cartesian);
-            if let Some(atom) = scene.atoms.iter_mut().rev().find(|atom| atom.id == id) {
-                atom.label = Some(row.label.clone());
+            scene.push_atom(row.element, cartesian);
+            if let Some(atom) = scene.atoms.last_mut() {
+                atom.label = Some(row.label.clone()).filter(|label| !label.is_empty());
                 atom.occupancy = row.occupancy;
             }
         }
@@ -170,17 +175,11 @@ fn parse_number(text: &str) -> Result<f64, FormatError> {
     }
 }
 
-fn apply_operation(operation: &SymmetryOperation, point: [f64; 3]) -> [f64; 3] {
-    operation.apply(point)
-}
-
-fn read_cell(text: &str) -> Result<UnitCell, FormatError> {
-    let value = |tag: &str| -> Option<f64> {
-        text.lines()
-            .find(|line| line.trim_start().starts_with(tag))
-            .and_then(|line| line.split_whitespace().nth(1))
-            .map(strip_uncertainty)
-            .and_then(|value| value.parse::<f64>().ok())
+fn read_cell(block: &Block) -> Result<UnitCell, FormatError> {
+    let value = |tag: &str| {
+        block
+            .value(tag)
+            .and_then(|value| strip_uncertainty(value).parse::<f64>().ok())
     };
     let a = value("_cell_length_a").ok_or_else(|| error("missing CIF cell length a"))?;
     let b = value("_cell_length_b").ok_or_else(|| error("missing CIF cell length b"))?;
@@ -197,44 +196,45 @@ fn strip_uncertainty(value: &str) -> &str {
     value.split('(').next().unwrap_or(value)
 }
 
-fn read_operations(text: &str) -> Vec<SymmetryOperation> {
+/// The tags that list symmetry operations, in the old and new dictionaries.
+const OPERATION_TAGS: [&str; 2] = ["_space_group_symop_operation_xyz", "_symmetry_equiv_pos_as_xyz"];
+
+fn read_operations(block: &Block, text: &str) -> Vec<SymmetryOperation> {
     let mut operations = Vec::new();
-    for line in text.lines() {
-        let trimmed = line.trim();
-        let expression = if trimmed.starts_with('_') {
-            let mut fields = trimmed.split_whitespace();
-            let tag = fields.next().unwrap_or_default();
-            if tag == "_symmetry_equiv_pos_as_xyz"
-                || tag == "_space_group_symop_operation_xyz"
-                || tag == "_symmetry_equiv_pos_site_id"
-            {
-                let remainder = fields.collect::<Vec<_>>().join(" ");
-                if tag == "_symmetry_equiv_pos_site_id" {
-                    None
-                } else {
-                    Some(remainder)
-                }
-            } else {
-                None
-            }
-        } else {
-            let candidate = trimmed.trim_matches(|character| character == '\'' || character == '"');
-            if candidate.contains(',')
-                && candidate
+    let mut add = |expression: &str| {
+        let Ok(operation) = parse_operation(expression) else {
+            return false;
+        };
+        if !operations.contains(&operation) {
+            operations.push(operation);
+        }
+        true
+    };
+    let single = block
+        .items
+        .iter()
+        .filter(|(tag, _)| OPERATION_TAGS.contains(&tag.as_str()))
+        .map(|(_, value)| value);
+    let looped = block
+        .loops
+        .iter()
+        .filter_map(|table| Some((table, table.column(&OPERATION_TAGS)?)))
+        .flat_map(|(table, column)| table.rows().map(move |row| &row[column]));
+    let mut complete = true;
+    for expression in single.chain(looped) {
+        complete &= add(expression);
+    }
+    if !complete {
+        // Unquoted expressions with blanks, as in `x, y, z`, break the columns of the
+        // loop. Each one still has a line of its own.
+        for line in text.lines() {
+            let line = line.trim().trim_matches(['\'', '"']);
+            if line.contains(',')
+                && line
                     .chars()
                     .all(|character| "xyzXYZ+-*/,0123456789. ".contains(character))
             {
-                Some(candidate.to_owned())
-            } else {
-                None
-            }
-        };
-        if let Some(expression) = expression {
-            let expression = expression.trim_matches(|character| character == '\'' || character == '"');
-            if let Ok(operation) = parse_operation(expression)
-                && !operations.contains(&operation)
-            {
-                operations.push(operation);
+                add(line);
             }
         }
     }
@@ -248,106 +248,89 @@ struct AtomRow {
     occupancy: f64,
 }
 
-fn atom_rows(text: &str) -> Result<Vec<AtomRow>, FormatError> {
-    let lines = text.lines().map(str::trim).collect::<Vec<_>>();
-    for (start, line) in lines.iter().enumerate() {
-        if *line != "loop_" {
-            continue;
-        }
-        let mut headers = Vec::new();
-        let mut cursor = start + 1;
-        while let Some(header) = lines.get(cursor)
-            && header.starts_with('_')
-        {
-            headers.push((*header).to_owned());
-            cursor += 1;
-        }
-        let index = |name: &str| headers.iter().position(|header| header == name);
-        let Some(label_column) = index("_atom_site_label") else {
-            continue;
-        };
-        let fract = (
-            index("_atom_site_fract_x"),
-            index("_atom_site_fract_y"),
-            index("_atom_site_fract_z"),
-        );
-        let cartn = (
-            index("_atom_site.Cartn_x"),
-            index("_atom_site.Cartn_y"),
-            index("_atom_site.Cartn_z"),
-        );
-        // All three axes of one coordinate system, not just the first: a loop with only
-        // `_fract_x` used to reach an `expect` below.
-        let has_fract = matches!(fract, (Some(_), Some(_), Some(_)));
-        let has_cartn = matches!(cartn, (Some(_), Some(_), Some(_)));
-        if !has_fract && !has_cartn {
-            continue;
-        }
-        let element_column = index("_atom_site_type_symbol");
-        let occupancy_column = index("_atom_site.occupancy");
-        let mut rows = Vec::new();
-        while let Some(line) = lines.get(cursor) {
-            if line.is_empty() || *line == "#" || line.starts_with("loop_") || line.starts_with('_') {
-                break;
-            }
-            let fields = line.split_whitespace().collect::<Vec<_>>();
-            if fields.len() < headers.len() {
-                cursor += 1;
-                continue;
-            }
-            let label = fields[label_column].to_owned();
-            let element = element_column
-                .and_then(|column| fields.get(column))
-                .and_then(|symbol| Element::from_symbol(symbol))
-                .or_else(|| Element::from_symbol(&label.chars().take(2).collect::<String>()))
-                .or_else(|| label.chars().next().and_then(|c| Element::from_symbol(&c.to_string())))
-                .ok_or_else(|| error("unknown CIF element"))?;
-            // Coordinates carry a standard uncertainty, as in `0.1234(5)`.
-            let coordinate = |column: usize, name: &str| {
-                strip_uncertainty(fields[column])
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|value| value.is_finite())
-                    .ok_or_else(|| error(name))
-            };
-            let position = if let (Some(x), Some(y), Some(z)) = fract {
-                [
-                    coordinate(x, "bad CIF fract x")?,
-                    coordinate(y, "bad CIF fract y")?,
-                    coordinate(z, "bad CIF fract z")?,
-                ]
-            } else if let (Some(x), Some(y), Some(z)) = cartn {
-                [
-                    coordinate(x, "bad CIF x")?,
-                    coordinate(y, "bad CIF y")?,
-                    coordinate(z, "bad CIF z")?,
-                ]
-            } else {
-                continue;
-            };
-            let occupancy = occupancy_column
-                .and_then(|column| fields.get(column))
-                .and_then(|value| strip_uncertainty(value).parse().ok())
-                .unwrap_or(1.0);
-            rows.push(AtomRow {
-                label,
-                element,
-                position,
-                occupancy,
-            });
-            cursor += 1;
-        }
-        if !rows.is_empty() {
-            return Ok(rows);
-        }
-    }
-    Err(error("no CIF atom_site loop"))
+/// The loop that lists atoms with all three coordinates, and its columns.
+fn atom_table(block: &Block) -> Option<(&Table, [usize; 3], bool)> {
+    block.loops.iter().find_map(|table| {
+        // All three axes of one coordinate system, not just the first.
+        let axes = |x, y, z| Some([table.column(&[x])?, table.column(&[y])?, table.column(&[z])?]);
+        let fractional = axes("_atom_site_fract_x", "_atom_site_fract_y", "_atom_site_fract_z");
+        let cartesian = || axes("_atom_site_cartn_x", "_atom_site_cartn_y", "_atom_site_cartn_z");
+        fractional
+            .map(|columns| (table, columns, true))
+            .or_else(|| cartesian().map(|columns| (table, columns, false)))
+    })
 }
 
-fn error(message: &str) -> FormatError {
-    FormatError {
-        message: message.to_owned(),
+fn atom_rows(block: &Block, cell: UnitCell) -> Result<Vec<AtomRow>, FormatError> {
+    let (table, columns, fractional) = atom_table(block).ok_or_else(|| error("no CIF atom_site loop"))?;
+    let label_column = table.column(&["_atom_site_label", "_atom_site_label_atom_id"]);
+    let element_column = table.column(&["_atom_site_type_symbol"]);
+    let occupancy_column = table.column(&["_atom_site_occupancy"]);
+    let reciprocal = CellAxes::new(cell).reciprocal;
+    let mut rows = Vec::new();
+    for row in table.rows() {
+        // Sites whose position was never determined are listed with `?` or `.`.
+        if columns.iter().any(|column| is_missing(&row[*column])) {
+            continue;
+        }
+        let text = |column: Option<usize>| {
+            column
+                .map(|column| row[column].as_str())
+                .filter(|value| !is_missing(value))
+        };
+        let label = text(label_column).or(text(element_column)).unwrap_or_default();
+        let element = text(element_column)
+            .and_then(loose_element)
+            .or_else(|| loose_element(label))
+            .ok_or_else(|| error("unknown CIF element"))?;
+        let mut position = [0.0; 3];
+        for (value, column) in position.iter_mut().zip(columns) {
+            // Coordinates carry a standard uncertainty, as in `0.1234(5)`.
+            *value = strip_uncertainty(&row[column])
+                .parse::<f64>()
+                .ok()
+                .filter(|value| value.is_finite())
+                .ok_or_else(|| error("bad CIF coordinate"))?;
+        }
+        if !fractional {
+            let [x, y, z] = position;
+            position = reciprocal.map(|vector| vector.dot(Vec3::new(x, y, z)));
+        }
+        rows.push(AtomRow {
+            label: label.to_owned(),
+            element,
+            position,
+            occupancy: text(occupancy_column)
+                .and_then(|value| strip_uncertainty(value).parse().ok())
+                .unwrap_or(1.0),
+        });
     }
+    if rows.is_empty() {
+        return Err(error("no CIF atoms"));
+    }
+    Ok(rows)
+}
+
+/// A fractional coordinate moved into the cell. One within rounding of the far face
+/// belongs on the near one, where its images are.
+fn wrap(value: f64) -> f64 {
+    const ROUNDING: f64 = 1.0e-3;
+    let wrapped = value.rem_euclid(1.0);
+    if wrapped > 1.0 - ROUNDING {
+        wrapped - 1.0
+    } else {
+        wrapped
+    }
+}
+
+/// The distance between two fractional positions, through the nearest cell face.
+fn periodic_distance(cell: UnitCell, a: [f64; 3], b: [f64; 3]) -> f64 {
+    let delta = [0, 1, 2].map(|axis| {
+        let delta = a[axis] - b[axis];
+        delta - delta.round()
+    });
+    let [x, y, z] = cell.fractional_to_cartesian(delta);
+    Vec3::new(x, y, z).length()
 }
 
 #[cfg(test)]
