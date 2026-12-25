@@ -10,14 +10,14 @@ Add `crisol-circuit` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-crisol-circuit = "1.0"
+crisol-circuit = "1.1"
 ```
 
 For headless parsing, validation, layout, and SVG export without `egui`:
 
 ```toml
 [dependencies]
-crisol-circuit = { version = "1.0", default-features = false }
+crisol-circuit = { version = "1.1", default-features = false }
 ```
 
 ## Headless DSL, validation, and SVG export

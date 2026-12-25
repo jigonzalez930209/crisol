@@ -17,7 +17,7 @@
 
 ```toml
 [dependencies]
-crisol = "1.18"
+crisol = "1.19"
 ```
 
 ## Python
@@ -39,7 +39,7 @@ accessibility report are described in the
 
 ```toml
 [dependencies]
-crisol-extensions = "1.18"
+crisol-extensions = "1.19"
 ```
 
 The sandboxed WebAssembly runtime, manifest, capabilities, manager view, and examples are
@@ -50,8 +50,8 @@ Model are in [Extension SDK and registry](../guide/extensions-sdk.md).
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.1"   # 2D structure editor
-crisol-mol3d = "1.1"    # 3D molecular and crystal viewer
+crisol-chem2d = "1.2"   # 2D structure editor
+crisol-mol3d = "1.2"    # 3D molecular and crystal viewer
 ```
 
 `crisol-chem-core` and `crisol-chem-model` come in through either one. The library does not depend on
@@ -82,7 +82,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml
 [dependencies]
-crisol-host = { version = "1.18", features = ["full"] }
+crisol-host = { version = "1.19", features = ["full"] }
 ```
 
 Or follow the repository's `main` branch:
@@ -122,7 +122,7 @@ only the pieces it uses:
 
 ```toml
 [dependencies]
-crisol = { version = "1.18", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.19", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 ## Headless data and reports
@@ -135,8 +135,8 @@ can read them without a window:
 ```toml
 [dependencies]
 crisol-core = { version = "1.6", features = ["polars", "hdf5", "netcdf", "zarr"] }
-crisol-plot-core = "1.18"
-crisol-plot-render = "1.18"
+crisol-plot-core = "1.19"
+crisol-plot-render = "1.19"
 ```
 
 See [Data formats and connectors](../app/data-formats.md) and
