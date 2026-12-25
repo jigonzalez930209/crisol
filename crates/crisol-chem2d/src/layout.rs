@@ -1,63 +1,46 @@
-//! Canonical two-dimensional layout and geometry optimization.
+//! Canonical two-dimensional layout.
+//!
+//! Every connected component is grown from its largest ring system, or from one end of its
+//! longest chain: rings are regular polygons, cages are opened by `rings`, chains zigzag
+//! at 120° and triple bonds are straight. `declash` then turns branches away from each
+//! other, and the result is laid over the drawing that was there.
+
+mod declash;
+mod rings;
 
 use std::collections::{HashMap, VecDeque};
 
+use crisol_chem_core::stereo::{can_be_cis_or_trans, clockwise, same_side};
+use crisol_chem_core::{AtomId, BondOrder, BondStereo};
+
 use crate::document::Molecule2D;
+use crate::smiles::stereo::mirror_side;
+
+pub(crate) type Point = [f64; 2];
 
 /// Standard bond length in the editor, in Angstrom.
 const BOND_LENGTH: f64 = 1.5;
+/// The length of a bond to a hydrogen that is drawn.
+const HYDROGEN_LENGTH: f64 = 1.2;
 /// Space between disconnected components, in Angstrom.
-const COMPONENT_GAP: f64 = 2.0;
-/// The angle used for acyclic chains and trigonal centres.
-const CHAIN_ANGLE: f64 = 2.0 * std::f64::consts::FRAC_PI_3;
+const COMPONENT_GAP: f64 = 3.0;
+/// Atoms of two components closer than this move one of them aside.
+const TOO_CLOSE: f64 = 1.2;
 
-/// Build a clean, deterministic 2D layout for the document.
+/// Clean the drawing without changing what it says.
 ///
-/// The result depends only on the molecular graph, not on the current coordinates. Rings
-/// are placed as regular polygons, fused rings share their edge on opposite sides, and
-/// acyclic chains and substituents grow at 120°. Disconnected components are packed side
-/// by side. The current drawing's centre and first-bond orientation are preserved, so a
-/// second call is a no-op and the structure never flips or rotates unexpectedly.
+/// Rings become regular polygons, chains zigzag at 120°, and branches turn away from each
+/// other. Each molecule of the document stays centred where it was, turned and mirrored
+/// as it was, so a second call is a no-op; two that overlap are moved apart. Cis and trans
+/// double bonds and wedged centres keep their meaning.
 pub fn optimize_layout(molecule: &mut Molecule2D) {
-    let count = molecule.atoms.len();
-    if count < 2 {
+    if molecule.atoms.len() < 2 {
         return;
     }
-    let current = molecule
-        .atoms
-        .iter()
-        .map(|atom| {
-            if atom.position[0].is_finite() && atom.position[1].is_finite() {
-                [atom.position[0], atom.position[1]]
-            } else {
-                [0.0, 0.0]
-            }
-        })
-        .collect::<Vec<_>>();
-    let Some(mut points) = canonical_points(molecule) else {
-        return;
-    };
-    let before_angle = first_bond_angle(molecule, &current);
-    let after_angle = first_bond_angle(molecule, &points);
-    if let (Some(before), Some(after)) = (before_angle, after_angle) {
-        let rotation = wrap_signed(before - after);
-        let (sine, cosine) = rotation.sin_cos();
-        for point in &mut points {
-            let x = point[0];
-            let y = point[1];
-            point[0] = x * cosine - y * sine;
-            point[1] = x * sine + y * cosine;
-        }
-    }
-    let center_before = centroid(&current);
-    let center_after = centroid(&points);
-    let shift = [center_before[0] - center_after[0], center_before[1] - center_after[1]];
-    for (atom, point) in molecule.atoms.iter_mut().zip(&points) {
-        if point[0].is_finite() && point[1].is_finite() {
-            atom.position[0] = point[0] + shift[0];
-            atom.position[1] = point[1] + shift[1];
-        }
-    }
+    let sides = drawn_sides(molecule);
+    let centers = DrawnCenters::read(molecule);
+    arrange(molecule, &sides, true);
+    centers.restore(molecule);
 }
 
 /// The previous name for [`optimize_layout`].
@@ -65,878 +48,529 @@ pub fn relax(molecule: &mut Molecule2D) {
     optimize_layout(molecule);
 }
 
-fn canonical_points(molecule: &Molecule2D) -> Option<Vec<[f64; 2]>> {
-    let count = molecule.atoms.len();
-    if count == 0 {
-        return None;
+/// Whether two substituents of a double bond must be drawn on the same side of it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Side {
+    pub a: AtomId,
+    pub b: AtomId,
+    /// A neighbour of `a`.
+    pub near: AtomId,
+    /// A neighbour of `b`.
+    pub far: AtomId,
+    pub together: bool,
+}
+
+fn drawn_sides(molecule: &Molecule2D) -> Vec<Side> {
+    let mut sides = Vec::new();
+    for bond in &molecule.bonds {
+        if !can_be_cis_or_trans(molecule, bond.id) {
+            continue;
+        }
+        let ends = |end: AtomId, other: AtomId| molecule.neighbors(end).into_iter().filter(move |id| *id != other);
+        let found = ends(bond.a, bond.b).find_map(|near| {
+            ends(bond.b, bond.a).find_map(|far| {
+                same_side(molecule, bond.a, bond.b, near, far).map(|together| Side {
+                    a: bond.a,
+                    b: bond.b,
+                    near,
+                    far,
+                    together,
+                })
+            })
+        });
+        sides.extend(found);
     }
-    let index = molecule
+    sides
+}
+
+/// What the wedges and hashes of a drawing say, to be said again once atoms have moved.
+pub(crate) struct DrawnCenters(Vec<(AtomId, [Option<AtomId>; 4], bool)>);
+
+impl DrawnCenters {
+    pub fn read(molecule: &Molecule2D) -> Self {
+        let mut centers = molecule
+            .bonds
+            .iter()
+            .filter(|bond| matches!(bond.stereo, BondStereo::Wedge | BondStereo::Hash))
+            .map(|bond| bond.a)
+            .collect::<Vec<_>>();
+        centers.sort_unstable();
+        centers.dedup();
+        Self(
+            centers
+                .into_iter()
+                .filter_map(|center| {
+                    let mut order = molecule.neighbors(center).into_iter().map(Some).collect::<Vec<_>>();
+                    if order.len() == 3 {
+                        order.push(None);
+                    }
+                    let order = <[Option<AtomId>; 4]>::try_from(order).ok()?;
+                    Some((center, order, clockwise(molecule, center, &order)?))
+                })
+                .collect(),
+        )
+    }
+
+    /// Swap the wedges and hashes of every centre that now reads the other way.
+    pub fn restore(&self, molecule: &mut Molecule2D) {
+        for (center, order, wanted) in &self.0 {
+            if clockwise(molecule, *center, order).is_none_or(|drawn| drawn == *wanted) {
+                continue;
+            }
+            for bond in molecule.bonds.iter_mut().filter(|bond| bond.a == *center) {
+                bond.stereo = match bond.stereo {
+                    BondStereo::Wedge => BondStereo::Hash,
+                    BondStereo::Hash => BondStereo::Wedge,
+                    other => other,
+                };
+            }
+        }
+    }
+}
+
+/// Lay `molecule` out with its double bonds as `sides` says.
+///
+/// With `keep`, every component goes back where it was drawn; without, the coordinates are
+/// taken as meaningless and the components are placed side by side, each along its width.
+pub(crate) fn arrange(molecule: &mut Molecule2D, sides: &[Side], keep: bool) {
+    let graph = Graph::of(molecule);
+    let before = molecule
         .atoms
         .iter()
-        .enumerate()
-        .map(|(index, atom)| (atom.id, index))
-        .collect::<HashMap<_, _>>();
-    let mut adjacency = vec![Vec::<usize>::new(); count];
-    for bond in &molecule.bonds {
-        let (Some(a), Some(b)) = (index.get(&bond.a), index.get(&bond.b)) else {
-            continue;
-        };
-        adjacency[*a].push(*b);
-        adjacency[*b].push(*a);
+        .map(|atom| {
+            let [x, y, _] = atom.position;
+            if x.is_finite() && y.is_finite() {
+                [x, y]
+            } else {
+                [0.0, 0.0]
+            }
+        })
+        .collect::<Vec<_>>();
+    let systems = rings::Systems::of(molecule, &graph);
+    let mut points = vec![None::<Point>; graph.len()];
+    let components = graph.components();
+    for component in &components {
+        grow(&graph, &systems, component, &mut points);
     }
+    for (atom, point) in molecule.atoms.iter_mut().zip(&points) {
+        let [x, y] = point.unwrap_or([0.0, 0.0]);
+        atom.position[0] = x;
+        atom.position[1] = y;
+    }
+    for side in sides {
+        if same_side(molecule, side.a, side.b, side.near, side.far).is_some_and(|drawn| drawn != side.together) {
+            mirror_side(molecule, side.a, side.b);
+        }
+    }
+    let mut points = positions(molecule);
+    for component in &components {
+        declash::separate(&graph, component, &mut points);
+    }
+    if keep {
+        for component in &components {
+            lay_over(component, &before, &mut points);
+        }
+        push_apart(&components, &mut points);
+    } else {
+        for component in &components {
+            lay_flat(component, &mut points);
+        }
+        pack(&components, &mut points);
+    }
+    for (atom, [x, y]) in molecule.atoms.iter_mut().zip(points) {
+        if x.is_finite() && y.is_finite() {
+            atom.position[0] = x;
+            atom.position[1] = y;
+        }
+    }
+}
 
-    let rings = molecule
-        .rings()
-        .into_iter()
-        .filter_map(|ring| {
-            let atoms = ring
+fn positions(molecule: &Molecule2D) -> Vec<Point> {
+    molecule
+        .atoms
+        .iter()
+        .map(|atom| [atom.position[0], atom.position[1]])
+        .collect()
+}
+
+/// The molecule by atom index.
+struct Graph {
+    around: Vec<Vec<usize>>,
+    /// Bonds as index pairs, with whether a branch may turn about them.
+    bonds: Vec<(usize, usize, bool)>,
+    hydrogen: Vec<bool>,
+    /// Atoms whose bonds are in line: a triple bond or two double bonds.
+    linear: Vec<bool>,
+}
+
+impl Graph {
+    fn of(molecule: &Molecule2D) -> Self {
+        let index = molecule
+            .atoms
+            .iter()
+            .enumerate()
+            .map(|(index, atom)| (atom.id, index))
+            .collect::<HashMap<_, _>>();
+        let count = molecule.atoms.len();
+        let mut around = vec![Vec::new(); count];
+        let mut bonds = Vec::new();
+        let mut pi = vec![0; count];
+        for bond in &molecule.bonds {
+            let (Some(&a), Some(&b)) = (index.get(&bond.a), index.get(&bond.b)) else {
+                continue;
+            };
+            if a == b {
+                continue;
+            }
+            around[a].push(b);
+            around[b].push(a);
+            bonds.push((a, b, bond.order != BondOrder::Double));
+            let order = match bond.order {
+                BondOrder::Double => 1,
+                BondOrder::Triple => 2,
+                _ => 0,
+            };
+            pi[a] += order;
+            pi[b] += order;
+        }
+        Self {
+            linear: (0..count)
+                .map(|atom| pi[atom] >= 2 && around[atom].len() == 2)
+                .collect(),
+            hydrogen: molecule
                 .atoms
                 .iter()
-                .filter_map(|atom| index.get(atom).copied())
-                .collect::<Vec<_>>();
-            (atoms.len() >= 3).then_some(atoms)
-        })
-        .collect::<Vec<_>>();
-    let (system_rings, atom_system) = ring_systems(&rings, count);
-    let mut points = vec![None::<[f64; 2]>; count];
-    let mut system_placed = vec![false; system_rings.len()];
-    let mut queue = VecDeque::<usize>::new();
-
-    while let Some(seed) = (0..count)
-        .find(|atom| points[*atom].is_none() && atom_system[*atom].is_some())
-        .or_else(|| points.iter().position(Option::is_none))
-    {
-        // Each disconnected component starts at the origin; the packing pass below moves
-        // it to its final position.
-        let component = collect_component(seed, &adjacency, &points);
-        if component.len() > 1 && component.iter().all(|atom| atom_system[*atom].is_none()) {
-            layout_acyclic_component(&component, &adjacency, &mut points);
-            continue;
+                .map(|atom| atom.element.atomic_number() == 1)
+                .collect(),
+            around,
+            bonds,
         }
-        let mut placed = Vec::new();
-        if let Some(system) = atom_system[seed] {
-            if system_placed[system] {
-                points[seed] = Some([0.0, 0.0]);
-                placed.push(seed);
-            } else {
-                let new = place_ring_system(
-                    system,
-                    &system_rings,
-                    &rings,
-                    &mut points,
-                    Some(seed),
-                    Some([0.0, 0.0]),
-                    0.0,
-                );
-                system_placed[system] = true;
-                placed.extend(new);
-                if points[seed].is_none() {
-                    points[seed] = Some([0.0, 0.0]);
-                    placed.push(seed);
-                }
-            }
+    }
+
+    fn len(&self) -> usize {
+        self.around.len()
+    }
+
+    fn length(&self, a: usize, b: usize) -> f64 {
+        if self.hydrogen[a] || self.hydrogen[b] {
+            HYDROGEN_LENGTH
         } else {
-            points[seed] = Some([0.0, 0.0]);
-            placed.push(seed);
+            BOND_LENGTH
         }
-        queue.clear();
-        queue.extend(placed);
-        while let Some(atom) = queue.pop_front() {
-            let Some(origin) = points[atom] else {
+    }
+
+    fn components(&self) -> Vec<Vec<usize>> {
+        let mut seen = vec![false; self.len()];
+        let mut components = Vec::new();
+        for start in 0..self.len() {
+            if seen[start] {
                 continue;
-            };
-            for neighbor in adjacency[atom].clone() {
-                if points[neighbor].is_some() {
-                    continue;
-                }
-                if let Some(system) = atom_system[neighbor] {
-                    if system_placed[system] {
-                        if points[neighbor].is_none() {
-                            points[neighbor] = Some(origin);
-                        }
-                        continue;
+            }
+            seen[start] = true;
+            let mut component = vec![start];
+            let mut at = 0;
+            while let Some(atom) = component.get(at).copied() {
+                at += 1;
+                for next in &self.around[atom] {
+                    if !std::mem::replace(&mut seen[*next], true) {
+                        component.push(*next);
                     }
-                    let direction =
-                        ring_entry_direction(&points, &adjacency, atom, neighbor, system, &system_rings, &rings);
-                    let entry = [
-                        origin[0] + BOND_LENGTH * direction.cos(),
-                        origin[1] + BOND_LENGTH * direction.sin(),
-                    ];
-                    let new = place_ring_system(
-                        system,
-                        &system_rings,
-                        &rings,
-                        &mut points,
-                        Some(neighbor),
-                        Some(entry),
-                        direction,
-                    );
-                    system_placed[system] = true;
-                    queue.extend(new);
-                } else {
-                    let direction = next_direction(&points, &adjacency, atom, BOND_LENGTH);
-                    points[neighbor] = Some([
-                        origin[0] + BOND_LENGTH * direction.cos(),
-                        origin[1] + BOND_LENGTH * direction.sin(),
-                    ]);
-                    queue.push_back(neighbor);
+                }
+            }
+            component.sort_unstable();
+            components.push(component);
+        }
+        components
+    }
+
+    /// The atom farthest from `start` within its component, the lowest one on a tie.
+    fn farthest(&self, start: usize) -> usize {
+        let mut distance = HashMap::from([(start, 0_usize)]);
+        let mut queue = VecDeque::from([start]);
+        let mut best = (0, start);
+        while let Some(atom) = queue.pop_front() {
+            let here = distance[&atom];
+            if here > best.0 || (here == best.0 && atom < best.1) {
+                best = (here, atom);
+            }
+            for next in &self.around[atom] {
+                if !distance.contains_key(next) {
+                    distance.insert(*next, here + 1);
+                    queue.push_back(*next);
                 }
             }
         }
+        best.1
     }
-
-    // A malformed or exotic ring system can leave an atom without a position. Put it
-    // next to any placed neighbour rather than returning a half-laid-out molecule.
-    while let Some(atom) = points.iter().position(Option::is_none) {
-        let neighbor = adjacency[atom].iter().copied().find(|other| points[*other].is_some());
-        let direction = neighbor.map_or(0.0, |parent| next_direction(&points, &adjacency, parent, BOND_LENGTH));
-        let origin = neighbor.and_then(|parent| points[parent]).unwrap_or([0.0, 0.0]);
-        points[atom] = Some([
-            origin[0] + BOND_LENGTH * direction.cos(),
-            origin[1] + BOND_LENGTH * direction.sin(),
-        ]);
-    }
-    let mut points = points
-        .into_iter()
-        .map(|point| point.unwrap_or([0.0, 0.0]))
-        .collect::<Vec<_>>();
-    pack_components(&mut points, &adjacency);
-    relocate_leaves(molecule, &adjacency, &mut points);
-    let center = centroid(&points);
-    for point in &mut points {
-        point[0] -= center[0];
-        point[1] -= center[1];
-    }
-    Some(points)
 }
 
-fn ring_systems(rings: &[Vec<usize>], count: usize) -> (Vec<Vec<usize>>, Vec<Option<usize>>) {
-    let mut parent = (0..rings.len()).collect::<Vec<_>>();
-    fn find(parent: &mut [usize], index: usize) -> usize {
-        if parent[index] != index {
-            parent[index] = find(parent, parent[index]);
-        }
-        parent[index]
-    }
-    for left in 0..rings.len() {
-        for right in (left + 1)..rings.len() {
-            if rings[left].iter().any(|atom| rings[right].contains(atom)) {
-                let a = find(&mut parent, left);
-                let b = find(&mut parent, right);
-                if a != b {
-                    parent[a] = b;
-                }
-            }
-        }
-    }
-    let mut groups = HashMap::<usize, Vec<usize>>::new();
-    for ring in 0..rings.len() {
-        let root = find(&mut parent, ring);
-        groups.entry(root).or_default().push(ring);
-    }
-    let mut systems = groups.into_values().collect::<Vec<_>>();
-    systems.sort_by_key(|rings| rings.iter().copied().min().unwrap_or(usize::MAX));
-    let mut atom_system = vec![None; count];
-    for (system, rings_in_system) in systems.iter().enumerate() {
-        for ring in rings_in_system {
-            for atom in &rings[*ring] {
-                if *atom < atom_system.len() {
-                    atom_system[*atom] = Some(system);
-                }
-            }
-        }
-    }
-    (systems, atom_system)
-}
-
-fn place_ring_system(
-    system: usize,
-    system_rings: &[Vec<usize>],
-    rings: &[Vec<usize>],
-    points: &mut [Option<[f64; 2]>],
-    entry_atom: Option<usize>,
-    entry_position: Option<[f64; 2]>,
-    direction: f64,
-) -> Vec<usize> {
-    let Some(system_ring_indices) = system_rings.get(system) else {
-        return Vec::new();
-    };
-    let entry_ring = entry_atom
-        .and_then(|atom| {
-            system_ring_indices
-                .iter()
-                .copied()
-                .find(|ring| rings[*ring].contains(&atom))
-        })
-        .unwrap_or(system_ring_indices[0]);
-    let ring = &rings[entry_ring];
-    let count = ring.len();
-    let mut placed = Vec::new();
-    if let Some(entry) = entry_atom {
-        let Some(position) = entry_position else {
-            return placed;
-        };
-        let position_index = ring.iter().position(|atom| *atom == entry).unwrap_or(0);
-        let radius = polygon_radius(count);
-        let center = [
-            position[0] + radius * direction.cos(),
-            position[1] + radius * direction.sin(),
-        ];
-        let start = direction + std::f64::consts::PI;
-        for step in 0..count {
-            let atom = ring[(position_index + step) % count];
-            if points[atom].is_none() {
-                let angle = start + std::f64::consts::TAU * step as f64 / count as f64;
-                points[atom] = Some([center[0] + radius * angle.cos(), center[1] + radius * angle.sin()]);
-                placed.push(atom);
-            }
-        }
-        if points[entry].is_none() {
-            points[entry] = Some(position);
-            placed.push(entry);
-        }
-    } else {
-        // A seeded ring system starts with a regular polygon around the origin.
-        let center = [0.0, 0.0];
-        let radius = polygon_radius(count);
-        let start = std::f64::consts::FRAC_PI_2;
-        for (step, atom) in ring.iter().enumerate() {
-            let atom = *atom;
-            let angle = start + std::f64::consts::TAU * step as f64 / count as f64;
-            points[atom] = Some([center[0] + radius * angle.cos(), center[1] + radius * angle.sin()]);
-            placed.push(atom);
-        }
-    }
-
-    let mut pending = system_ring_indices
+/// Place every atom of `component`.
+fn grow(graph: &Graph, systems: &rings::Systems, component: &[usize], points: &mut [Option<Point>]) {
+    let largest = component
         .iter()
-        .copied()
-        .filter(|ring| *ring != entry_ring)
-        .collect::<Vec<_>>();
-    while !pending.is_empty() {
-        let mut progress = false;
-        let mut next = Vec::new();
-        for ring_index in pending {
-            let ring = &rings[ring_index];
-            let placed_count = ring.iter().filter(|atom| points[**atom].is_some()).count();
-            if placed_count >= 2 {
-                let new = place_fused_ring(ring, points);
-                if new.is_empty() {
-                    next.push(ring_index);
-                } else {
-                    placed.extend(new);
-                    progress = true;
-                }
-            } else if placed_count == 1 {
-                let shared = *ring.iter().find(|atom| points[**atom].is_some()).expect("one placed");
-                let new = place_spiro_ring(ring, shared, points);
-                if new.is_empty() {
-                    next.push(ring_index);
-                } else {
-                    placed.extend(new);
-                    progress = true;
-                }
-            } else {
-                next.push(ring_index);
-            }
-        }
-        pending = next;
-        if !progress {
-            break;
-        }
-    }
-    // Last resort for an exotic ring system: attach the remaining atoms around a placed
-    // ring atom without overlaps.
-    for ring_index in pending {
-        for atom in &rings[ring_index] {
-            if points[*atom].is_some() {
-                continue;
-            }
-            let parent = ring_index.checked_sub(0).and_then(|_| {
-                rings[ring_index]
-                    .iter()
-                    .copied()
-                    .find(|candidate| points[*candidate].is_some())
-            });
-            if let Some(parent) = parent {
-                let direction: f64 = 0.0;
-                let origin = points[parent].expect("placed");
-                points[*atom] = Some([
-                    origin[0] + BOND_LENGTH * direction.cos(),
-                    origin[1] + BOND_LENGTH * direction.sin(),
-                ]);
-                placed.push(*atom);
-            }
-        }
-    }
-    placed
-}
-
-fn place_fused_ring(ring: &[usize], points: &mut [Option<[f64; 2]>]) -> Vec<usize> {
-    let count = ring.len();
-    let Some((first, second)) = (0..count).find_map(|index| {
-        let a = ring[index];
-        let b = ring[(index + 1) % count];
-        (points[a].is_some() && points[b].is_some()).then_some((index, (index + 1) % count))
-    }) else {
-        return Vec::new();
-    };
-    let p0 = points[ring[first]].expect("placed");
-    let p1 = points[ring[second]].expect("placed");
-    let edge = [p1[0] - p0[0], p1[1] - p0[1]];
-    let length = edge[0].hypot(edge[1]);
-    if length <= f64::EPSILON {
-        return Vec::new();
-    }
-    let midpoint = [(p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5];
-    let normal = [-edge[1] / length, edge[0] / length];
-    let apothem = length / (2.0 * (std::f64::consts::PI / count as f64).tan());
-    let candidates = [
-        [midpoint[0] + normal[0] * apothem, midpoint[1] + normal[1] * apothem],
-        [midpoint[0] - normal[0] * apothem, midpoint[1] - normal[1] * apothem],
-    ];
-    let center = candidates
-        .into_iter()
-        .max_by(|left, right| {
-            clearance(left, points, ring)
-                .partial_cmp(&clearance(right, points, ring))
-                .unwrap_or(std::cmp::Ordering::Equal)
-        })
-        .unwrap_or(midpoint);
-    let angle0 = (p0[1] - center[1]).atan2(p0[0] - center[0]);
-    let angle1 = (p1[1] - center[1]).atan2(p1[0] - center[0]);
-    let step = (second + count - first) % count;
-    let mut sign = if step == 1 {
-        wrap_signed(angle1 - angle0)
-    } else {
-        wrap_signed(angle0 - angle1)
-    };
-    if sign == 0.0 {
-        sign = 1.0;
-    }
-    let sign = if sign < 0.0 { -1.0 } else { 1.0 };
-    let radius = length / (2.0 * (std::f64::consts::PI / count as f64).sin());
-    let mut placed = Vec::new();
-    for step in 0..count {
-        let atom = ring[(first + step) % count];
-        if points[atom].is_some() {
-            continue;
-        }
-        let angle = angle0 + sign * std::f64::consts::TAU * step as f64 / count as f64;
-        points[atom] = Some([center[0] + radius * angle.cos(), center[1] + radius * angle.sin()]);
-        placed.push(atom);
-    }
-    placed
-}
-
-fn place_spiro_ring(ring: &[usize], shared: usize, points: &mut [Option<[f64; 2]>]) -> Vec<usize> {
-    let count = ring.len();
-    let Some(point) = points[shared] else {
-        return Vec::new();
-    };
-    let radius = polygon_radius(count);
-    let mut best = None;
-    for step in 0..24 {
-        let angle = std::f64::consts::TAU * step as f64 / 24.0;
-        let center = [point[0] + radius * angle.cos(), point[1] + radius * angle.sin()];
-        let mut score = f64::INFINITY;
-        for offset in 0..count {
-            let vertex = [
-                center[0]
-                    + radius
-                        * (angle + std::f64::consts::PI + std::f64::consts::TAU * offset as f64 / count as f64).cos(),
-                center[1]
-                    + radius
-                        * (angle + std::f64::consts::PI + std::f64::consts::TAU * offset as f64 / count as f64).sin(),
-            ];
-            for (index, other) in points.iter().enumerate() {
-                if ring.contains(&index) || other.is_none() {
-                    continue;
-                }
-                let other = other.expect("point");
-                score = score.min((vertex[0] - other[0]).hypot(vertex[1] - other[1]));
-            }
-        }
-        if best.is_none_or(|(best_score, _)| score > best_score) {
-            best = Some((score, angle));
-        }
-    }
-    let angle = best.map_or(0.0, |(_, angle)| angle);
-    let center = [point[0] + radius * angle.cos(), point[1] + radius * angle.sin()];
-    let start = angle + std::f64::consts::PI;
-    let shared_index = ring.iter().position(|atom| *atom == shared).unwrap_or(0);
-    let mut placed = Vec::new();
-    for step in 0..count {
-        let atom = ring[(shared_index + step) % count];
-        if points[atom].is_some() {
-            continue;
-        }
-        let vertex_angle = start + std::f64::consts::TAU * step as f64 / count as f64;
-        points[atom] = Some([
-            center[0] + radius * vertex_angle.cos(),
-            center[1] + radius * vertex_angle.sin(),
-        ]);
-        placed.push(atom);
-    }
-    placed
-}
-
-fn clearance(center: &[f64; 2], points: &[Option<[f64; 2]>], ring: &[usize]) -> f64 {
-    points
-        .iter()
-        .enumerate()
-        .filter(|(index, point)| point.is_some() && !ring.contains(index))
-        .map(|(_, point)| {
-            let point = point.expect("point");
-            (point[0] - center[0]).hypot(point[1] - center[1])
-        })
-        .fold(f64::INFINITY, f64::min)
-}
-
-fn collect_component(seed: usize, adjacency: &[Vec<usize>], points: &[Option<[f64; 2]>]) -> Vec<usize> {
-    let mut component = Vec::new();
-    let mut seen = vec![false; points.len()];
-    let mut stack = vec![seed];
-    seen[seed] = true;
-    while let Some(atom) = stack.pop() {
-        component.push(atom);
-        for next in &adjacency[atom] {
-            if !seen[*next] && points[*next].is_none() {
-                seen[*next] = true;
-                stack.push(*next);
-            }
-        }
-    }
-    component.sort_unstable();
-    component
-}
-
-fn layout_acyclic_component(component: &[usize], adjacency: &[Vec<usize>], points: &mut [Option<[f64; 2]>]) {
-    if component.is_empty() {
-        return;
-    }
-    if component.len() == 1 {
-        points[component[0]] = Some([0.0, 0.0]);
-        return;
-    }
-    let allowed = component.iter().copied().collect::<std::collections::HashSet<_>>();
-    let path = tree_diameter_path(component[0], &allowed, adjacency);
-    if path.len() >= 2 {
-        points[path[0]] = Some([0.0, 0.0]);
-        for step in 1..path.len() {
-            let previous = points[path[step - 1]].expect("placed path");
-            let angle = if (step - 1) % 2 == 0 {
-                std::f64::consts::FRAC_PI_6
-            } else {
-                -std::f64::consts::FRAC_PI_6
-            };
-            points[path[step]] = Some([
-                previous[0] + BOND_LENGTH * angle.cos(),
-                previous[1] + BOND_LENGTH * angle.sin(),
-            ]);
+        .filter_map(|atom| systems.of_atom[*atom])
+        .max_by_key(|system| (systems.shapes[*system].len(), std::cmp::Reverse(*system)));
+    let mut order = Vec::new();
+    if let Some(system) = largest {
+        for (atom, point) in &systems.shapes[system] {
+            points[*atom] = Some(*point);
+            order.push(*atom);
         }
     } else {
-        points[path.first().copied().unwrap_or(component[0])] = Some([0.0, 0.0]);
+        let start = graph.farthest(graph.farthest(component[0]));
+        points[start] = Some([0.0, 0.0]);
+        order.push(start);
     }
-    let mut queue = VecDeque::from(path);
-    while let Some(atom) = queue.pop_front() {
+    // The heavier branch of an atom goes straight on.
+    let weights = branch_weights(graph, &order);
+    let mut at = 0;
+    while let Some(atom) = order.get(at).copied() {
+        at += 1;
         let Some(origin) = points[atom] else {
             continue;
         };
-        for neighbor in adjacency[atom].clone() {
-            if !allowed.contains(&neighbor) || points[neighbor].is_some() {
-                continue;
-            }
-            let direction = next_direction(points, adjacency, atom, BOND_LENGTH);
-            points[neighbor] = Some([
-                origin[0] + BOND_LENGTH * direction.cos(),
-                origin[1] + BOND_LENGTH * direction.sin(),
-            ]);
-            queue.push_back(neighbor);
-        }
-    }
-    // A component with no path (should be impossible for a connected acyclic graph) still
-    // gets every atom placed.
-    for atom in component {
-        if points[*atom].is_none() {
-            points[*atom] = Some([0.0, 0.0]);
-        }
-    }
-}
-
-fn tree_diameter_path(
-    start: usize,
-    allowed: &std::collections::HashSet<usize>,
-    adjacency: &[Vec<usize>],
-) -> Vec<usize> {
-    let (farthest, _) = farthest_atom(start, allowed, adjacency);
-    let (other, parent) = farthest_atom(farthest, allowed, adjacency);
-    let mut path = vec![other];
-    let mut current = other;
-    while let Some(previous) = parent[current] {
-        path.push(previous);
-        current = previous;
-    }
-    path.reverse();
-    path
-}
-
-fn farthest_atom(
-    start: usize,
-    allowed: &std::collections::HashSet<usize>,
-    adjacency: &[Vec<usize>],
-) -> (usize, Vec<Option<usize>>) {
-    let mut parent = vec![None; adjacency.len()];
-    let mut seen = vec![false; adjacency.len()];
-    let mut last = start;
-    let mut queue = VecDeque::from([start]);
-    seen[start] = true;
-    while let Some(atom) = queue.pop_front() {
-        last = atom;
-        for neighbor in &adjacency[atom] {
-            if allowed.contains(neighbor) && !seen[*neighbor] {
-                seen[*neighbor] = true;
-                parent[*neighbor] = Some(atom);
-                queue.push_back(*neighbor);
-            }
-        }
-    }
-    (last, parent)
-}
-
-fn ring_entry_direction(
-    points: &[Option<[f64; 2]>],
-    adjacency: &[Vec<usize>],
-    atom: usize,
-    entry_atom: usize,
-    system: usize,
-    systems: &[Vec<usize>],
-    rings: &[Vec<usize>],
-) -> f64 {
-    let Some(origin) = points[atom] else {
-        return 0.0;
-    };
-    let mut candidates = Vec::new();
-    for neighbor in &adjacency[atom] {
-        if let Some(point) = points[*neighbor] {
-            let angle = (point[1] - origin[1]).atan2(point[0] - origin[0]);
-            candidates.push(normalize_angle(angle + CHAIN_ANGLE));
-            candidates.push(normalize_angle(angle - CHAIN_ANGLE));
-        }
-    }
-    let reach = BOND_LENGTH + ring_system_radius(system, systems, rings);
-    candidates.push(next_direction(points, adjacency, atom, reach));
-    // Crowded ring systems need a direction that clears every new vertex, not only the
-    // 120° candidates; include the full circle as a fallback.
-    for step in 0..24 {
-        candidates.push(std::f64::consts::TAU * step as f64 / 24.0);
-    }
-    candidates.sort_by(f64::total_cmp);
-    candidates.dedup_by(|left, right| (*left - *right).abs() < 1.0e-9);
-    let mut best: Option<(f64, f64)> = None;
-    for direction in candidates {
-        let entry = [
-            origin[0] + BOND_LENGTH * direction.cos(),
-            origin[1] + BOND_LENGTH * direction.sin(),
-        ];
-        let mut trial = points.to_vec();
-        let new = place_ring_system(
-            system,
-            systems,
-            rings,
-            &mut trial,
-            Some(entry_atom),
-            Some(entry),
-            direction,
-        );
-        if new.is_empty() {
-            continue;
-        }
-        let mut clearance = f64::INFINITY;
-        for atom in &new {
-            let Some(point) = trial[*atom] else {
-                continue;
-            };
-            for (other, existing) in trial.iter().enumerate() {
-                if new.contains(&other) || existing.is_none() {
-                    continue;
-                }
-                let existing = existing.expect("placed");
-                clearance = clearance.min((point[0] - existing[0]).hypot(point[1] - existing[1]));
-            }
-        }
-        if best.is_none_or(|(best_clearance, _)| clearance > best_clearance + 1.0e-9) {
-            best = Some((clearance, direction));
-        }
-    }
-    best.map_or_else(
-        || next_direction(points, adjacency, atom, reach),
-        |(_, direction)| direction,
-    )
-}
-
-fn next_direction(points: &[Option<[f64; 2]>], adjacency: &[Vec<usize>], atom: usize, reach: f64) -> f64 {
-    let Some(origin) = points[atom] else {
-        return 0.0;
-    };
-    let directions = adjacency[atom]
-        .iter()
-        .filter_map(|neighbor| points[*neighbor])
-        .map(|neighbor| (neighbor[1] - origin[1]).atan2(neighbor[0] - origin[0]))
-        .collect::<Vec<_>>();
-    if directions.is_empty() {
-        let others = points
+        let mut children = graph.around[atom]
             .iter()
-            .enumerate()
-            .filter(|(index, point)| *index != atom && point.is_some())
-            .map(|(_, point)| point.expect("point"))
+            .copied()
+            .filter(|next| points[*next].is_none())
             .collect::<Vec<_>>();
-        if others.is_empty() {
-            return 0.0;
-        }
-        let center = centroid(&others);
-        let away = [origin[0] - center[0], origin[1] - center[1]];
-        return if away[0].hypot(away[1]) <= f64::EPSILON {
-            0.0
-        } else {
-            away[1].atan2(away[0])
-        };
-    }
-    let crowded = directions.len() >= 3;
-    let offsets = if crowded {
-        vec![
-            -std::f64::consts::PI,
-            -5.0 * std::f64::consts::FRAC_PI_6,
-            -2.0 * std::f64::consts::FRAC_PI_3,
-            -std::f64::consts::FRAC_PI_2,
-            -std::f64::consts::FRAC_PI_3,
-            std::f64::consts::FRAC_PI_3,
-            std::f64::consts::FRAC_PI_2,
-            2.0 * std::f64::consts::FRAC_PI_3,
-            5.0 * std::f64::consts::FRAC_PI_6,
-            std::f64::consts::PI,
-        ]
-    } else {
-        vec![-CHAIN_ANGLE, CHAIN_ANGLE]
-    };
-    let mut candidates = Vec::<(f64, f64, f64)>::new();
-    for direction in &directions {
-        for offset in &offsets {
-            let candidate = normalize_angle(direction + offset);
-            let separation = directions
-                .iter()
-                .map(|existing| angle_distance(candidate, *existing))
-                .fold(f64::INFINITY, f64::min);
-            let probe = [origin[0] + reach * candidate.cos(), origin[1] + reach * candidate.sin()];
-            let clear = points
-                .iter()
-                .enumerate()
-                .filter(|(index, point)| *index != atom && point.is_some())
-                .map(|(_, point)| {
-                    let point = point.expect("point");
-                    (point[0] - probe[0]).hypot(point[1] - probe[1])
-                })
-                .fold(f64::INFINITY, f64::min);
-            candidates.push((separation, clear, candidate));
-        }
-    }
-    const MIN_SEPARATION: f64 = std::f64::consts::FRAC_PI_3;
-    let usable = candidates
-        .iter()
-        .filter(|(separation, _, _)| *separation >= MIN_SEPARATION - 1.0e-9)
-        .copied()
-        .collect::<Vec<_>>();
-    let pool = if usable.is_empty() { candidates } else { usable };
-    let mut best: Option<(f64, f64, f64)> = None;
-    for (separation, clear, candidate) in pool {
-        let better = if crowded {
-            // Crowded centres care most about not drawing two bonds through each other.
-            clear > best.map_or(f64::NEG_INFINITY, |(_, clear, _)| clear) + 1.0e-9
-                || (best.is_some_and(|(_, best_clear, _)| (clear - best_clear).abs() <= 1.0e-9)
-                    && best.is_some_and(|(best_separation, _, best_angle)| {
-                        separation > best_separation + 1.0e-9
-                            || ((separation - best_separation).abs() <= 1.0e-9 && candidate < best_angle)
-                    }))
-        } else {
-            best.is_none_or(|(best_separation, best_clear, best_angle)| {
-                separation > best_separation + 1.0e-9
-                    || ((separation - best_separation).abs() <= 1.0e-9
-                        && (clear > best_clear + 1.0e-9
-                            || ((clear - best_clear).abs() <= 1.0e-9 && candidate < best_angle)))
-            })
-        };
-        if better {
-            best = Some((separation, clear, candidate));
-        }
-    }
-    best.map_or(0.0, |(_, _, angle)| angle)
-}
-
-fn ring_system_radius(system: usize, systems: &[Vec<usize>], rings: &[Vec<usize>]) -> f64 {
-    systems
-        .get(system)
-        .map(|system| {
-            system
-                .iter()
-                .map(|ring| polygon_radius(rings[*ring].len()))
-                .fold(0.0, f64::max)
-        })
-        .unwrap_or(0.0)
-}
-
-fn polygon_radius(count: usize) -> f64 {
-    if count < 3 {
-        return BOND_LENGTH;
-    }
-    BOND_LENGTH / (2.0 * (std::f64::consts::PI / count as f64).sin())
-}
-
-fn relocate_leaves(molecule: &Molecule2D, adjacency: &[Vec<usize>], points: &mut [[f64; 2]]) {
-    // Two passes let two terminal branches that landed on the same point move apart.
-    for _ in 0..2 {
-        for (index, atom) in molecule.atoms.iter().enumerate() {
-            if adjacency[index].len() != 1 || adjacency.len() == 2 {
-                continue;
-            }
-            let parent = adjacency[index][0];
-            let origin = points[parent];
-            let bond = if atom.element.atomic_number() == 1 {
-                1.2
-            } else {
-                BOND_LENGTH
+        children.sort_by_key(|child| (std::cmp::Reverse(weights[*child]), *child));
+        children.dedup();
+        let mut directions = open_directions(graph, systems, points, atom, children.len());
+        for child in children {
+            // The freest direction for the heaviest child.
+            let freedom = |direction: f64| {
+                let probe = polar(origin, BOND_LENGTH, direction);
+                nearest(points, atom, probe).min(2.7 * BOND_LENGTH)
             };
-            if atom.element.atomic_number() == 1 {
-                let delta = [points[index][0] - origin[0], points[index][1] - origin[1]];
-                let length = delta[0].hypot(delta[1]);
-                if length > f64::EPSILON {
-                    points[index] = [
-                        origin[0] + bond * delta[0] / length,
-                        origin[1] + bond * delta[1] / length,
-                    ];
+            let mut best = None::<(usize, f64)>;
+            for (slot, direction) in directions.iter().enumerate() {
+                let free = freedom(*direction);
+                if best.is_none_or(|(_, most)| free > most + 1e-6) {
+                    best = Some((slot, free));
                 }
             }
-            let current_clearance = points
-                .iter()
-                .enumerate()
-                .filter(|(other, _)| *other != index && *other != parent)
-                .map(|(_, point)| (point[0] - points[index][0]).hypot(point[1] - points[index][1]))
-                .fold(f64::INFINITY, f64::min);
-            if current_clearance > 1.0 {
-                continue;
-            }
-            let mut best = (f64::NEG_INFINITY, 0.0_f64);
-            for step in 0..36 {
-                let angle = std::f64::consts::TAU * step as f64 / 36.0;
-                let candidate = [origin[0] + bond * angle.cos(), origin[1] + bond * angle.sin()];
-                let clearance = points
-                    .iter()
-                    .enumerate()
-                    .filter(|(other, _)| *other != index && *other != parent)
-                    .map(|(_, point)| (point[0] - candidate[0]).hypot(point[1] - candidate[1]))
-                    .fold(f64::INFINITY, f64::min);
-                if clearance > best.0 + 1.0e-9 {
-                    best = (clearance, angle);
+            let Some((slot, _)) = best else {
+                break;
+            };
+            let direction = directions.remove(slot);
+            let spot = polar(origin, graph.length(atom, child), direction);
+            match systems.of_atom[child] {
+                Some(system) => order.extend(systems.attach(graph, system, child, spot, direction, points)),
+                None => {
+                    points[child] = Some(spot);
+                    order.push(child);
                 }
             }
-            let angle = best.1;
-            points[index] = [origin[0] + bond * angle.cos(), origin[1] + bond * angle.sin()];
         }
     }
 }
 
-fn pack_components(points: &mut [[f64; 2]], adjacency: &[Vec<usize>]) {
-    let count = points.len();
-    let mut seen = vec![false; count];
-    let mut components = Vec::<Vec<usize>>::new();
-    for start in 0..count {
-        if seen[start] {
-            continue;
-        }
-        let mut component = Vec::new();
-        let mut stack = vec![start];
-        seen[start] = true;
-        while let Some(atom) = stack.pop() {
-            component.push(atom);
-            for next in &adjacency[atom] {
-                if !seen[*next] {
-                    seen[*next] = true;
-                    stack.push(*next);
-                }
+/// How many atoms hang from each atom when the component is walked from `roots`.
+fn branch_weights(graph: &Graph, roots: &[usize]) -> Vec<usize> {
+    let mut parent = vec![None; graph.len()];
+    let mut seen = vec![false; graph.len()];
+    for root in roots {
+        seen[*root] = true;
+    }
+    let mut order = roots.to_vec();
+    let mut at = 0;
+    while let Some(atom) = order.get(at).copied() {
+        at += 1;
+        for next in &graph.around[atom] {
+            if !std::mem::replace(&mut seen[*next], true) {
+                parent[*next] = Some(atom);
+                order.push(*next);
             }
         }
-        component.sort_unstable();
-        components.push(component);
     }
-    components.sort_by_key(|component| component[0]);
-    let mut cursor = 0.0;
-    for component in components {
-        let min_x = component
-            .iter()
-            .map(|atom| points[*atom][0])
-            .fold(f64::INFINITY, f64::min);
-        let max_x = component
-            .iter()
-            .map(|atom| points[*atom][0])
-            .fold(f64::NEG_INFINITY, f64::max);
-        let shift = cursor - min_x;
-        for atom in &component {
-            points[*atom][0] += shift;
+    let mut weights = vec![1; graph.len()];
+    for atom in order.iter().rev() {
+        if let Some(parent) = parent[*atom] {
+            weights[parent] += weights[*atom];
         }
-        cursor += max_x - min_x + COMPONENT_GAP;
     }
-    let min_x = points.iter().map(|point| point[0]).fold(f64::INFINITY, f64::min);
-    let max_x = points.iter().map(|point| point[0]).fold(f64::NEG_INFINITY, f64::max);
-    let shift = -(min_x + max_x) * 0.5;
-    for point in points {
-        point[0] += shift;
+    weights
+}
+
+/// Directions for `count` new bonds of `atom`: evenly inside its widest gap, or at 120° to
+/// its only bond. The second case gives both sides to choose from.
+fn open_directions(
+    graph: &Graph,
+    systems: &rings::Systems,
+    points: &[Option<Point>],
+    atom: usize,
+    count: usize,
+) -> Vec<f64> {
+    let Some(origin) = points[atom] else {
+        return Vec::new();
+    };
+    if count == 0 {
+        return Vec::new();
+    }
+    let taken = graph.around[atom]
+        .iter()
+        .filter_map(|next| Some((*next, angle_to(origin, points[*next]?))))
+        .collect::<Vec<_>>();
+    match taken.as_slice() {
+        [] if count == 1 => vec![std::f64::consts::FRAC_PI_6],
+        [] => (0..count)
+            .map(|slot| std::f64::consts::FRAC_PI_6 + std::f64::consts::TAU * slot as f64 / count as f64)
+            .collect(),
+        [(_, only)] if count == 1 && !graph.linear[atom] => {
+            let turn = 2.0 * std::f64::consts::FRAC_PI_3;
+            vec![only + turn, only - turn]
+        }
+        taken => {
+            let (from, width) = systems.widest_gap(atom, taken);
+            (1..=count)
+                .map(|slot| from + width * slot as f64 / (count + 1) as f64)
+                .collect()
+        }
     }
 }
 
-fn first_bond_angle(molecule: &Molecule2D, points: &[[f64; 2]]) -> Option<f64> {
-    let index = molecule
-        .atoms
+fn nearest(points: &[Option<Point>], except: usize, probe: Point) -> f64 {
+    points
         .iter()
         .enumerate()
-        .map(|(index, atom)| (atom.id, index))
-        .collect::<HashMap<_, _>>();
-    for bond in &molecule.bonds {
-        if let (Some(a), Some(b)) = (index.get(&bond.a), index.get(&bond.b)) {
-            let delta = [points[*b][0] - points[*a][0], points[*b][1] - points[*a][1]];
-            if delta[0].hypot(delta[1]) > 1.0e-6 {
-                return Some(delta[1].atan2(delta[0]));
+        .filter(|(index, _)| *index != except)
+        .filter_map(|(_, point)| *point)
+        .map(|point| distance(point, probe))
+        .fold(f64::INFINITY, f64::min)
+}
+
+/// Turn, and mirror if it fits better, a component onto where it was drawn.
+fn lay_over(component: &[usize], before: &[Point], points: &mut [Point]) {
+    let from = centroid(component, points);
+    let to = centroid(component, before);
+    let fit = |mirror: f64| {
+        let (mut dot, mut cross) = (0.0, 0.0);
+        for atom in component {
+            let [x, y] = [mirror * (points[*atom][0] - from[0]), points[*atom][1] - from[1]];
+            let [u, v] = [before[*atom][0] - to[0], before[*atom][1] - to[1]];
+            dot += x * u + y * v;
+            cross += x * v - y * u;
+        }
+        (dot.hypot(cross), cross.atan2(dot))
+    };
+    let (straight, mirrored) = (fit(1.0), fit(-1.0));
+    let (mirror, angle) = if mirrored.0 > straight.0 * (1.0 + 1e-9) {
+        (-1.0, mirrored.1)
+    } else {
+        (1.0, straight.1)
+    };
+    let (sine, cosine) = angle.sin_cos();
+    for atom in component {
+        let [x, y] = [mirror * (points[*atom][0] - from[0]), points[*atom][1] - from[1]];
+        points[*atom] = [to[0] + x * cosine - y * sine, to[1] + x * sine + y * cosine];
+    }
+}
+
+/// Turn a component by steps of 30° so that it is wider than tall.
+fn lay_flat(component: &[usize], points: &mut [Point]) {
+    let turned = |step: u32, point: Point| {
+        let (sine, cosine) = (f64::from(step) * std::f64::consts::FRAC_PI_6).sin_cos();
+        [point[0] * cosine - point[1] * sine, point[0] * sine + point[1] * cosine]
+    };
+    let height = |step: u32| {
+        let (low, high) = component
+            .iter()
+            .map(|atom| turned(step, points[*atom])[1])
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), y| {
+                (low.min(y), high.max(y))
+            });
+        high - low
+    };
+    let mut best = (0, height(0));
+    for step in 1..6 {
+        let tall = height(step);
+        // A drawing that is as tall either way stays as it was built.
+        if tall < best.1 - 0.4 {
+            best = (step, tall);
+        }
+    }
+    for atom in component {
+        points[*atom] = turned(best.0, points[*atom]);
+    }
+}
+
+/// Put the components side by side, centred on the origin.
+fn pack(components: &[Vec<usize>], points: &mut [Point]) {
+    let mut cursor = 0.0;
+    for component in components {
+        let [low, high] = bounds(component, points);
+        let shift = [cursor - low[0], -f64::midpoint(low[1], high[1])];
+        for atom in component {
+            points[*atom] = [points[*atom][0] + shift[0], points[*atom][1] + shift[1]];
+        }
+        cursor += high[0] - low[0] + COMPONENT_GAP;
+    }
+    let every = (0..points.len()).collect::<Vec<_>>();
+    let center = centroid(&every, points);
+    for point in points {
+        *point = [point[0] - center[0], point[1] - center[1]];
+    }
+}
+
+/// Move a component to the right until it is clear of the ones before it.
+fn push_apart(components: &[Vec<usize>], points: &mut [Point]) {
+    for (index, component) in components.iter().enumerate() {
+        for _ in 0..components.len() {
+            let [low, high] = bounds(component, points);
+            let obstacle = components[..index].iter().find_map(|other| {
+                let [other_low, other_high] = bounds(other, points);
+                let boxes_meet = (0..2)
+                    .all(|axis| low[axis] - TOO_CLOSE < other_high[axis] && other_low[axis] - TOO_CLOSE < high[axis]);
+                let meet = boxes_meet
+                    && component
+                        .iter()
+                        .any(|a| other.iter().any(|b| distance(points[*a], points[*b]) < TOO_CLOSE));
+                meet.then_some(other_high[0])
+            });
+            let Some(edge) = obstacle else {
+                break;
+            };
+            let shift = edge + COMPONENT_GAP - low[0];
+            for atom in component {
+                points[*atom][0] += shift;
             }
         }
     }
-    None
 }
 
-fn centroid(points: &[[f64; 2]]) -> [f64; 2] {
-    if points.is_empty() {
-        return [0.0; 2];
-    }
-    let mut sum = [0.0; 2];
-    for point in points {
-        sum[0] += point[0];
-        sum[1] += point[1];
-    }
-    [sum[0] / points.len() as f64, sum[1] / points.len() as f64]
+fn bounds(component: &[usize], points: &[Point]) -> [Point; 2] {
+    component
+        .iter()
+        .fold([[f64::INFINITY; 2], [f64::NEG_INFINITY; 2]], |[low, high], atom| {
+            let [x, y] = points[*atom];
+            [[low[0].min(x), low[1].min(y)], [high[0].max(x), high[1].max(y)]]
+        })
 }
 
-fn normalize_angle(angle: f64) -> f64 {
-    angle.rem_euclid(std::f64::consts::TAU)
+fn centroid(component: &[usize], points: &[Point]) -> Point {
+    let sum = component.iter().fold([0.0; 2], |sum, atom| {
+        [sum[0] + points[*atom][0], sum[1] + points[*atom][1]]
+    });
+    sum.map(|value| value / component.len().max(1) as f64)
 }
 
-fn wrap_signed(angle: f64) -> f64 {
-    let mut angle = angle.rem_euclid(std::f64::consts::TAU);
-    if angle > std::f64::consts::PI {
-        angle -= std::f64::consts::TAU;
-    }
-    angle
+fn polar(origin: Point, length: f64, angle: f64) -> Point {
+    [origin[0] + length * angle.cos(), origin[1] + length * angle.sin()]
 }
 
-fn angle_distance(a: f64, b: f64) -> f64 {
-    let distance = (a - b).rem_euclid(std::f64::consts::TAU);
-    distance.min(std::f64::consts::TAU - distance)
+fn angle_to(from: Point, to: Point) -> f64 {
+    (to[1] - from[1]).atan2(to[0] - from[0])
+}
+
+fn distance(a: Point, b: Point) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
+}
+
+/// Whether the segments `a`-`b` and `c`-`d` cross.
+fn cross(a: Point, b: Point, c: Point, d: Point) -> bool {
+    let turn = |a: Point, b: Point, c: Point| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    turn(a, b, c) * turn(a, b, d) < 0.0 && turn(c, d, a) * turn(c, d, b) < 0.0
 }
 
 #[cfg(test)]
@@ -1054,13 +688,7 @@ mod tests {
         let a = molecule.add_atom(carbon(), [4.0, 3.0, 0.0]);
         let b = molecule.add_atom(carbon(), [4.6, 3.2, 0.0]);
         molecule.add_bond(a, b, BondOrder::Single).expect("bond");
-        let before = centroid(
-            &molecule
-                .atoms
-                .iter()
-                .map(|atom| [atom.position[0], atom.position[1]])
-                .collect::<Vec<_>>(),
-        );
+        let before = centroid(&[0, 1], &positions(&molecule));
         optimize_layout(&mut molecule);
         let first = molecule.atoms.iter().map(|atom| atom.position).collect::<Vec<_>>();
         optimize_layout(&mut molecule);
@@ -1071,13 +699,7 @@ mod tests {
             .map(|(a, b)| (a[0] - b[0]).hypot(a[1] - b[1]))
             .fold(0.0_f64, f64::max);
         assert!(moved < 1.0e-9, "{moved}");
-        let after = centroid(
-            &molecule
-                .atoms
-                .iter()
-                .map(|atom| [atom.position[0], atom.position[1]])
-                .collect::<Vec<_>>(),
-        );
+        let after = centroid(&[0, 1], &positions(&molecule));
         assert!((before[0] - after[0]).abs() < 1.0e-9);
         assert!((before[1] - after[1]).abs() < 1.0e-9);
     }

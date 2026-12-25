@@ -201,7 +201,12 @@ fn show_elements_parameter_list(ui: &mut egui::Ui, app: &mut CircuitEditorUi, pa
                             let spec = param_unit_spec(elem.kind, idx);
                             let base_val = current_vals.get(idx).copied().unwrap_or(0.0);
                             let (scaled, mut prefix) = split_value_and_prefix(base_val, &spec);
-                            let mut draft = crate::js::number_to_string(scaled);
+                            let shown = crate::units::mantissa_text(scaled);
+                            let field = ui.scope_id().with(("ce_list_param", &elem_name, idx));
+                            // What is being typed is kept until the field is left: `1.` and
+                            // `4e-` are on the way to a number, not one yet.
+                            let typed = ui.data(|data| data.get_temp::<String>(field));
+                            let mut draft = typed.clone().unwrap_or_else(|| shown.clone());
 
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 4.0;
@@ -213,6 +218,7 @@ fn show_elements_parameter_list(ui: &mut egui::Ui, app: &mut CircuitEditorUi, pa
                                 let resp = ui
                                     .add(
                                         egui::TextEdit::singleline(&mut draft)
+                                            .id(field)
                                             .hint_text(pdef.short)
                                             .desired_width(64.0)
                                             .font(egui::TextStyle::Monospace)
@@ -223,7 +229,14 @@ fn show_elements_parameter_list(ui: &mut egui::Ui, app: &mut CircuitEditorUi, pa
                                 if resp.has_focus() || resp.clicked() {
                                     select_elem = Some(elem_name.clone());
                                 }
-                                if resp.changed()
+                                if resp.has_focus() {
+                                    ui.data_mut(|data| data.insert_temp(field, draft.clone()));
+                                } else if typed.is_some() {
+                                    ui.data_mut(|data| data.remove::<String>(field));
+                                }
+                                if resp.lost_focus()
+                                    && draft != shown
+                                    && !ui.input(|input| input.key_pressed(Key::Escape))
                                     && let Ok(v) = draft.trim().parse::<f64>()
                                     && v.is_finite()
                                     && let Some(slot) = current_vals.get_mut(idx)
@@ -281,7 +294,7 @@ fn show_elements_parameter_list(ui: &mut egui::Ui, app: &mut CircuitEditorUi, pa
         app.active_param_element = Some(id);
     }
     if let Some((id, vals)) = param_update {
-        app.editor.update_params(&id, &vals);
+        app.editor.edit_params(&id, &vals, false);
         app.active_param_element = Some(id);
         app.sync_dsl_draft();
     }

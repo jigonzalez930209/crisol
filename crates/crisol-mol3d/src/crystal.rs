@@ -6,6 +6,11 @@ use crate::math::Vec3;
 use crate::representation::vdw_radius;
 use crate::scene::{Bond3D, Mol3dScene};
 
+mod hull;
+mod planes;
+
+pub use planes::{miller_plane, miller_polygon};
+
 /// Direct and reciprocal cell vectors.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct CellAxes {
@@ -59,7 +64,7 @@ pub struct Polyhedron {
     pub vertices: Vec<AtomId>,
     /// World positions of the vertices.
     pub vertex_positions: Vec<Vec3>,
-    /// Edges as vertex-index pairs.
+    /// Edges as vertex-index pairs, without the diagonals that split a face.
     pub edges: Vec<(usize, usize)>,
     /// Triangular faces as vertex indices, counter-clockwise when seen from outside.
     pub faces: Vec<[usize; 3]>,
@@ -264,94 +269,21 @@ impl Mol3dScene {
             }
             let vertices = neighbors.iter().map(|atom| atom.id).collect::<Vec<_>>();
             let points = neighbors.iter().map(|atom| atom.position).collect::<Vec<_>>();
-            let faces = convex_hull_faces(&points, center.position);
-            if faces.is_empty() {
+            let hull = hull::convex_hull(&points, center.position);
+            if hull.triangles.is_empty() {
                 continue;
-            }
-            let mut edges = std::collections::BTreeSet::new();
-            for face in &faces {
-                for (a, b) in [(face[0], face[1]), (face[1], face[2]), (face[2], face[0])] {
-                    edges.insert((a.min(b), a.max(b)));
-                }
             }
             polyhedra.push(Polyhedron {
                 center: center.id,
                 center_position: center.position,
                 vertices,
                 vertex_positions: points,
-                edges: edges.into_iter().collect(),
-                faces,
+                edges: hull.edges.into_iter().collect(),
+                faces: hull.triangles,
             });
         }
         polyhedra
     }
-}
-
-/// The four corners of a `(hkl)` plane visualisation, centred in the cell.
-pub fn miller_plane(cell: UnitCell, h: i32, k: i32, l: i32) -> Option<[Vec3; 4]> {
-    let axes = CellAxes::new(cell);
-    let normal =
-        axes.reciprocal[0] * f64::from(h) + axes.reciprocal[1] * f64::from(k) + axes.reciprocal[2] * f64::from(l);
-    if normal.length() <= 1.0e-9 {
-        return None;
-    }
-    let normal = normal.normalized();
-    let center = (axes.a + axes.b + axes.c) * 0.5;
-    let center = center - normal * center.dot(normal);
-    let reference = if normal.dot(axes.a).abs() < 0.9 { axes.a } else { axes.b };
-    let u = (reference - normal * reference.dot(normal)).normalized();
-    let v = normal.cross(u);
-    let size = axes.a.length().max(axes.b.length()).max(axes.c.length()) * 0.75;
-    Some([
-        center - u * size - v * size,
-        center + u * size - v * size,
-        center + u * size + v * size,
-        center - u * size + v * size,
-    ])
-}
-
-/// Triangular faces of the convex hull of `points`, oriented away from `inside`.
-fn convex_hull_faces(points: &[Vec3], inside: Vec3) -> Vec<[usize; 3]> {
-    let mut faces = Vec::new();
-    let count = points.len();
-    for i in 0..count {
-        for j in (i + 1)..count {
-            for k in (j + 1)..count {
-                let normal = (points[j] - points[i]).cross(points[k] - points[i]);
-                if normal.length() <= 1.0e-8 {
-                    continue;
-                }
-                let oriented = points[i] - inside;
-                let sign = normal.dot(oriented).signum();
-                if sign == 0.0 {
-                    continue;
-                }
-                let mut coplanar = 0;
-                let mut outside = false;
-                for (index, point) in points.iter().enumerate() {
-                    if index == i || index == j || index == k {
-                        continue;
-                    }
-                    let side = normal.dot(*point - points[i]) * sign;
-                    if side > 1.0e-6 {
-                        outside = true;
-                        break;
-                    }
-                    if side.abs() <= 1.0e-6 {
-                        coplanar += 1;
-                    }
-                }
-                if outside {
-                    continue;
-                }
-                let face = if sign > 0.0 { [i, j, k] } else { [i, k, j] };
-                if !faces.contains(&face) && coplanar < 2 {
-                    faces.push(face);
-                }
-            }
-        }
-    }
-    faces
 }
 
 #[cfg(test)]

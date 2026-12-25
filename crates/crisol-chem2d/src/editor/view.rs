@@ -4,7 +4,7 @@ use crisol_chem_core::{AtomId, BondOrder, BondStereo, Element, SelectionMode};
 use egui::{CursorIcon, Event, Key, PointerButton, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::{AtomEditorState, Chem2dEditor, Chem2dResponse, Drag, EditorTool, normalized_label, selection_mode};
-use crate::history::Command;
+use crate::history::{Command, is_single_only};
 use crate::interact::{Hit, hit_test, select_lasso, select_rect};
 use crate::paint;
 use crate::templates::snap_angle;
@@ -35,8 +35,22 @@ impl Chem2dEditor {
         let size = vec2(available.x.max(240.0), available.y.max(200.0));
         let (viewport, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
         self.viewport = viewport;
-        if response.clicked() || response.drag_started() {
+        // A press on Space or Enter also counts as a click of a focused widget: only the
+        // mouse draws.
+        let clicked = response.clicked_by(PointerButton::Primary);
+        if clicked || response.drag_started() {
             response.request_focus();
+        }
+        if response.has_focus() {
+            // The arrows move the selection and Escape clears it: keep egui from using them
+            // to leave the editor.
+            let filter = egui::EventFilter {
+                horizontal_arrows: true,
+                vertical_arrows: true,
+                escape: true,
+                ..Default::default()
+            };
+            ui.memory_mut(|memory| memory.set_focus_lock_filter(response.id, filter));
         }
         let mut changed = false;
         let mut selection_changed = false;
@@ -65,8 +79,10 @@ impl Chem2dEditor {
         }
 
         if let Some(pointer) = pointer {
-            let scroll = ui.input(|input| input.smooth_scroll_delta.y);
-            if scroll != 0.0 {
+            let (scroll, pinch) = ui.input(|input| (input.smooth_scroll_delta.y, input.zoom_delta()));
+            if pinch != 1.0 {
+                self.camera.zoom_at(f64::from(pinch), pointer, viewport);
+            } else if scroll != 0.0 {
                 self.camera
                     .zoom_at((f64::from(scroll) * 0.002).exp(), pointer, viewport);
                 ui.ctx().input_mut(|input| input.smooth_scroll_delta = Vec2::ZERO);
@@ -287,7 +303,7 @@ impl Chem2dEditor {
                                 to_position: current,
                                 order: self.bond_order,
                                 element: self.draw_element,
-                                stereo: self.bond_stereo,
+                                stereo: self.tool_stereo(),
                             })
                             .is_ok()
                     {
@@ -297,9 +313,7 @@ impl Chem2dEditor {
             }
         }
 
-        if response.clicked()
-            && let Some(point) = world
-        {
+        if clicked && let Some(point) = world {
             let hit = hit_test(&self.document.molecule, point, tolerance);
             match self.tool {
                 EditorTool::Select => {
@@ -354,7 +368,7 @@ impl Chem2dEditor {
                                     to_position,
                                     order: self.bond_order,
                                     element: self.draw_element,
-                                    stereo: self.bond_stereo,
+                                    stereo: self.tool_stereo(),
                                 })
                                 .is_ok()
                         {
@@ -365,24 +379,34 @@ impl Chem2dEditor {
                     Some(Hit::Bond(bond)) => {
                         let before = self.selection.clone();
                         self.selection.select_bond(bond, SelectionMode::Replace);
-                        let order = match self.document.molecule.bonds.iter().find(|entry| entry.id == bond) {
-                            Some(entry) if entry.order == self.bond_order => {
-                                if self.bond_order == BondOrder::Single {
-                                    BondOrder::Double
-                                } else if self.bond_order == BondOrder::Double {
-                                    BondOrder::Single
-                                } else {
-                                    self.bond_order
-                                }
+                        let drawn = self
+                            .document
+                            .molecule
+                            .bond(bond)
+                            .map(|entry| (entry.order, entry.stereo));
+                        let stereo = self.tool_stereo();
+                        let edited = match drawn {
+                            // The same wedge again turns it around.
+                            Some((order, now))
+                                if stereo != BondStereo::None && now == stereo && order == self.bond_order =>
+                            {
+                                self.execute(&Command::ReverseBond { bond }).is_ok()
                             }
-                            _ => self.bond_order,
+                            Some((order, _)) => {
+                                let order = match (order, self.bond_order) {
+                                    // A plain bond tool goes from single to double and back.
+                                    (BondOrder::Single, BondOrder::Single) if stereo == BondStereo::None => {
+                                        BondOrder::Double
+                                    }
+                                    (BondOrder::Double, BondOrder::Double) => BondOrder::Single,
+                                    (_, chosen) => chosen,
+                                };
+                                let ordered = self.set_selected_bond_order(order).unwrap_or(false);
+                                self.set_selected_bond_stereo(stereo).unwrap_or(false) || ordered
+                            }
+                            None => false,
                         };
-                        if self.set_selected_bond_order(order).unwrap_or(false) {
-                            changed = true;
-                        }
-                        if self.set_selected_bond_stereo(self.bond_stereo).unwrap_or(false) {
-                            changed = true;
-                        }
+                        changed |= edited;
                         selection_changed |= self.selection != before;
                     }
                     None => {
@@ -395,7 +419,7 @@ impl Chem2dEditor {
                                 to_position: [point[0] + DRAW_BOND_LENGTH, point[1]],
                                 order: self.bond_order,
                                 element: self.draw_element,
-                                stereo: self.bond_stereo,
+                                stereo: self.tool_stereo(),
                             })
                             .is_ok()
                         {
@@ -445,10 +469,10 @@ impl Chem2dEditor {
                     }
                 }
                 EditorTool::AddRing(template) => {
-                    let result = if let Some(Hit::Atom(atom)) = hit {
-                        self.attach_ring(template, atom)
-                    } else {
-                        self.add_ring(template, point, 0.0)
+                    let result = match hit {
+                        Some(Hit::Atom(atom)) => self.attach_ring(template, atom),
+                        Some(Hit::Bond(bond)) => self.fuse_ring(template, bond),
+                        None => self.add_ring(template, point, 0.0),
                     };
                     if result.is_ok() {
                         changed = true;
@@ -511,6 +535,15 @@ impl Chem2dEditor {
             changed,
             selection_changed,
             hovered,
+        }
+    }
+
+    /// The drawing the bond tool gives. Only a single bond takes a wedge.
+    fn tool_stereo(&self) -> BondStereo {
+        if self.bond_order != BondOrder::Single && is_single_only(self.bond_stereo) {
+            BondStereo::None
+        } else {
+            self.bond_stereo
         }
     }
 
@@ -720,8 +753,8 @@ impl Chem2dEditor {
                 }
             }
             let mut stereo_applied = false;
+            // Over no bond, `H` and `W` are the elements hydrogen and tungsten.
             if let Some(stereo) = stereo {
-                self.bond_stereo = stereo;
                 if !self.selection.bonds().is_empty() {
                     if self.set_selected_bond_stereo(stereo).unwrap_or(false) {
                         changed = true;
@@ -966,18 +999,20 @@ impl Chem2dEditor {
                     .num_columns(2)
                     .spacing([8.0, 6.0])
                     .show(ui, |ui| {
-                        ui.label("Element");
-                        ui.text_edit_singleline(&mut state.symbol);
+                        let name = ui.label("Element").id;
+                        ui.text_edit_singleline(&mut state.symbol).labelled_by(name);
                         ui.end_row();
-                        ui.label("Isotope");
+                        let name = ui.label("Isotope").id;
                         ui.add(egui::DragValue::new(&mut state.isotope).range(0..=999))
+                            .labelled_by(name)
                             .on_hover_text("Mass number; 0 is the natural mixture");
                         ui.end_row();
-                        ui.label("Charge");
-                        ui.add(egui::DragValue::new(&mut state.charge).range(-15..=15));
+                        let name = ui.label("Charge").id;
+                        ui.add(egui::DragValue::new(&mut state.charge).range(-15..=15))
+                            .labelled_by(name);
                         ui.end_row();
-                        ui.label("Label");
-                        ui.text_edit_singleline(&mut state.label);
+                        let name = ui.label("Label").id;
+                        ui.text_edit_singleline(&mut state.label).labelled_by(name);
                         ui.end_row();
                     });
                 if Element::from_symbol(state.symbol.trim()).is_none() {

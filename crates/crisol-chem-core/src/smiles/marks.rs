@@ -25,7 +25,12 @@ pub(super) fn chirality(
     if !has_wedge(molecule, center) {
         return None;
     }
-    let hidden = implicit_hydrogens(molecule, center);
+    let hydrogens = implicit_hydrogens(molecule, center);
+    // The lone pair of a sulfoxide or a phosphine has the place of a hydrogen.
+    let lone_pair = hydrogens == 0
+        && tree.adjacency[atom].len() == 3
+        && matches!(molecule.atoms[atom].element.symbol(), "S" | "Se" | "P" | "As");
+    let hidden = hydrogens + usize::from(lone_pair);
     let id = |index: usize| Some(molecule.atoms[index].id);
     // The order a reader sees: the previous atom, the hydrogen in the brackets, the ring
     // closures, then the branches and the chain.

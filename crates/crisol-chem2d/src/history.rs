@@ -1,6 +1,6 @@
 //! Deterministic editing commands and undo/redo.
 
-use crisol_chem_core::{AtomId, BondId, BondOrder, BondStereo, ChemSelection, Element};
+use crisol_chem_core::{AtomId, Bond, BondId, BondOrder, BondStereo, ChemSelection, Element};
 
 use crate::Chem2dError;
 use crate::annotations::Annotation;
@@ -46,6 +46,11 @@ pub enum Command {
         bonds: Vec<BondId>,
         /// New order.
         order: BondOrder,
+    },
+    /// Reverse a bond, so that its wedge or hash starts at the other atom.
+    ReverseBond {
+        /// Bond to turn around.
+        bond: BondId,
     },
     /// Change bond stereochemistry.
     SetStereo {
@@ -158,6 +163,13 @@ pub enum Command {
         /// Atom the ring grows from.
         atom: AtomId,
     },
+    /// Fuse a ring template to a bond, which becomes one of its sides.
+    FuseRing {
+        /// Template to add.
+        template: RingTemplate,
+        /// Bond the ring shares.
+        bond: BondId,
+    },
     /// Add a zig-zag carbon chain.
     AddChain {
         /// First atom position.
@@ -183,7 +195,8 @@ pub enum Command {
         /// Angle in radians.
         radians: f64,
     },
-    /// Mirror a fragment across its centroid.
+    /// Mirror a fragment across its centroid. It stays the same molecule: the wedges and
+    /// hashes of its centres are swapped.
     MirrorFragment {
         /// Atoms to mirror.
         atoms: Vec<AtomId>,
@@ -257,7 +270,7 @@ impl Command {
                 let Some(entry) = document.molecule.bonds.iter_mut().find(|entry| entry.id == *bond) else {
                     return Err(Chem2dError::UnknownBond(*bond));
                 };
-                entry.order = *order;
+                set_order(entry, *order);
             }
             Self::SetBondOrders { bonds, order } => {
                 for bond in bonds {
@@ -267,9 +280,15 @@ impl Command {
                 }
                 for bond in bonds {
                     if let Some(entry) = document.molecule.bonds.iter_mut().find(|entry| entry.id == *bond) {
-                        entry.order = *order;
+                        set_order(entry, *order);
                     }
                 }
+            }
+            Self::ReverseBond { bond } => {
+                let Some(entry) = document.molecule.bonds.iter_mut().find(|entry| entry.id == *bond) else {
+                    return Err(Chem2dError::UnknownBond(*bond));
+                };
+                std::mem::swap(&mut entry.a, &mut entry.b);
             }
             Self::SetStereo { bond, stereo } => {
                 let Some(entry) = document.molecule.bonds.iter_mut().find(|entry| entry.id == *bond) else {
@@ -420,6 +439,20 @@ impl Command {
                     selection.select_atom(id, crisol_chem_core::SelectionMode::Add);
                 }
             }
+            Self::FuseRing { template, bond } => {
+                if document.molecule.bond(*bond).is_none() {
+                    return Err(Chem2dError::UnknownBond(*bond));
+                }
+                let bonds = document.molecule.bonds.len();
+                let ids = crate::templates::fuse_ring(&mut document.molecule, *template, *bond);
+                if document.molecule.bonds.len() == bonds {
+                    return Err(Chem2dError::Chemistry("the ring could not be fused".to_owned()));
+                }
+                selection.clear();
+                for id in ids {
+                    selection.select_atom(id, crisol_chem_core::SelectionMode::Add);
+                }
+            }
             Self::AttachRing { template, atom } => {
                 if document.molecule.atom(*atom).is_none() {
                     return Err(Chem2dError::UnknownAtom(*atom));
@@ -477,6 +510,7 @@ impl Command {
                     return Ok(());
                 }
                 let center = [sum[0] / count, sum[1] / count];
+                let centers = crate::layout::DrawnCenters::read(&document.molecule);
                 for id in atoms {
                     let Some(atom) = document.molecule.atom_mut(*id) else {
                         return Err(Chem2dError::UnknownAtom(*id));
@@ -487,6 +521,7 @@ impl Command {
                         atom.position[1] = 2.0 * center[1] - atom.position[1];
                     }
                 }
+                centers.restore(&mut document.molecule);
             }
             Self::ExpandSuperatom { pseudo } => {
                 let group = document.expand_superatom(*pseudo)?;
@@ -591,6 +626,19 @@ impl Command {
             }
         }
         Ok(())
+    }
+}
+
+/// Whether a drawing says something of single bonds only.
+pub(crate) fn is_single_only(stereo: BondStereo) -> bool {
+    matches!(stereo, BondStereo::Wedge | BondStereo::Hash | BondStereo::Wavy)
+}
+
+/// Change the order of a bond, which loses a wedge it cannot have.
+fn set_order(bond: &mut Bond, order: BondOrder) {
+    bond.order = order;
+    if order != BondOrder::Single && is_single_only(bond.stereo) {
+        bond.stereo = BondStereo::None;
     }
 }
 

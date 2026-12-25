@@ -147,7 +147,7 @@ pub(super) fn hit_test_connection(
             }
             (Some(fe), None) => (Some(fe), Vec::new(), PickerTargetMode::After),
             (None, Some(te)) => (Some(te), Vec::new(), PickerTargetMode::Before),
-            (None, None) => (None, Vec::new(), PickerTargetMode::Append),
+            (None, None) => between_groups(graph, &conn.from_node_id, &conn.to_node_id),
         };
 
         let hover = ConnectionHover {
@@ -164,6 +164,31 @@ pub(super) fn hit_test_connection(
     }
 
     best.map(|(_, h)| h)
+}
+
+/// Where an element dropped on the wire between two parallel groups goes: before the group
+/// that opens at its end, or after the one that closes at its start.
+fn between_groups(graph: &EditableGraph, from: &str, to: &str) -> (Option<String>, Vec<String>, PickerTargetMode) {
+    let (_, opened) = junction_degrees(graph, to);
+    let (closed, _) = junction_degrees(graph, from);
+    let (members, mode) = if opened >= 2 {
+        (
+            collect_branch_elements(graph, to, true),
+            PickerTargetMode::BeforeParallel,
+        )
+    } else if closed >= 2 {
+        (
+            collect_branch_elements(graph, from, false),
+            PickerTargetMode::AfterParallel,
+        )
+    } else {
+        (Vec::new(), PickerTargetMode::Append)
+    };
+    if members.is_empty() {
+        (None, members, PickerTargetMode::Append)
+    } else {
+        (None, members, mode)
+    }
 }
 
 pub(super) fn wire_distance_and_midpoint(p0: Pos2, p3: Pos2, style: ConnectionStyle, pt: Pos2) -> (f32, Pos2) {

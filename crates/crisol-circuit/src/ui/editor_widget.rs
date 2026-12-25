@@ -1,6 +1,6 @@
 //! Main [`CircuitEditorUi`] widget implementation combining canvas, interactions, toolbar, popovers, and sidebar.
 
-use egui::{Key, PointerButton, Rect, Stroke};
+use egui::{Key, PointerButton, Rect};
 
 use super::canvas::{CanvasOutput, ElementDragPreview, drop_target_at_pointer, hit_test_element, paint_circuit_canvas};
 use super::grid_view::show_circuit_grid;
@@ -15,9 +15,20 @@ impl CircuitEditorUi {
     /// Render the circuit editor into `ui` and handle all interactions for the active preset.
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let palette = UiPalette::for_mode(self.config.theme_mode);
+        ui.scope(|ui| {
+            palette.apply(ui, self.config.theme_mode);
+            self.show_themed(ui, &palette);
+        });
+    }
+
+    fn show_themed(&mut self, ui: &mut egui::Ui, palette: &UiPalette) {
+        let widget = ui.available_rect_before_wrap();
+        if let Some(pressed) = ui.input(|i| i.pointer.any_pressed().then(|| i.pointer.interact_pos()).flatten()) {
+            self.in_use = widget.contains(pressed);
+        }
 
         if self.config.plugins.toolbar {
-            show_toolbar(ui, self, &palette);
+            show_toolbar(ui, self, palette);
         }
 
         if self.config.plugins.grid_view && self.grid_view_open {
@@ -63,7 +74,8 @@ impl CircuitEditorUi {
                         .into_iter()
                         .find(|e| &e.name() == source_id)
                 {
-                    let drop_target = drop_target_at_pointer(&self.editor, avail, source_id, pointer_pos);
+                    let canvas = Rect::from_min_size(ui.next_widget_position(), egui::vec2(canvas_w, canvas_h));
+                    let drop_target = drop_target_at_pointer(&self.editor, canvas, source_id, pointer_pos);
                     options.drag_preview = Some(ElementDragPreview {
                         source_id: source_id.clone(),
                         source_kind: elem.kind,
@@ -78,14 +90,16 @@ impl CircuitEditorUi {
                     ui,
                     output.canvas_rect,
                     &zoom_level_label(self.editor.viewport().zoom),
-                    &palette,
+                    palette,
                 );
-                show_popovers(ui, self, output.canvas_rect, &palette);
+                show_popovers(ui, self, output.canvas_rect, palette);
             });
 
             if show_sidebar_panel {
-                ui.allocate_ui(egui::vec2(sidebar_w, canvas_h), |ui| {
-                    show_sidebar(ui, self, &palette);
+                // The row is horizontal; without its own layout the panel would be one too.
+                let column = egui::Layout::top_down(egui::Align::Min);
+                ui.allocate_ui_with_layout(egui::vec2(sidebar_w, canvas_h), column, |ui| {
+                    show_sidebar(ui, self, palette);
                 });
             }
         });
@@ -145,7 +159,7 @@ impl CircuitEditorUi {
             self.handle_pan_zoom(ui, output, rect);
         }
 
-        if self.config.plugins.keyboard {
+        if self.config.plugins.keyboard && self.in_use {
             self.handle_keyboard(ui);
         }
     }
@@ -218,6 +232,15 @@ impl CircuitEditorUi {
                     })
                     .collect()
             });
+            // The wheel and the pinch are used up here: a scroll area around the editor must
+            // not move too.
+            let pinch = ui.input(|i| i.events.iter().filter_map(pinch_factor).product::<f64>());
+            ui.input_mut(|i| i.smooth_scroll_delta = egui::Vec2::ZERO);
+            if (pinch - 1.0).abs() > f64::EPSILON {
+                let mut vc = ViewportController::new(self.editor.viewport());
+                vc.zoom(pinch, cx, cy);
+                self.editor.set_viewport(vc.state());
+            }
             for (unit, dy) in wheel_events {
                 let factor = match unit {
                     egui::MouseWheelUnit::Line | egui::MouseWheelUnit::Page => {
@@ -295,5 +318,10 @@ impl CircuitEditorUi {
     }
 }
 
-#[allow(dead_code)]
-fn _unused_stroke(_: Stroke) {}
+/// The zoom of a trackpad or touch pinch.
+fn pinch_factor(event: &egui::Event) -> Option<f64> {
+    match event {
+        egui::Event::Zoom(factor) => Some(f64::from(*factor)),
+        _ => None,
+    }
+}

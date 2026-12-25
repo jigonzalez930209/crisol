@@ -7,11 +7,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crisol_chem_core::stereo::{can_be_cis_or_trans, clockwise, same_side};
-use crisol_chem_core::{AtomId, BondOrder, BondStereo, BridgeError, Molecule, SciFormBridge, to_smiles_with_order};
+use crisol_chem_core::{AtomId, BondStereo, BridgeError, Molecule, SciFormBridge, to_smiles_with_order};
 
 use crate::document::Molecule2D;
 use crate::editor::Chem2dEditor;
-use crate::layout::optimize_layout;
+use crate::layout::{Side, arrange};
 use crate::smiles::stereo::{mark_center, mirror_side};
 
 /// What the caller has to do after [`StructureLink::sync`].
@@ -133,34 +133,37 @@ pub fn flatten(model: &Molecule, previous: &Molecule2D) -> Molecule2D {
         bond.stereo = BondStereo::None;
     }
     let mut drawn = Molecule2D::from_core(drawn);
+    let sides = model_sides(model, &drawn);
     if rearranged {
-        optimize_layout(&mut drawn);
+        arrange(&mut drawn, &sides, true);
     }
-    draw_double_bonds(model, &mut drawn);
+    for side in &sides {
+        if same_side(&drawn, side.a, side.b, side.near, side.far).is_some_and(|together| together != side.together) {
+            mirror_side(&mut drawn, side.a, side.b);
+        }
+    }
     draw_centers(model, &hydrogens, &mut drawn);
     drawn
 }
 
-fn draw_double_bonds(model: &Molecule, drawn: &mut Molecule2D) {
-    let doubles = drawn
+/// The cis or trans of the model's double bonds.
+fn model_sides(model: &Molecule, drawn: &Molecule2D) -> Vec<Side> {
+    let substituent = |end: AtomId, other: AtomId| drawn.neighbors(end).into_iter().find(|id| *id != other);
+    drawn
         .bonds
         .iter()
-        .filter(|bond| bond.order == BondOrder::Double)
-        .map(|bond| (bond.id, bond.a, bond.b))
-        .collect::<Vec<_>>();
-    for (bond, a, b) in doubles {
-        if !can_be_cis_or_trans(drawn, bond) {
-            continue;
-        }
-        let substituent = |end: AtomId, other: AtomId| drawn.neighbors(end).into_iter().find(|id| *id != other);
-        let (Some(near), Some(far)) = (substituent(a, b), substituent(b, a)) else {
-            continue;
-        };
-        let wanted = same_side(model, a, b, near, far);
-        if wanted.is_some() && same_side(drawn, a, b, near, far).is_some_and(|side| Some(side) != wanted) {
-            mirror_side(drawn, a, b);
-        }
-    }
+        .filter(|bond| can_be_cis_or_trans(drawn, bond.id))
+        .filter_map(|bond| {
+            let (near, far) = (substituent(bond.a, bond.b)?, substituent(bond.b, bond.a)?);
+            Some(Side {
+                a: bond.a,
+                b: bond.b,
+                near,
+                far,
+                together: same_side(model, bond.a, bond.b, near, far)?,
+            })
+        })
+        .collect()
 }
 
 /// Wedge the centres whose neighbours all differ.

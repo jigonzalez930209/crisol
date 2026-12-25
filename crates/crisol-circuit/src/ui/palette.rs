@@ -1,6 +1,6 @@
 //! UI colour palette and CSS colour parsing for the egui circuit editor.
 
-use egui::Color32;
+use egui::{Color32, Stroke};
 
 use crate::domain::ElementKind;
 use crate::render::{SymbolColorMode, ThemeMode, element_stroke_color};
@@ -93,6 +93,38 @@ impl UiPalette {
             grid: Color32::from_rgb(0x33, 0x41, 0x55),
             stroke: Color32::from_rgb(0xe2, 0xe8, 0xf0),
         }
+    }
+
+    /// Gives the standard widgets of `ui` the colours of this palette.
+    ///
+    /// The editor has its own light and dark theme, which need not be that of the
+    /// application: with the style of the application, labels could be light on white.
+    pub(super) fn apply(&self, ui: &mut egui::Ui, mode: ThemeMode) {
+        let mut visuals = match mode {
+            ThemeMode::Light => egui::Visuals::light(),
+            ThemeMode::Dark => egui::Visuals::dark(),
+        };
+        visuals.panel_fill = self.surface;
+        visuals.window_fill = self.surface;
+        visuals.window_stroke = Stroke::new(1.0, self.border);
+        visuals.extreme_bg_color = self.bg;
+        visuals.text_edit_bg_color = Some(self.bg);
+        visuals.selection.bg_fill = self.accent.gamma_multiply(0.35);
+        visuals.selection.stroke = Stroke::new(1.0, self.text);
+        let widgets = &mut visuals.widgets;
+        for (widget, fill, border) in [
+            (&mut widgets.noninteractive, self.surface, self.border),
+            (&mut widgets.inactive, self.surface_2, self.border),
+            (&mut widgets.hovered, self.hover, self.accent),
+            (&mut widgets.active, self.accent_subtle, self.accent),
+            (&mut widgets.open, self.accent_subtle, self.accent),
+        ] {
+            widget.bg_fill = fill;
+            widget.weak_bg_fill = fill;
+            widget.bg_stroke = Stroke::new(1.0, border);
+            widget.fg_stroke = Stroke::new(1.0, self.text);
+        }
+        *ui.visuals_mut() = visuals;
     }
 
     /// Stroke colour for an element kind under the given mode and colour mode.

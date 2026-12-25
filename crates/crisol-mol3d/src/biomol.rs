@@ -9,6 +9,9 @@ use crate::representation::vdw_radius;
 use crate::scene::{Atom3D, Mol3dScene};
 
 mod aromatic;
+mod backbone;
+
+pub use backbone::{backbone_traces, ribbon_mesh, ribbon_meshes};
 
 /// Secondary-structure assignment of one residue.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -84,144 +87,6 @@ pub struct Interaction {
     pub b: AtomId,
     /// Distance in Angstrom.
     pub distance: f64,
-}
-
-/// Extract CA traces from a biomolecular scene.
-pub fn backbone_traces(scene: &Mol3dScene) -> Vec<BackboneTrace> {
-    let mut chains = BTreeMap::<String, Vec<&Atom3D>>::new();
-    for atom in &scene.atoms {
-        let is_alpha = atom
-            .label
-            .as_deref()
-            .is_some_and(|label| label.eq_ignore_ascii_case("CA") || label.eq_ignore_ascii_case("Cα"));
-        if !is_alpha || atom.residue.is_none() {
-            continue;
-        }
-        let chain = atom
-            .residue
-            .as_ref()
-            .map_or_else(String::new, |residue| residue.chain.clone());
-        chains.entry(chain).or_default().push(atom);
-    }
-    let mut traces = Vec::new();
-    for (chain, mut atoms) in chains {
-        atoms.sort_by_key(|atom| atom.residue.as_ref().map_or(0, |residue| residue.number));
-        atoms.dedup_by_key(|atom| atom.residue.as_ref().map_or(0, |residue| residue.number));
-        if atoms.len() < 3 {
-            continue;
-        }
-        let points = atoms.iter().map(|atom| atom.position).collect::<Vec<_>>();
-        let residues = atoms
-            .iter()
-            .map(|atom| {
-                atom.residue.as_ref().map_or_else(
-                    || ("UNK".to_owned(), 0),
-                    |residue| (residue.name.clone(), residue.number),
-                )
-            })
-            .collect::<Vec<_>>();
-        let secondary = classify(&points);
-        traces.push(BackboneTrace {
-            chain,
-            points,
-            residues,
-            secondary,
-        });
-    }
-    traces
-}
-
-fn classify(points: &[Vec3]) -> Vec<SecondaryStructure> {
-    let mut assignment = vec![SecondaryStructure::Loop; points.len()];
-    for index in 1..points.len().saturating_sub(1) {
-        let span = (points[index + 1] - points[index - 1]).length();
-        assignment[index] = if span < 6.2 {
-            SecondaryStructure::Helix
-        } else if span > 6.6 {
-            SecondaryStructure::Sheet
-        } else {
-            SecondaryStructure::Loop
-        };
-    }
-    assignment
-}
-
-/// Build smooth ribbon strips for every CA trace.
-pub fn ribbon_meshes(scene: &Mol3dScene) -> Vec<RibbonMesh> {
-    backbone_traces(scene).iter().map(ribbon_mesh).collect()
-}
-
-/// Build one ribbon strip with Catmull-Rom smoothing.
-pub fn ribbon_mesh(trace: &BackboneTrace) -> RibbonMesh {
-    let smoothed = catmull_rom(&trace.points, 6);
-    if smoothed.len() < 2 {
-        return RibbonMesh::default();
-    }
-    let mut vertices = Vec::with_capacity(smoothed.len() * 2);
-    let mut secondary = Vec::with_capacity(smoothed.len() * 2);
-    let mut triangles = Vec::new();
-    for (index, point) in smoothed.iter().enumerate() {
-        let tangent = if index == 0 {
-            smoothed[1] - smoothed[0]
-        } else if index + 1 == smoothed.len() {
-            smoothed[index] - smoothed[index - 1]
-        } else {
-            smoothed[index + 1] - smoothed[index - 1]
-        }
-        .normalized();
-        let reference = if tangent.y.abs() < 0.9 {
-            Vec3::new(0.0, 1.0, 0.0)
-        } else {
-            Vec3::new(1.0, 0.0, 0.0)
-        };
-        let side = tangent.cross(reference).normalized();
-        let residue = ((index as f64 / 6.0).round() as usize).min(trace.points.len() - 1);
-        let kind = trace.secondary[residue];
-        let width = match kind {
-            SecondaryStructure::Helix => 0.75,
-            SecondaryStructure::Sheet => 1.05,
-            SecondaryStructure::Loop => 0.35,
-        };
-        vertices.push(*point - side * width);
-        vertices.push(*point + side * width);
-        secondary.extend([kind, kind]);
-        if index > 0 {
-            let base = index * 2;
-            triangles.push([base - 2, base - 1, base]);
-            triangles.push([base - 1, base + 1, base]);
-        }
-    }
-    RibbonMesh {
-        vertices,
-        triangles,
-        secondary,
-    }
-}
-
-fn catmull_rom(points: &[Vec3], subdivisions: usize) -> Vec<Vec3> {
-    if points.len() < 2 {
-        return points.to_vec();
-    }
-    let mut result = Vec::new();
-    for index in 0..points.len().saturating_sub(1) {
-        let p0 = points[index.saturating_sub(1)];
-        let p1 = points[index];
-        let p2 = points[index + 1];
-        let p3 = points[(index + 2).min(points.len() - 1)];
-        for step in 0..subdivisions {
-            let t = step as f64 / subdivisions as f64;
-            let t2 = t * t;
-            let t3 = t2 * t;
-            let point = (p1 * 2.0
-                + (p2 - p0) * t
-                + (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * t2
-                + (p1 * 3.0 - p0 - p2 * 3.0 + p3) * t3)
-                * 0.5;
-            result.push(point);
-        }
-    }
-    result.push(*points.last().expect("non-empty"));
-    result
 }
 
 /// Detect hydrogen bonds, π–π stacking, salt bridges, and short contacts.
@@ -305,18 +170,19 @@ pub fn detect_interactions(scene: &Mol3dScene) -> Vec<Interaction> {
         if distance > 4.6 || within_bonds(&adjacency, left.id, right.id, 3) {
             continue;
         }
-        if is_donor(left) && is_acceptor(right) && (2.4..=3.5).contains(&distance) {
+        // Charged side chains also pass as donor and acceptor: ask about the charges first.
+        if is_salt_bridge(left, right) && distance <= 4.0 {
             interactions.push(Interaction {
-                kind: InteractionKind::HydrogenBond,
+                kind: InteractionKind::SaltBridge,
                 a: left.id,
                 b: right.id,
                 distance,
             });
             continue;
         }
-        if is_salt_bridge(left, right) && distance <= 4.0 {
+        if is_donor(left) && is_acceptor(right) && (2.4..=3.5).contains(&distance) {
             interactions.push(Interaction {
-                kind: InteractionKind::SaltBridge,
+                kind: InteractionKind::HydrogenBond,
                 a: left.id,
                 b: right.id,
                 distance,

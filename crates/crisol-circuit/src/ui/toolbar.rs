@@ -76,6 +76,7 @@ pub fn show_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, palette: &UiPa
         .inner_margin(egui::Margin::symmetric(10, 6));
 
     frame.show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
 

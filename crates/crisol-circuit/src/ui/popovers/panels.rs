@@ -18,6 +18,7 @@ pub(super) fn show_element_picker(
         .fixed_pos(pos)
         .show(ui.ctx(), |ui| {
             popover_frame(palette).show(ui, |ui| {
+                palette.apply(ui, app.config.theme_mode);
                 ui.set_width(248.0);
                 ui.horizontal(|ui| {
                     let title = match picker.mode {
@@ -127,6 +128,7 @@ pub(super) fn show_context_menu(
         .fixed_pos(pos)
         .show(ui.ctx(), |ui| {
             popover_frame(palette).show(ui, |ui| {
+                palette.apply(ui, app.config.theme_mode);
                 ui.set_width(185.0);
                 if let Some(target) = &menu.target_id {
                     let ctx = app.editor.context(target);
@@ -281,6 +283,7 @@ pub(super) fn show_param_editor(ui: &mut egui::Ui, app: &mut CircuitEditorUi, ca
         .fixed_pos(pos)
         .show(ui.ctx(), |ui| {
             popover_frame(palette).show(ui, |ui| {
+                palette.apply(ui, app.config.theme_mode);
                 ui.set_width(220.0);
                 ui.label(
                     RichText::new(format!("{} ({})", state.target_id, elem.kind.label()))
@@ -344,7 +347,7 @@ pub(super) fn show_param_editor(ui: &mut egui::Ui, app: &mut CircuitEditorUi, ca
             state.error = Some(err);
             app.param_editor = Some(state);
         } else {
-            app.editor.update_params(&state.target_id, &parsed);
+            app.editor.edit_params(&state.target_id, &parsed, false);
             app.sync_dsl_draft();
         }
     } else {

@@ -242,7 +242,7 @@ impl EditorStore {
         EditorStore::default()
     }
 
-    fn push_history(&mut self) {
+    pub(super) fn push_history(&mut self) {
         self.history.past.push(HistoryEntry {
             ast: self.ast.clone(),
             selection: self.selection.selected_node_ids.clone(),

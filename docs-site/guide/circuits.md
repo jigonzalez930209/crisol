@@ -37,6 +37,23 @@ let svg = render_dsl_preview_svg(
 assert!(svg.is_some_and(|s| s.starts_with("<svg")));
 ```
 
+## SVG and PNG files
+
+`render_dsl_preview_svg` and `build_download_circuit_svg` give the SVG of the reference library, which uses CSS variables and is meant for a web page. For a file that Inkscape, Illustrator, or a document can open, pass it through `standalone_svg`: it writes the colors in place, gives the picture a size, and widens it where a label sticks out.
+
+```rust
+use crisol_circuit::export::{build_download_circuit_svg, render_circuit_png, standalone_svg};
+
+let svg = build_download_circuit_svg("R0{10}-p(R1{100},C1{1e-5})", Default::default()).expect("valid DSL");
+let file = standalone_svg(&svg);
+assert!(file.contains("width=\"332\""));
+
+let png = render_circuit_png(&svg, 2.0).expect("png");
+assert!(png.starts_with(b"\x89PNG"));
+```
+
+`render_circuit_png` (feature `png`, on by default) does this by itself and embeds its font, so the picture is the same on every machine and in a browser.
+
 ## Embedding the egui editor
 
 `CircuitEditorUi` bundles the canvas, pan/zoom, selection, keyboard shortcuts, popovers, DSL editor, diagnostics, export panel, and catalog grid behind three presets:

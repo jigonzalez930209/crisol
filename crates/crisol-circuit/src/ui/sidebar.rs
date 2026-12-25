@@ -6,9 +6,9 @@ use super::dsl_editor::show_dsl_editor;
 use super::palette::UiPalette;
 use super::plugins::{CircuitEditorUi, SidebarTab};
 use crate::domain::{Severity, circuit_to_json};
-use crate::export::sanitize_dsl_filename;
-use crate::layout::build_layout;
-use crate::render::{RenderTheme, SvgRenderOptions, render_circuit};
+use crate::export::{sanitize_dsl_filename, standalone_svg};
+use crate::parser::{SerializeOptions, serialize_with};
+use crate::render::{DslPreviewOptions, render_dsl_preview_svg};
 
 /// Draw the right sidebar panel.
 pub fn show_sidebar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, palette: &UiPalette) {
@@ -18,7 +18,8 @@ pub fn show_sidebar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, palette: &UiPa
         .inner_margin(egui::Margin::same(10));
 
     frame.show(ui, |ui| {
-        ui.set_min_height(ui.available_height());
+        ui.set_min_size(ui.available_size());
+        ui.spacing_mut().item_spacing = egui::vec2(6.0, 4.0);
         ui.horizontal(|ui| {
             if app.config.plugins.dsl_panel && ui.selectable_label(app.sidebar_tab == SidebarTab::Dsl, "DSL").clicked()
             {
@@ -105,17 +106,18 @@ fn show_diagnostics_tab(ui: &mut egui::Ui, app: &mut CircuitEditorUi, palette: &
 
 fn show_export_tab(ui: &mut egui::Ui, app: &mut CircuitEditorUi, palette: &UiPalette) {
     let dsl = app.editor.value();
-    let graph = build_layout(app.editor.ast());
-    let svg = render_circuit(
-        &graph,
-        &SvgRenderOptions {
-            theme: Some(RenderTheme::for_mode(app.config.theme_mode)),
-            preview: true,
+    let svg = render_dsl_preview_svg(
+        &serialize_with(app.editor.ast(), SerializeOptions::with_params()),
+        &DslPreviewOptions {
+            theme_mode: app.config.theme_mode,
+            color_mode: app.config.color_mode,
             connection_style: app.config.connection_style,
             show_params: app.config.show_params,
-            ..SvgRenderOptions::default()
+            ..DslPreviewOptions::default()
         },
-    );
+    )
+    .map(|svg| standalone_svg(&svg))
+    .unwrap_or_default();
     let json = circuit_to_json(app.editor.ast(), true);
 
     ui.horizontal_wrapped(|ui| {

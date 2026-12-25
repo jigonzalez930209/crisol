@@ -38,3 +38,13 @@ should not follow it.
 - **Absent DOM helpers.** `downloadTextFile`, `copyTextToClipboard`, and
   `flashButtonLabel` act on a browser. Their egui equivalents arrive with the editor
   (see the roadmap).
+- **The canvas draws open stubs and undoes parameters.** `CircuitEditorUi` draws a short
+  lead at the open side of a parallel group, to insert there, and a value typed in it is
+  an undo step (`CircuitEditor::edit_params`). `update_params` is not one, as in the
+  reference.
+- **Labels do not run into each other.** Where the parameter values of neighbours would
+  overlap, the interactive canvas writes one to a line. The SVG keeps them on one line, as
+  the reference does.
+- **Downloads are standalone.** The SVG and PNG of the export panel go through
+  `standalone_svg`: colors in place of CSS variables, a size in pixels, and room for the
+  labels. The renderers themselves stay byte-identical.

@@ -274,6 +274,8 @@ impl Mol3dScene {
         const MAX_INFERRED_ATOMS: usize = 200_000;
         const MAX_INFERRED_BONDS: usize = 1_000_000;
         const MAX_CELL_ATOMS: usize = 64;
+        const SHORTEST_BOND: f64 = 0.4;
+        const LONGEST_STRETCH: f64 = 0.45;
         let mut existing = self
             .bonds
             .iter()
@@ -321,8 +323,13 @@ impl Mol3dScene {
                                 continue;
                             }
                             let b = &self.atoms[right];
-                            let max = (a.element.covalent_radius() + b.element.covalent_radius()) * 1.25;
-                            if (a.position - b.position).length() <= max {
+                            let sum = a.element.covalent_radius() + b.element.covalent_radius();
+                            // A share of a large radius is more than any bond stretches: it
+                            // joined the sodium ions of rock salt, 4 A apart.
+                            let max = (sum * 1.25).min(sum + LONGEST_STRETCH);
+                            // Closer than any bond: the same site, shared by two atoms.
+                            let distance = (a.position - b.position).length();
+                            if distance <= max && distance > SHORTEST_BOND {
                                 found.push((left, right));
                                 if found.len() >= MAX_INFERRED_BONDS {
                                     break;

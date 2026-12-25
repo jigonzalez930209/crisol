@@ -188,9 +188,11 @@ fn the_headless_render_matches_the_reference_image() {
         ..RenderOptions::default()
     };
     let rendered = render_rgba(&water(), camera, &options);
-    let golden = image::open(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/water-64x48.png"))
-        .expect("golden")
-        .to_rgba8();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/water-64x48.png");
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some() {
+        rendered.save(path).expect("save");
+    }
+    let golden = image::open(path).expect("golden").to_rgba8();
     assert_eq!(rendered.as_raw(), golden.as_raw());
 }
 

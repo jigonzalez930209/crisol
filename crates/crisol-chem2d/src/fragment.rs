@@ -82,13 +82,13 @@ impl Fragment {
     ) -> Result<(), Chem2dError> {
         let from = self.center();
         let mut shift = [center[0] - from[0], center[1] - from[1]];
-        // A copy laid exactly on atoms would be invisible: step aside until it is not.
+        // A copy laid on atoms would be hard to tell from them: step aside until it is not.
         let covers = |shift: [f64; 2]| {
             self.atoms.iter().any(|atom| {
                 document.molecule.atoms.iter().any(|other| {
                     (other.position[0] - atom.position[0] - shift[0])
                         .hypot(other.position[1] - atom.position[1] - shift[1])
-                        < 0.3
+                        < 0.7
                 })
             })
         };

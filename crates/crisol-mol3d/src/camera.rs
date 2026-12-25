@@ -6,6 +6,12 @@ use std::ops::Mul;
 
 use crate::math::{Quat, Vec3};
 
+/// Farthest the camera goes from its target, in Angstrom; a virus capsid is 1000 across.
+const MAX_DISTANCE: f64 = 5_000.0;
+
+/// Where an orthographic camera stands, in Angstrom.
+const ORTHOGRAPHIC_DISTANCE: f64 = 500.0;
+
 /// The projection used by the viewport.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -228,10 +234,10 @@ impl Camera3D {
         }
         match &mut self.projection {
             Projection3D::Perspective { .. } => {
-                self.distance = (self.distance / factor).clamp(0.5, 500.0);
+                self.distance = (self.distance / factor).clamp(0.5, MAX_DISTANCE);
             }
             Projection3D::Orthographic { half_height } => {
-                *half_height = (*half_height / factor).clamp(0.1, 500.0);
+                *half_height = (*half_height / factor).clamp(0.1, MAX_DISTANCE);
             }
         }
     }
@@ -248,17 +254,36 @@ impl Camera3D {
         match &mut self.projection {
             Projection3D::Perspective { fov_degrees } => {
                 let tan_half = (fov_degrees.to_radians() * 0.5).tan();
-                self.distance = (radius / tan_half * 1.2 / aspect.min(1.0)).clamp(0.5, 500.0);
+                self.distance = (radius / tan_half * 1.2 / aspect.min(1.0)).clamp(0.5, MAX_DISTANCE);
             }
             Projection3D::Orthographic { half_height } => {
-                *half_height = (radius * 1.2 / aspect.min(1.0)).clamp(0.1, 500.0);
+                *half_height = (radius * 1.2 / aspect.min(1.0)).clamp(0.1, MAX_DISTANCE);
+                self.distance = ORTHOGRAPHIC_DISTANCE.max(radius * 2.0);
             }
         }
     }
 
-    /// Switch between perspective and orthographic, preserving the apparent size.
+    /// Switch the projection.
+    ///
+    /// An orthographic projection says its own size. A perspective one does not, so the
+    /// camera moves until the target looks as large as it did before.
     pub fn set_projection(&mut self, projection: Projection3D) {
+        let half_height = match self.projection {
+            Projection3D::Perspective { fov_degrees } => self.distance * (fov_degrees.to_radians() * 0.5).tan(),
+            Projection3D::Orthographic { half_height } => half_height,
+        };
         self.projection = projection;
+        match projection {
+            Projection3D::Perspective { fov_degrees } => {
+                let distance = half_height / (fov_degrees.to_radians() * 0.5).tan();
+                if distance.is_finite() {
+                    self.distance = distance.clamp(0.5, MAX_DISTANCE);
+                }
+            }
+            // The distance changes nothing on screen, but what is behind the camera is
+            // not drawn: stay clear of the atoms.
+            Projection3D::Orthographic { .. } => self.distance = self.distance.max(ORTHOGRAPHIC_DISTANCE),
+        }
     }
 }
 

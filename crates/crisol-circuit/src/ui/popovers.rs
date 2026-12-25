@@ -156,6 +156,8 @@ fn show_floating_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, canvas_re
     );
 
     let mut commit_params = false;
+    // A value is applied as it is typed; leaving the field ends the undo step.
+    let (mut left_field, mut unit_changed) = (false, false);
     let mut open_picker: Option<(Pos2, PickerTargetMode)> = None;
     let mut move_dir: Option<i8> = None;
     let mut do_delete = false;
@@ -165,6 +167,7 @@ fn show_floating_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, canvas_re
         .fixed_pos(pos)
         .show(ui.ctx(), |ui| {
             popover_frame(palette).show(ui, |ui| {
+                palette.apply(ui, app.config.theme_mode);
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 3.0;
                     let id_btn = ui
@@ -273,6 +276,7 @@ fn show_floating_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, canvas_re
                             if resp.lost_focus() || resp.changed() {
                                 commit_params = true;
                             }
+                            left_field |= resp.lost_focus();
 
                             if spec.prefixes.len() > 1 || !spec.base_unit.is_empty() {
                                 if spec.prefixes.len() > 1 {
@@ -292,6 +296,7 @@ fn show_floating_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, canvas_re
                                                         *slot = p;
                                                     }
                                                     commit_params = true;
+                                                    unit_changed = true;
                                                 }
                                             }
                                         })
@@ -360,10 +365,16 @@ fn show_floating_toolbar(ui: &mut egui::Ui, app: &mut CircuitEditorUi, canvas_re
         if all_valid && parsed.len() == param_defs.len() {
             let changed = elem.params.as_deref() != Some(parsed.as_slice());
             if changed {
-                app.editor.update_params(&selected_id, &parsed);
+                app.editor
+                    .edit_params(&selected_id, &parsed, app.typing_param && !unit_changed);
+                app.inline_params_seen = Some(parsed);
+                app.typing_param = true;
                 app.dsl_draft = app.editor.value();
             }
         }
+    }
+    if left_field || unit_changed {
+        app.typing_param = false;
     }
 }
 

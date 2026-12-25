@@ -15,7 +15,7 @@ use crate::editor::{CircuitEditor, RelativePosition};
 use crate::layout::build_layout;
 use crate::render::{
     ConnectionStyle, InfiniteGridOptions, InteractionOverlay, OverlayKind, SYMBOL_STROKE_WIDTH, SymbolColorMode,
-    ThemeMode, collect_invalid_element_ids, connection_endpoints, format_param_label, visible_world,
+    ThemeMode, collect_invalid_element_ids, connection_endpoints, format_param_label,
 };
 
 mod paint;
@@ -23,6 +23,9 @@ use paint::*;
 
 mod hit;
 use hit::*;
+
+mod bounds;
+pub use bounds::drawn_bounds;
 
 /// Hovered wire or junction with midpoint `+` insert target (biased toward fewer connections).
 #[derive(Clone, Debug, PartialEq)]
@@ -190,12 +193,14 @@ pub fn paint_circuit_canvas(ui: &mut egui::Ui, editor: &CircuitEditor, options: 
 
     let graph = build_layout(editor.ast());
     let invalid_ids = collect_invalid_element_ids(editor.ast(), None);
+    // `select` keeps the element apart from the node selection of the store.
     let selected_ids: HashSet<&str> = editor
         .store()
         .selection
         .selected_node_ids
         .iter()
         .map(String::as_str)
+        .chain(editor.selected_id())
         .collect();
     let stroke_width = options.stroke_width as f32;
 
@@ -210,6 +215,7 @@ pub fn paint_circuit_canvas(ui: &mut egui::Ui, editor: &CircuitEditor, options: 
         options.interactive,
     );
 
+    let labels = bounds::labels(&graph, options.show_params, options.interactive);
     for node in graph.nodes() {
         paint_node(
             &painter,
@@ -222,6 +228,7 @@ pub fn paint_circuit_canvas(ui: &mut egui::Ui, editor: &CircuitEditor, options: 
             &palette,
             &selected_ids,
             &invalid_ids,
+            labels.get(node.node_id.as_str()).map(String::as_str),
         );
     }
 

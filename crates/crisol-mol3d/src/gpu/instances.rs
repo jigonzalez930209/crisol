@@ -6,7 +6,9 @@ use crisol_chem_core::{AtomId, BondId};
 
 use super::{BOND_BIT, BondInstance, Instance};
 use crate::camera::Camera3D;
+use crate::math::Vec3;
 use crate::scene::Mol3dScene;
+use crate::sticks::Sticks;
 
 /// Build sphere and bond instances plus their pick-id tables.
 #[allow(clippy::too_many_arguments)]
@@ -23,9 +25,13 @@ pub(super) fn build(
     let mut atom_ids = Vec::new();
     for atom in &scene.atoms {
         let representation = representations.for_atom(atom.id);
-        if !representation.shows_atoms() {
-            continue;
-        }
+        // An atom shown only by its bonds is a ball as wide as they are: a joint that can be
+        // picked, and all there is of an ion with no bonds.
+        let radius = if representation.shows_atoms() {
+            representation.atom_radius(atom) * scale
+        } else {
+            (representation.bond_radius() * f64::from(style.bond_width) * 0.5).max(0.02)
+        };
         let Some((_, depth)) = camera.project(atom.position, viewport) else {
             continue;
         };
@@ -36,7 +42,7 @@ pub(super) fn build(
             depth,
             Instance {
                 center: [atom.position.x as f32, atom.position.y as f32, atom.position.z as f32],
-                radius: (representation.atom_radius(atom) * scale) as f32,
+                radius: radius as f32,
                 color: [f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0, 1.0],
                 pick,
                 _pad: [0; 3],
@@ -46,43 +52,32 @@ pub(super) fn build(
     spheres.sort_by(|a, b| b.0.total_cmp(&a.0));
     let mut bonds = Vec::new();
     let mut bond_ids = Vec::new();
+    let sticks = Sticks::new(scene);
+    let thickness = f64::from(style.bond_width) * 0.5;
+    let point = |point: Vec3| [point.x as f32, point.y as f32, point.z as f32];
     for bond in &scene.bonds {
-        let (Some(a), Some(b)) = (scene.atom(bond.a), scene.atom(bond.b)) else {
+        let Some((a, b)) = sticks.ends(bond) else {
             continue;
         };
-        let representation = representations.for_atom(a.id);
-        if !representation.shows_bonds() {
+        let pieces = sticks.drawn(bond, representations, thickness, camera.forward());
+        if pieces.is_empty() {
             continue;
         }
         let pick = BOND_BIT | (bond_ids.len() as u32 + 1);
         bond_ids.push(bond.id);
-        let radius = (representation.bond_radius() * f64::from(style.bond_width) * 0.5).max(0.02);
-        let [ar, ag, ab] = colors.color(a);
-        let [br, bg, bb] = colors.color(b);
-        let axis = b.position - a.position;
-        let perpendicular = axis.cross(camera.forward()).normalized();
-        let strokes = f32::from(bond.order.strokes().max(1));
-        for stroke in 0..bond.order.strokes().max(1) {
-            let offset = (f32::from(stroke) - (strokes - 1.0) * 0.5) * radius as f32 * 2.0;
-            let shift = perpendicular * f64::from(offset);
-            let start = a.position + shift;
-            let end = b.position + shift;
-            let middle = (start + end) * 0.5;
+        for stick in pieces {
+            let [red, green, blue] = colors.color(if stick.first { a } else { b });
             bonds.push(BondInstance {
-                a: [start.x as f32, start.y as f32, start.z as f32],
+                a: point(stick.a),
                 _pad0: 0.0,
-                b: [middle.x as f32, middle.y as f32, middle.z as f32],
-                radius: radius as f32,
-                color: [f32::from(ar) / 255.0, f32::from(ag) / 255.0, f32::from(ab) / 255.0, 1.0],
-                pick,
-                _pad1: [0; 3],
-            });
-            bonds.push(BondInstance {
-                a: [middle.x as f32, middle.y as f32, middle.z as f32],
-                _pad0: 0.0,
-                b: [end.x as f32, end.y as f32, end.z as f32],
-                radius: radius as f32,
-                color: [f32::from(br) / 255.0, f32::from(bg) / 255.0, f32::from(bb) / 255.0, 1.0],
+                b: point(stick.b),
+                radius: stick.radius as f32,
+                color: [
+                    f32::from(red) / 255.0,
+                    f32::from(green) / 255.0,
+                    f32::from(blue) / 255.0,
+                    1.0,
+                ],
                 pick,
                 _pad1: [0; 3],
             });

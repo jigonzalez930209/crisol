@@ -132,29 +132,38 @@ endpoint snaps to 30° and 1.5 Å, a ghost atom previews it, and the gesture is 
 step. Drag atom-to-atom to connect two existing atoms. An ending atom uses
 `Chem2dEditor::draw_element`; the bond uses `bond_order` and `bond_stereo`. Clicking an
 existing bond applies the current style, and the single tool on a single bond makes it
-double (clicking again makes it single). A double bond is two separated lines; in a ring
+double (clicking again makes it single). A wedge or a hash starts at the first atom of the
+bond; the same tool on it again turns it around. A double bond is two separated lines; in a ring
 the second line goes inside the ring. The atom tool changes an existing atom when it is
 clicked. `EditorTool::Charge` is the MolView `e+`/`e−` tool.
 
-Ring tools attach a ring to a clicked atom with one bond, or stamp it freely on empty
-canvas. To attach a whole complex fragment, put its SMILES in
+Ring tools attach a ring to a clicked atom with one bond, fuse it to a clicked bond, or
+stamp it freely on empty canvas. A fused ring takes the free side of the bond and shares
+the atoms that are already at its corners, so it can close a bay. To attach a whole complex fragment, put its SMILES in
 `Chem2dEditor::fragment_smiles` and select `EditorTool::AttachFragment`; clicking an atom
 attaches and orients it outward. `Ctrl+V` over an atom does the same. The helper methods
-`attach_ring` and `attach_smiles` expose it directly.
+`attach_ring`, `fuse_ring` and `attach_smiles` expose it directly.
 
 The canvas is skeletal: carbon vertices are unlabelled, heteroatoms and custom labels are
-drawn in their CPK colour, and bonds stop at the label instead of running underneath it.
+drawn in their CPK colour (darkened or lightened until it reads on the canvas), and bonds
+stop at the label instead of running underneath it. Hydrogens go on the side of the label
+that no bond uses: `H2N`, `OH`, or an `H` above the N of indole.
 Labels, bond widths, and wedges scale with the camera zoom; the grid has minor, major, and
 origin lines. An aromatic ring draws one circle and its ring bonds are single lines, so a
-Kekulé structure never shows circles and double bonds at the same time. The SVG/PNG export
-follows the same convention.
+Kekulé structure never shows circles and double bonds at the same time. A dative bond is an
+arrow toward the acceptor. The SVG/PNG export draws exactly the same marks, in the
+proportions of the chosen journal style.
+
+`ReactionArrow::bend` is the height of the curve in ångström, so an arrow keeps its shape at
+any zoom.
 
 `layout::optimize_layout` (the `Clean` tool, `Ctrl+Shift+K`, also reachable as
 `Command::CleanLayout`) is the 2D geometry optimizer. It builds a deterministic canonical
 layout with 1.5 Å bonds, 120° chain angles, ring-specific interior angles (108° for a
-five-membered ring, 120° for a six-membered one), fused-ring placement, and clearance for
-terminal branches. It keeps the drawing centred, and optimizing the same graph twice is a
-no-op.
+five-membered ring, 120° for a six-membered one) and fused-ring placement; bridged cages
+such as norbornane and cubane are spread until every atom shows, and branches that would
+lie on each other turn away. It keeps the centre and the orientation of each molecule, and
+the stereochemistry: `cis` stays `cis`, and a wedge keeps its chirality.
 
 A selection draws a dashed bounding box. Drag inside it to translate the whole selected
 part; drag the round handle above the box to rotate around its centroid. A simple click
@@ -163,7 +172,7 @@ inside the box keeps the selection. Both gestures are one undo step.
 For keyboard editing, the canvas takes focus after a click. Typing an element symbol over
 a selection or a hovered atom changes it (`Cl` works as a two-letter symbol), `+` and `-`
 adjust the formal charge, `1`–`4` set the bond order of the selected or hovered bond, `W`
-and `H` set a wedge or hash, the arrow keys nudge by 0.1 Å (1 Å with Shift), and `Ctrl+A`
+and `H` over a bond set a wedge or hash, `Space` turns the selection by 30°, the arrow keys nudge by 0.1 Å (1 Å with Shift), and `Ctrl+A`
 selects everything. Double-clicking an atom opens fields for its element, isotope, charge,
 and custom label. `Ctrl+C` and `Ctrl+X` copy the
 selection as SMILES, and pasting it back keeps the drawing. `Ctrl+V` attaches clipboard SMILES to the hovered atom, or inserts it at the
@@ -192,7 +201,7 @@ The same path works for a custom SMILES string.
 
 | Format | Read | Write |
 |---|---|---|
-| SMILES | `parse_smiles` (organic subset, brackets, branches, ring closures 1-9, aromatic atoms) | `to_smiles` |
+| SMILES | `parse_smiles` (organic subset, brackets, branches, ring closures, aromatic atoms, `*`, `->` dative bonds, `@` and `/` stereo) | `to_smiles` |
 | Molfile V2000 and V3000 | `from_molfile`, `from_v3000` | `to_v2000`, `to_v3000` |
 | SDF and RXN | `from_sdf`, `from_rxn` | `to_sdf`, `to_rxn` |
 | CDXML (a subset) | `from_cdxml` | `to_cdxml` |
@@ -201,6 +210,11 @@ The same path works for a custom SMILES string.
 Readers return an error for malformed input and never panic on it. A V3000 charge is the
 `CHG=` property, as other programs write it; a V2000 `M  CHG` line carries at most eight
 atoms. A CDXML node without an `Element` attribute is carbon, as ChemDraw writes it.
+
+Wedges, hashes, wavy and crossed bonds are kept by every format. `to_v2000` writes V3000
+when V2000 cannot hold the molecule: more than 999 atoms or bonds, or a dative or dotted
+bond. CDXML is written in points with y down, and read back in ångström with the usual
+bond at 1.5 Å; a ChemDraw nickname such as `OMe` is read as its atoms.
 
 ### Properties and validation
 
@@ -223,13 +237,15 @@ both trivalent.
 
 Known limits of the chemistry:
 
-- **Aromatic heteroatoms.** An aromatic N, O, S, or Se has no implicit hydrogen count
-  without a Kekulé structure (pyridine N has none, pyrrole N has one). Draw pyrrole in
-  Kekulé form, as the template does, or set the hydrogens explicitly. Kekulé five-membered
-  rings with one N, O, S, or Se and two double bonds count as aromatic, and so do Kekulé
-  rings of 6, 10, or 14 atoms; four- and eight-membered alternating rings do not.
-- **Stereo descriptors.** `stereo_descriptors` labels every stereo bond. It is a label,
-  not a CIP assignment.
+- **Aromatic heteroatoms.** The hydrogens of an aromatic N or P come from a Kekulé
+  structure of its ring system: none on pyridine, one on pyrrole. Where either of two
+  nitrogens may carry it, as in imidazole, one is chosen; write `[nH]` or draw the double
+  bonds to say which.
+- **Aromaticity** follows Hückel's 4n + 2 rule over the π electrons of a ring or of fused
+  rings, so naphthalene and indole are aromatic, and quinones and cyclooctatetraene are not.
+- **Stereo descriptors.** `stereo_descriptors` gives the CIP labels `R`, `S`, `E` and `Z`
+  from the constitution and the isotopes (rules 1 and 2). Centres whose substituents differ
+  only in their own stereochemistry (rules 3 to 5) stay `R/S`.
 
 ### Superatoms
 
@@ -245,9 +261,7 @@ A `DocumentDelta` (from an agent or a remote client) must carry finite coordinat
 10⁶ of the origin, and a document accepts at most 100,000 atoms through deltas. A chain
 command adds at most 1,000 atoms. A SMILES bracket atom allows at most eight explicit
 hydrogens. A PNG export is capped at 100 million pixels and 1,200 dpi. Layout cleanup
-(`optimize_layout`, with `relax` kept as an alias) is a single canonical-placement pass
-plus a fixed leaf-clearance pass, so a large molecule does not freeze the UI; the optimizer
-is deterministic, keeps the document centred, and is idempotent.
+(`optimize_layout`, with `relax` kept as an alias) is deterministic.
 
 ## The 3D viewer (`mol3d`)
 
