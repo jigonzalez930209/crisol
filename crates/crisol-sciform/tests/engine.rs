@@ -157,3 +157,49 @@ fn nothing_and_unknown_elements_are_rejected() {
     unknown.add_atom(Element::UNKNOWN, [0.0; 3]);
     assert!(matches!(engine.optimize(&unknown), Err(BridgeError::InvalidInput(_))));
 }
+
+/// A ring of `size` carbons with double bonds after the atoms `doubles`.
+fn ring(size: usize, doubles: &[usize]) -> (Molecule, Vec<AtomId>) {
+    let bonds = (0..size)
+        .map(|at| {
+            let order = if doubles.contains(&at) {
+                BondOrder::Double
+            } else {
+                BondOrder::Single
+            };
+            (at, (at + 1) % size, order)
+        })
+        .collect::<Vec<_>>();
+    let (mut molecule, ids) = molecule(&vec!["C"; size], &bonds);
+    let radius = 0.75 / (std::f64::consts::PI / size as f64).sin();
+    for (at, id) in ids.iter().enumerate() {
+        let angle = std::f64::consts::TAU * at as f64 / size as f64;
+        molecule.atom_mut(*id).expect("atom").position = [radius * angle.cos(), radius * angle.sin(), 0.0];
+    }
+    (molecule, ids)
+}
+
+#[test]
+fn a_double_bond_in_a_ring_keeps_its_sides() {
+    use crisol_chem_core::stereo::same_side;
+    for size in [8, 9, 10, 12, 14] {
+        for together in [true, false] {
+            let (mut drawing, ids) = ring(size, &[1]);
+            if !together {
+                // Push one end through the line to its neighbours, into the ring.
+                let atom = drawing.atom_mut(ids[1]).expect("atom");
+                atom.position = atom.position.map(|value| 0.3 * value);
+            }
+            assert_eq!(same_side(&drawing, ids[1], ids[2], ids[0], ids[3]), Some(together));
+            let shaped = SciForm::default().embed(&drawing).expect("embeds");
+            let sides = same_side(&shaped, ids[1], ids[2], ids[0], ids[3]);
+            assert_eq!(sides, Some(together), "a ring of {size}");
+        }
+    }
+}
+
+#[test]
+fn an_aromatic_ring_has_no_sides_to_keep() {
+    let (drawing, _) = ring(14, &[0, 2, 4, 6, 8, 10, 12]);
+    assert!(SciForm::default().embed(&drawing).is_ok());
+}

@@ -140,3 +140,16 @@ fn stereochemistry_drawn_back_from_3d_matches_the_model() {
         }
     }
 }
+
+#[test]
+fn a_double_bond_in_a_ring_is_drawn_back_from_3d_as_it_is() {
+    for (smiles, label) in [("C1CCCC/C=C/CCCCC1", "E"), ("C1CCCC/C=C\\CCCCC1", "Z")] {
+        let mut studio = Studio::new();
+        studio.editor.insert_smiles(smiles, [0.0, 0.0]).expect("smiles");
+        studio.sync();
+        let drawn = crisol_chem2d::flatten(studio.builder.molecule(), &Default::default());
+        let labels = crisol_chem2d::stereo_descriptors(&drawn);
+        let labels = labels.iter().map(|entry| entry.label.as_str()).collect::<Vec<_>>();
+        assert_eq!(labels, [label], "{smiles}");
+    }
+}

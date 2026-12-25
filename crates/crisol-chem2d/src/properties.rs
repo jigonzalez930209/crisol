@@ -100,15 +100,16 @@ pub struct StereoDescriptor {
     /// Bond id slot.
     pub bond: u32,
     /// `R` or `S` of the centre where a wedge or hash starts, `E` or `Z` of a double bond;
-    /// `R/S` or `E/Z` where it is not defined.
+    /// `R/S` or `E/Z` where it is not defined. In lower case (`r`, `s`, `e`, `z`) where only
+    /// arms that are mirror images of each other decide it.
     pub label: String,
 }
 
 /// The Cahn-Ingold-Prelog descriptors of the drawing.
 ///
 /// There is one for every wedge, hash, wavy and crossed bond, and for every double bond
-/// that is `E` or `Z`. Substituents that differ only in their own stereochemistry are not
-/// told apart, and an undefined or impossible centre is `R/S`.
+/// that is `E` or `Z`. The substituents are ranked by the sequence rules 1 to 5; an
+/// undefined or impossible centre is `R/S`.
 pub fn stereo_descriptors(molecule: &Molecule) -> Vec<StereoDescriptor> {
     let on_double = |id| {
         let mut bonds = molecule.bonds.iter();
@@ -119,18 +120,14 @@ pub fn stereo_descriptors(molecule: &Molecule) -> Vec<StereoDescriptor> {
         .iter()
         .filter_map(|bond| {
             let label = match bond.stereo {
-                BondStereo::Wedge | BondStereo::Hash => match crate::cip::is_r(molecule, bond.a) {
-                    Some(true) => "R",
-                    Some(false) => "S",
+                BondStereo::Wedge | BondStereo::Hash => match crate::cip::centre(molecule, bond.a) {
+                    Some(label) => label.name(["R", "S", "r", "s"]),
                     None => "R/S",
                 },
                 BondStereo::Either => "E/Z",
                 BondStereo::Wavy if on_double(bond.a) || on_double(bond.b) => "E/Z",
                 BondStereo::Wavy => "R/S",
-                _ => match crate::cip::is_z(molecule, bond)? {
-                    true => "Z",
-                    false => "E",
-                },
+                _ => crate::cip::double_bond(molecule, bond)?.name(["Z", "E", "z", "e"]),
             };
             Some(StereoDescriptor {
                 bond: bond.id.slot(),

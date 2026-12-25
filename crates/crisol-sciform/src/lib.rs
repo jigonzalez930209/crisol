@@ -47,17 +47,23 @@ impl SciForm {
         let mut shaped = molecule.clone();
         add_hydrogens(&mut shaped);
         let centers = stereo::centers(molecule);
+        let ring_bonds = stereo::ring_bonds(molecule);
         let mut offset = 0.0;
         // The engine reads the drawing itself: its wedges give the chirality, which
         // hydrogens placed in the drawing plane would blur.
         for fragment in fragments(molecule) {
             let (mut graph, ids) = graph_of(&fragment, &shaped)?;
-            stereo::forget_bond_stereo(&mut graph);
+            let own_bonds = stereo::forget_bond_stereo(&mut graph, &ids, &ring_bonds);
             let own = centers
                 .iter()
                 .filter(|center| ids.contains(&center.atom))
                 .collect::<Vec<_>>();
-            let points = self.place(&mut graph, &ids, &mut shaped, &own)?;
+            let points = self.place(&mut graph, &ids, &mut shaped, &own, &own_bonds)?;
+            if !own_bonds.iter().all(|bond| bond.is_kept(&shaped)) {
+                return Err(BridgeError::Failed(
+                    "the cis or trans of a double bond in a ring could not be kept".to_owned(),
+                ));
+            }
             // Fragments are embedded one by one, so they are set side by side.
             let low = points.iter().map(|point| point[0]).fold(f64::INFINITY, f64::min);
             let high = points.iter().map(|point| point[0]).fold(f64::NEG_INFINITY, f64::max);
@@ -78,13 +84,14 @@ impl SciForm {
     }
 
     /// Embed one fragment into the atoms `ids` of `shaped`, retrying while a centre has
-    /// the wrong hand, and return the positions.
+    /// the wrong hand or a double bond of a ring the wrong sides, and return the positions.
     fn place(
         &self,
         graph: &mut Graph,
         ids: &[AtomId],
         shaped: &mut Molecule,
         centers: &[&stereo::Center],
+        ring_bonds: &[&stereo::RingBond],
     ) -> Result<Vec<[f64; 3]>, BridgeError> {
         /// A flipped tag settles on the second try; the third is slack.
         const ATTEMPTS: usize = 3;
@@ -99,7 +106,8 @@ impl SciForm {
                     atom.position = *point;
                 }
             }
-            if !stereo::retag(graph, ids, shaped, centers) || attempt == ATTEMPTS {
+            let turned = stereo::retag(graph, ids, shaped, centers);
+            if !(stereo::retag_bonds(graph, ids, shaped, ring_bonds) || turned) || attempt == ATTEMPTS {
                 return Ok(points);
             }
         }

@@ -426,6 +426,7 @@ impl SmilesGraph {
         }
         let sides = self.stereo.sides(&molecule, &ids);
         crate::layout::arrange(&mut molecule, &sides, false);
+        crate::layout::mark_misdrawn(&mut molecule, &sides);
         self.stereo.apply_centers(&mut molecule, &ids);
         molecule
     }

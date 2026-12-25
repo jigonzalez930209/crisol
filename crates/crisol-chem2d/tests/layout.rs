@@ -2,7 +2,9 @@
 #![allow(missing_docs, clippy::unwrap_used)]
 
 use crisol_chem_core::to_smiles;
-use crisol_chem2d::{ChemDocument, ChemSelection, Command, DocumentId, Molecule2D, optimize_layout, parse_smiles};
+use crisol_chem2d::{
+    ChemDocument, ChemSelection, Command, DocumentId, Molecule2D, optimize_layout, parse_smiles, stereo_descriptors,
+};
 
 fn read(smiles: &str) -> Molecule2D {
     parse_smiles(smiles).unwrap().to_molecule()
@@ -184,4 +186,39 @@ fn cleaning_a_mirrored_drawing_does_not_flip_it() {
     for (index, before) in before.iter().enumerate() {
         assert!(distance(*before, at(&molecule, index)) < 1e-6, "atom {index}");
     }
+}
+
+#[test]
+fn double_bonds_inside_a_ring_are_drawn_as_written() {
+    for (smiles, expected) in [
+        ("C1CCC/C=C/CC1", "E"),
+        ("C1CCC/C=C\\CC1", "Z"),
+        ("C1CCCC/C=C/CCCCC1", "E"),
+        ("C1C/C=C/CC/C=C\\CC/C=C/C1", "E E Z"),
+        ("O=C1CCC/C=C/C=C/CCCCCO1", "E E"),
+        // Humulene, caryophyllene and zearalenone.
+        ("C/C1=C\\CC(C)(C)/C=C/C/C(C)=C/CC1", "E E E"),
+        ("C/C1=C\\CCC(=C)[C@H]2CC(C)(C)[C@@H]2CC1", "E R S"),
+        ("CC1CCCC(=O)CCC/C=C/c2cc(O)cc(O)c2C(=O)O1", "E"),
+    ] {
+        let stereo = |molecule: &Molecule2D| {
+            let found = stereo_descriptors(molecule).into_iter().map(|entry| entry.label);
+            let mut found = found.collect::<Vec<_>>();
+            found.sort();
+            found.join(" ")
+        };
+        let mut molecule = read(smiles);
+        assert_eq!(stereo(&molecule), expected, "{smiles}");
+        check(smiles, &molecule, 0);
+        optimize_layout(&mut molecule);
+        assert_eq!(stereo(&molecule), expected, "{smiles}, cleaned");
+        assert_eq!(stereo(&read(&to_smiles(&molecule))), expected, "{smiles}, written");
+    }
+}
+
+#[test]
+fn a_ring_without_room_for_its_double_bonds_says_nothing_false() {
+    let molecule = read("C1/N=C\\C(C/C(=C/C1)CC)=C");
+    let labels = stereo_descriptors(&molecule).into_iter().map(|entry| entry.label);
+    assert!(labels.filter(|label| label != "E/Z").count() <= 1);
 }
