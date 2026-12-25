@@ -11,7 +11,7 @@ use crisol_chem_core::{AtomId, BondStereo, BridgeError, Molecule, SciFormBridge,
 
 use crate::document::Molecule2D;
 use crate::editor::Chem2dEditor;
-use crate::layout::{Side, arrange};
+use crate::layout::{Side, arrange, is_misdrawn, mark_misdrawn};
 use crate::smiles::stereo::{mark_center, mirror_side};
 
 /// What the caller has to do after [`StructureLink::sync`].
@@ -141,6 +141,11 @@ pub fn flatten(model: &Molecule, previous: &Molecule2D) -> Molecule2D {
         if same_side(&drawn, side.a, side.b, side.near, side.far).is_some_and(|together| together != side.together) {
             mirror_side(&mut drawn, side.a, side.b);
         }
+    }
+    // A double bond inside a ring changes the shape of the ring.
+    if is_misdrawn(&drawn, &sides) {
+        arrange(&mut drawn, &sides, true);
+        mark_misdrawn(&mut drawn, &sides);
     }
     draw_centers(model, &hydrogens, &mut drawn);
     drawn

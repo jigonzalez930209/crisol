@@ -244,8 +244,9 @@ Known limits of the chemistry:
 - **Aromaticity** follows Hückel's 4n + 2 rule over the π electrons of a ring or of fused
   rings, so naphthalene and indole are aromatic, and quinones and cyclooctatetraene are not.
 - **Stereo descriptors.** `stereo_descriptors` gives the CIP labels `R`, `S`, `E` and `Z`
-  from the constitution and the isotopes (rules 1 and 2). Centres whose substituents differ
-  only in their own stereochemistry (rules 3 to 5) stay `R/S`.
+  by the sequence rules 1 to 5, and `r`, `s`, `e` and `z` where only arms that are mirror
+  images of each other decide. Axes (allenes, atropisomers), helices and the nitrogen of
+  amines have no label, and a cage too large to unfold stays `R/S`.
 
 ### Superatoms
 

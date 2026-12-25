@@ -5,6 +5,7 @@
 //! at 120° and triple bonds are straight. `declash` then turns branches away from each
 //! other, and the result is laid over the drawing that was there.
 
+mod bend;
 mod declash;
 mod rings;
 
@@ -32,14 +33,22 @@ const TOO_CLOSE: f64 = 1.2;
 /// Rings become regular polygons, chains zigzag at 120°, and branches turn away from each
 /// other. Each molecule of the document stays centred where it was, turned and mirrored
 /// as it was, so a second call is a no-op; two that overlap are moved apart. Cis and trans
-/// double bonds and wedged centres keep their meaning.
+/// double bonds and wedged centres keep their meaning; where a ring has no room for its
+/// double bonds, the drawing stays as it was.
 pub fn optimize_layout(molecule: &mut Molecule2D) {
     if molecule.atoms.len() < 2 {
         return;
     }
     let sides = drawn_sides(molecule);
     let centers = DrawnCenters::read(molecule);
+    let before = molecule.atoms.iter().map(|atom| atom.position).collect::<Vec<_>>();
     arrange(molecule, &sides, true);
+    if is_misdrawn(molecule, &sides) {
+        for (atom, position) in molecule.atoms.iter_mut().zip(before) {
+            atom.position = position;
+        }
+        return;
+    }
     centers.restore(molecule);
 }
 
@@ -146,7 +155,7 @@ pub(crate) fn arrange(molecule: &mut Molecule2D, sides: &[Side], keep: bool) {
             }
         })
         .collect::<Vec<_>>();
-    let systems = rings::Systems::of(molecule, &graph);
+    let systems = rings::Systems::of(molecule, &graph, sides);
     let mut points = vec![None::<Point>; graph.len()];
     let components = graph.components();
     for component in &components {
@@ -158,7 +167,7 @@ pub(crate) fn arrange(molecule: &mut Molecule2D, sides: &[Side], keep: bool) {
         atom.position[1] = y;
     }
     for side in sides {
-        if same_side(molecule, side.a, side.b, side.near, side.far).is_some_and(|drawn| drawn != side.together) {
+        if is_wrong(molecule, side) {
             mirror_side(molecule, side.a, side.b);
         }
     }
@@ -182,6 +191,28 @@ pub(crate) fn arrange(molecule: &mut Molecule2D, sides: &[Side], keep: bool) {
             atom.position[0] = x;
             atom.position[1] = y;
         }
+    }
+}
+
+fn is_wrong(molecule: &Molecule2D, side: &Side) -> bool {
+    same_side(molecule, side.a, side.b, side.near, side.far).is_some_and(|drawn| drawn != side.together)
+}
+
+/// Whether some double bond is drawn as the opposite of what `sides` says. A small ring may
+/// have no room for it.
+pub(crate) fn is_misdrawn(molecule: &Molecule2D, sides: &[Side]) -> bool {
+    sides.iter().any(|side| is_wrong(molecule, side))
+}
+
+/// Mark the double bonds that are not drawn as `sides` says: rather unknown than false.
+pub(crate) fn mark_misdrawn(molecule: &mut Molecule2D, sides: &[Side]) {
+    let wrong = sides
+        .iter()
+        .filter(|side| is_wrong(molecule, side))
+        .filter_map(|side| Some(molecule.bond_between(side.a, side.b)?.id))
+        .collect::<Vec<_>>();
+    for bond in molecule.bonds.iter_mut().filter(|bond| wrong.contains(&bond.id)) {
+        bond.stereo = BondStereo::Either;
     }
 }
 

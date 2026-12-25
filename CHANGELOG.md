@@ -7,6 +7,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`crisol-chem2d`:** `stereo_descriptors` applies the CIP rules 3, 4 and 5 as well, so arms that
+  differ only in their own stereochemistry are told apart. Pseudoasymmetric units have new
+  labels in lower case: `r`, `s`, `e` and `z`.
+
+### Fixed
+
+- **`crisol-chem2d`:** an `E` double bond inside a ring of eight atoms or more was drawn, and
+  turned by the cleaning of the drawing, into `Z`. Such rings now have an atom that points inward.
+- **`crisol-chem2d`:** the CIP labels of a ring drawn as one Kekulé structure are those of the
+  aromatic ring, the P=O and S=O bonds of atoms with four arms count as single ones, and the
+  double bonds of a cyclic allene have no label.
+- **`crisol-sciform`:** a double bond inside a ring gets in 3D the sides that the drawing gives it.
+  They could be lost without a word; now `embed` keeps them, or fails when the ring cannot have
+  them. It needs `sci-form` 3.5.
+
 ## [1.19.0] - 2026-12-25
 
 A review of the circuit, 2D chemistry and 3D chemistry crates: `crisol-chem-core`,

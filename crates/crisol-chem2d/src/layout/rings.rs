@@ -1,7 +1,8 @@
 //! The shape of each ring system: regular polygons side by side where that closes, and a
 //! relaxed cage where it does not.
 
-use super::{BOND_LENGTH, Graph, Point, angle_to, centroid, cross, distance, nearest, polar};
+use super::bend::{System, Torsion};
+use super::{BOND_LENGTH, Graph, Point, Side, angle_to, centroid, cross, distance, nearest, polar};
 use crate::document::Molecule2D;
 
 /// The ring systems of a molecule, each already drawn around the origin.
@@ -15,7 +16,7 @@ pub(super) struct Systems {
 }
 
 impl Systems {
-    pub fn of(molecule: &Molecule2D, graph: &Graph) -> Self {
+    pub fn of(molecule: &Molecule2D, graph: &Graph, sides: &[Side]) -> Self {
         let index = molecule
             .atoms
             .iter()
@@ -46,13 +47,36 @@ impl Systems {
             joined.push(ring);
             groups.push(joined);
         }
+        let sides = sides
+            .iter()
+            .filter_map(|side| {
+                let [near, a, b, far] = [side.near, side.a, side.b, side.far].map(|id| index.get(&id).copied());
+                Some(Torsion {
+                    near: near?,
+                    a: a?,
+                    b: b?,
+                    far: far?,
+                    together: side.together,
+                })
+            })
+            .collect::<Vec<_>>();
         let mut of_atom = vec![None; graph.len()];
         let mut shapes = Vec::with_capacity(groups.len());
         for (system, rings) in groups.iter().enumerate() {
             for atom in rings.iter().flatten() {
                 of_atom[*atom] = Some(system);
             }
-            shapes.push(shape(graph, rings));
+            let (shape, bent) = shape(graph, rings, &sides);
+            if bent {
+                let places = shape.iter().copied().collect::<std::collections::HashMap<_, _>>();
+                corners.retain(|(atom, a, b)| {
+                    let ring = rings
+                        .iter()
+                        .find(|ring| [atom, a, b].iter().all(|id| ring.contains(id)));
+                    ring.is_none_or(|ring| !points_inward(ring, *atom, &places))
+                });
+            }
+            shapes.push(shape);
         }
         Self {
             shapes,
@@ -139,7 +163,53 @@ impl Systems {
     }
 }
 
-fn shape(graph: &Graph, rings: &[Vec<usize>]) -> Vec<(usize, Point)> {
+/// Whether the inside of `ring` is the wide side of the corner at `atom`.
+fn points_inward(ring: &[usize], atom: usize, places: &std::collections::HashMap<usize, Point>) -> bool {
+    let count = ring.len();
+    let corner = |at: usize| {
+        let [a, b, c] = [at + count - 1, at, at + 1].map(|at| places.get(&ring[at % count]).copied());
+        let ([ax, ay], [bx, by], [cx, cy]) = (a?, b?, c?);
+        Some((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
+    };
+    let area = (0..count)
+        .filter_map(|at| {
+            let ([ax, ay], [bx, by]) = (*places.get(&ring[at])?, *places.get(&ring[(at + 1) % count])?);
+            Some(ax * by - ay * bx)
+        })
+        .sum::<f64>();
+    let turn = ring.iter().position(|other| *other == atom).and_then(corner);
+    turn.is_some_and(|turn| turn * area < 0.0)
+}
+
+/// The double bonds between `atoms` as seen from their neighbours among them.
+fn torsions(graph: &Graph, atoms: &[usize], sides: &[Torsion]) -> Vec<Torsion> {
+    let own = |atom: usize| atoms.binary_search(&atom).ok();
+    // A neighbour out of the system lies opposite to the one in it.
+    let within = |end: usize, other: usize, named: usize| match own(named) {
+        Some(named) => Some((named, false)),
+        None => {
+            let mut around = graph.around[end].iter().filter(|next| **next != other);
+            around.find_map(|next| own(*next)).map(|next| (next, true))
+        }
+    };
+    sides
+        .iter()
+        .filter_map(|side| {
+            let (near, near_turned) = within(side.a, side.b, side.near)?;
+            let (far, far_turned) = within(side.b, side.a, side.far)?;
+            Some(Torsion {
+                near,
+                a: own(side.a)?,
+                b: own(side.b)?,
+                far,
+                together: side.together == (near_turned == far_turned),
+            })
+        })
+        .collect()
+}
+
+/// The places of the atoms of `rings`, and whether an atom had to point into its ring.
+fn shape(graph: &Graph, rings: &[Vec<usize>], sides: &[Torsion]) -> (Vec<(usize, Point)>, bool) {
     let mut atoms = rings.iter().flatten().copied().collect::<Vec<_>>();
     atoms.sort_unstable();
     atoms.dedup();
@@ -154,21 +224,39 @@ fn shape(graph: &Graph, rings: &[Vec<usize>]) -> Vec<(usize, Point)> {
         .iter()
         .map(|atom| points[*atom].unwrap_or([0.0, 0.0]))
         .collect::<Vec<_>>();
+    let rings = rings
+        .iter()
+        .map(|ring| ring.iter().filter_map(|atom| atoms.binary_search(atom).ok()).collect())
+        .collect::<Vec<Vec<usize>>>();
     if !tiled || !is_regular(&shape, &bonds) {
-        let rings = rings
-            .iter()
-            .map(|ring| ring.iter().filter_map(|atom| atoms.binary_search(atom).ok()).collect())
-            .collect::<Vec<Vec<usize>>>();
         shape = open_cage(&shape, &bonds, &rings);
+        straighten(&mut shape, &bonds);
+    }
+    let inside = neighbours(atoms.len(), &bonds);
+    let system = System {
+        bonds: &bonds,
+        rings: &rings,
+        torsions: &torsions(graph, &atoms, sides),
+        branched: &atoms
+            .iter()
+            .zip(&inside)
+            .map(|(atom, inside)| graph.around[*atom].len() > inside.len())
+            .collect::<Vec<_>>(),
+    };
+    let bent = system.bend(&shape);
+    let is_bent = bent.is_some();
+    if let Some(bent) = bent {
+        shape = bent;
         straighten(&mut shape, &bonds);
     }
     let every = (0..shape.len()).collect::<Vec<_>>();
     let center = centroid(&every, &shape);
-    atoms
+    let placed = atoms
         .into_iter()
         .zip(shape)
         .map(|(atom, point)| (atom, [point[0] - center[0], point[1] - center[1]]))
-        .collect()
+        .collect();
+    (placed, is_bent)
 }
 
 /// Turn a shape so that its bonds run along multiples of 30° as well as they can.
@@ -292,7 +380,7 @@ fn on_corner(rings: &[Vec<usize>], ring: usize, at: usize, points: &mut [Option<
     }
 }
 
-fn polygon_radius(count: usize) -> f64 {
+pub(super) fn polygon_radius(count: usize) -> f64 {
     BOND_LENGTH / (2.0 * (std::f64::consts::PI / count.max(3) as f64).sin())
 }
 
@@ -305,7 +393,7 @@ fn is_regular(points: &[Point], bonds: &[(usize, usize)]) -> bool {
 }
 
 /// How hard a drawing is to read: crossed bonds, and atoms too close together.
-fn tangle(points: &[Point], bonds: &[(usize, usize)]) -> f64 {
+pub(super) fn tangle(points: &[Point], bonds: &[(usize, usize)]) -> f64 {
     let mut cost = 0.0;
     for (index, (a, b)) in bonds.iter().enumerate() {
         for (c, d) in &bonds[index + 1..] {
@@ -328,7 +416,7 @@ fn tangle(points: &[Point], bonds: &[(usize, usize)]) -> f64 {
 }
 
 /// How many atoms sit on a bond that is not theirs.
-fn hidden(points: &[Point], bonds: &[(usize, usize)]) -> f64 {
+pub(super) fn hidden(points: &[Point], bonds: &[(usize, usize)]) -> f64 {
     let mut cost = 0.0;
     for (atom, point) in points.iter().enumerate() {
         for (a, b) in bonds.iter().filter(|(a, b)| *a != atom && *b != atom) {
@@ -399,7 +487,7 @@ fn open_cage(tiled: &[Point], bonds: &[(usize, usize)], rings: &[Vec<usize>]) ->
     best.map(|(_, points)| points).unwrap_or_default()
 }
 
-fn neighbours(count: usize, bonds: &[(usize, usize)]) -> Vec<Vec<usize>> {
+pub(super) fn neighbours(count: usize, bonds: &[(usize, usize)]) -> Vec<Vec<usize>> {
     let mut around = vec![Vec::new(); count];
     for (a, b) in bonds {
         around[*a].push(*b);
