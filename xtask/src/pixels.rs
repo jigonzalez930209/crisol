@@ -55,6 +55,7 @@ pub fn run(local: bool) -> Result<(), Box<dyn Error>> {
                 &tag,
                 "cargo",
                 "test",
+                "--no-fail-fast",
                 "--test",
                 "snapshots",
                 "--test",
@@ -81,6 +82,7 @@ pub fn run(local: bool) -> Result<(), Box<dyn Error>> {
                 &tag,
                 "cargo",
                 "test",
+                "--no-fail-fast",
                 "-p",
                 "crisol-plot",
                 "--test",
@@ -93,7 +95,7 @@ pub fn run(local: bool) -> Result<(), Box<dyn Error>> {
 }
 
 fn run_suite(root: &std::path::Path, environment: &[(&str, &str)]) -> Result<(), Box<dyn Error>> {
-    let mut arguments = vec!["test"];
+    let mut arguments = vec!["test", "--no-fail-fast"];
     for test in TESTS {
         arguments.push("--test");
         arguments.push(test);
