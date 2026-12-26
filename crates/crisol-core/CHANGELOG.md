@@ -1,5 +1,13 @@
 # Changelog: crisol-core
 
+## 1.7.0
+
+- Feature `schema`: the spec types implement `JsonSchema` of `schemars` 1 instead of 0.8. The JSON
+  Schema of `HostSpec` is still draft 7 and says the same; the `kind` of a widget is written with
+  `const` instead of an `enum` of one value.
+- `calamine` 0.41 and `rusqlite` 0.44. An application that uses `rusqlite` too needs a version
+  with the same `libsqlite3-sys`.
+
 ## 1.6.0
 
 - New: `Key::is_modifier`, `Capability::name`.

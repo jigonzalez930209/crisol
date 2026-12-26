@@ -7,6 +7,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **egui 0.38.1** replaces 0.37.0. The images of the documentation scenes are the same, pixel by
+  pixel.
+
+### Migration
+
+- **egui 0.38:** every crate with a user interface moves from egui, eframe, `egui-wgpu` and
+  `egui_kittest` 0.37.0 to 0.38.1; wgpu stays at 30. If your application lists any of them, move
+  it too, or use `crisol::egui` and `crisol::eframe`. No signature of crisol changes, but the egui
+  types in them are those of 0.38. In egui, the fields of `ColorImage` are now methods, and
+  `TextureHandle::size` is `resolution`. The default vertical `item_spacing` of egui goes from 3
+  to 4 points; the themes of crisol already set 4, so only a UI without a theme changes.
+
+## [1.20.0] - 2026-12-26
+
+The stereochemistry of `crisol-chem2d` 1.3.0 and `crisol-sciform` 1.0.1, and new versions of the
+dependencies, which also bring `crisol-core` 1.7.0 and `crisol-circuit` 1.1.1.
+
 ### Added
 
 - **`crisol-chem2d`:** `stereo_descriptors` applies the CIP rules 3, 4 and 5 as well, so arms that
@@ -28,8 +47,6 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- **egui 0.38.1** replaces 0.37.0. The images of the documentation scenes are the same, pixel by
-  pixel.
 - Dependencies are up to date: `resvg` and `usvg` 0.51, `calamine` 0.41, `rusqlite` 0.44,
   `schemars` 1, `rfd` 0.18, `toml` 1, `sha1` and `sha2` 0.11, `base64` 0.23, and the compatible
   releases of the rest. `wasmtime` stays at 48, the last one for Rust 1.95.
@@ -38,12 +55,6 @@ All notable changes to this project are documented here. The format follows
 
 ### Migration
 
-- **egui 0.38:** every crate with a user interface moves from egui, eframe, `egui-wgpu` and
-  `egui_kittest` 0.37.0 to 0.38.1; wgpu stays at 30. If your application lists any of them, move
-  it too, or use `crisol::egui` and `crisol::eframe`. No signature of crisol changes, but the egui
-  types in them are those of 0.38. In egui, the fields of `ColorImage` are now methods, and
-  `TextureHandle::size` is `resolution`. The default vertical `item_spacing` of egui goes from 3
-  to 4 points; the themes of crisol already set 4, so only a UI without a theme changes.
 - **`crisol-ui-kit`, feature `svg-tree`:** `svg::tree::parse` and `parse_text` take usvg's
   `Resolvers` as a last argument, because usvg moved the fonts and the image resolver there from
   `Options`:
