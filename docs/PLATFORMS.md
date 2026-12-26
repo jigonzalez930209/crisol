@@ -55,6 +55,7 @@ catalog's Inputs section (`cargo run --example catalog`).
 |---|---|---|---|---|---|---|
 | 2026-11-24 | Linux (X11, Xvfb) | 0.3.1 | 100 %, 200 % | automated test | automated test | `cargo test --test ime_hidpi` |
 | 2026-11-28 | Linux (X11, Xvfb) | 1.13.0 | 100 %, 200 % | automated test | automated test | `cargo xtask check` |
+| 2026-12-26 | Linux (Wayland, GNOME 50, headless session) | 1.20.0 + egui 0.38.1 | 100 %, 200 % | pass | pass | Real IBus: dead keys and Cangjie; two virtual monitors, all eight resize edges. Driven by a script. Same text as with egui 0.37 |
 |  | macOS |  |  |  |  |  |
 |  | Windows |  |  |  |  |  |
 
