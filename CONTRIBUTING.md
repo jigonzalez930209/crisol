@@ -3,7 +3,7 @@
 ## Setup
 
 The toolchain is pinned in `rust-toolchain.toml` (Rust 1.97.1, rustfmt, clippy). egui
-and eframe come from crates.io (0.37); there are no patches.
+and eframe come from crates.io (0.38); there are no patches.
 
 ```bash
 cargo xtask check     # fmt --check, style-lint, clippy -D warnings, docs, test
@@ -141,8 +141,8 @@ commit so the regression is reproducible.
 
 ## Updating egui
 
-egui and eframe are pinned to one minor version (`egui = "=0.37"`, `eframe = "0.37"`,
-`egui_kittest = "0.37"`). A new egui minor is a breaking release of this crate: bump all
+egui and eframe are pinned to one minor version (`egui = "=0.38"`, `eframe = "0.38"`,
+`egui_kittest = "0.38"`). A new egui minor is a breaking release of this crate: bump all
 three, then
 
 ```bash

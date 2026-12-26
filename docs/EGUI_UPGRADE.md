@@ -6,7 +6,7 @@ we follow on the 1.x line.
 
 ## On the 1.x line
 
-- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.37"`). A patch release may
+- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.38"`). A patch release may
   move to a later patch of the same egui minor.
 - A new egui minor ships as its own `1.x` release with a **Migration** section. It does
   not share a release with an unrelated feature that changes the workbench API.

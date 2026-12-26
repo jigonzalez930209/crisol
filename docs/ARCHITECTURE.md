@@ -191,7 +191,7 @@ be a flagship.
 ## Versioning the base
 
 `crisol` follows semantic versioning on crates.io (0.x: a minor bump may break
-the API; `CHANGELOG.md` says how to migrate). It depends on `egui`/`eframe` 0.37 from
+the API; `CHANGELOG.md` says how to migrate). It depends on `egui`/`eframe` 0.38 from
 crates.io; moving to a new egui minor is a breaking release of this crate. Projects
 generated from a checkout use a path dependency, so the repository revision is their
 version until they switch to `crisol = "1.19"`.

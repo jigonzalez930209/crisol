@@ -89,7 +89,7 @@ survive the initial window creation.
 
 ## Support boundary
 
-- **Windows 10 and 11** are supported by 1.x with Rust 1.95 and egui 0.37.
+- **Windows 10 and 11** are supported by 1.x with Rust 1.95 and egui 0.38.
 - **Windows 7/8.1** are not supported by this stack: Rust 1.78 raised the Windows minimum
   to Windows 10, and winit 0.30 uses Windows 10 APIs. A Win7 build needs a frozen legacy
   toolchain and egui version as a separate product, not a flag on 1.x. The self-hosted

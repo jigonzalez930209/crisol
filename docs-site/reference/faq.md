@@ -8,7 +8,7 @@ description: "Common errors and their fixes: egui versions, fonts, wrapping, rep
 ## Mismatched `egui` types (two copies of egui)
 
 Your application depends on a different `egui` or `eframe` minor version than
-crisol (0.37). Use the re-exports (`crisol::egui`,
+crisol (0.38). Use the re-exports (`crisol::egui`,
 `crisol::eframe`) or align the versions, then `cargo update -p egui`. See
 [Installation](/guide/installation#one-copy-of-egui).
 

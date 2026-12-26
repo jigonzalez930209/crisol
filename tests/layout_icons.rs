@@ -188,7 +188,7 @@ fn every_bundled_glyph_loads_and_custom_glyphs_replace_them() {
     }
     for name in &names {
         let texture = icons.texture(&ctx, name).unwrap_or_else(|| panic!("{name}"));
-        assert_eq!(texture.size(), [48, 48], "{name}");
+        assert_eq!(texture.resolution(), [48, 48], "{name}");
     }
     assert!(icons.texture(&ctx, "does-not-exist").is_none());
 
@@ -222,14 +222,14 @@ fn material_icons_resolve_and_load_for_files_and_folders() {
         let id = icons.file_icon(std::path::Path::new(path), light);
         assert_eq!(id, expected, "{path}");
         let texture = icons.texture(&ctx, &id, light).unwrap_or_else(|| panic!("{id}"));
-        assert_eq!(texture.size(), [16, 16], "{id}");
+        assert_eq!(texture.resolution(), [16, 16], "{id}");
     }
     assert_eq!(icons.folder_icon("src", false, false, false), "folder-src");
     assert_eq!(icons.folder_icon("src", true, false, false), "folder-src-open");
     assert_eq!(icons.folder_icon("misc-stuff", true, false, false), "folder-open");
     assert_eq!(icons.folder_icon("anything", false, true, false), "folder-root");
     let big = icons.texture_sized(&ctx, "rust", false, 32.0).expect("32 pt");
-    assert_eq!(big.size(), [32, 32]);
+    assert_eq!(big.resolution(), [32, 32]);
 }
 
 #[test]

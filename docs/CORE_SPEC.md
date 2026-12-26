@@ -78,7 +78,7 @@ Before the first file moves, this baseline is frozen:
 
 | ID | Requirement | Test |
 |---|---|---|
-| CORE-KEY-01 | `Key` and `Modifiers` MUST cover every variant of `egui::Key` 0.37. | `crisol/tests/key_adapter.rs`: an exhaustive `match` egui → core → egui gives the identity for each variant. |
+| CORE-KEY-01 | `Key` and `Modifiers` MUST cover every variant of `egui::Key` 0.38. | `crisol/tests/key_adapter.rs`: an exhaustive `match` egui → core → egui gives the identity for each variant. |
 | CORE-KEY-02 | `Display`/`FromStr` MUST be stable and symmetric (`"Ctrl+Shift+K"`), and `Cmd` is normalized on macOS. | Round-trip of every key × 16 modifier combinations. |
 | CORE-KEY-03 | Sequences (`Ctrl+K Ctrl+S`) MUST be resolved in the core, with a timeout injected through `Clock`. | `tests/chords.rs` with `ManualClock`. |
 | CORE-KEY-04 | Conflict resolution and `when` MUST give exactly the same results as in 0.1.3. | **Parity**: the 0.1.3 table recorded in `tests/fixtures/keybindings/golden.json`; the core reproduces all of it (§7). |

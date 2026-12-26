@@ -29,7 +29,7 @@ csv = ["crisol-core/csv"]
 serde = ["dep:serde", "crisol-core/serde"]
 
 [dependencies]
-egui = { version = "0.37", features = ["default_fonts"] }
+egui = { version = "0.38", features = ["default_fonts"] }
 crisol-core = { path = "../crisol-core", version = "=1.6.0", default-features = false, features = ["data", "threads"] }
 crisol-ui-kit = { path = "../crisol-ui-kit", version = "=1.19.0", default-features = false, features = ["lucide-icons"] }
 calamine = { version = "0.41", default-features = false, optional = true }
@@ -42,7 +42,7 @@ image = { version = "0.25", optional = true, default-features = false, features 
 serde = { version = "1", features = ["derive"], optional = true }
 
 [dev-dependencies]
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 
 [lints.rust]
 unsafe_code = "forbid"
