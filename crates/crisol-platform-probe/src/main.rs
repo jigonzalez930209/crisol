@@ -314,12 +314,12 @@ impl eframe::App for Probe {
                 let _ = image::save_buffer(
                     &path,
                     &image
-                        .pixels
+                        .pixels()
                         .iter()
                         .flat_map(|color| color.to_array())
                         .collect::<Vec<_>>(),
-                    image.size[0] as u32,
-                    image.size[1] as u32,
+                    image.resolution()[0] as u32,
+                    image.resolution()[1] as u32,
                     image::ColorType::Rgba8,
                 );
                 let _ = std::fs::write(
