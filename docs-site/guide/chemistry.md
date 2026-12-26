@@ -12,14 +12,14 @@ your own `Command` enum, and leave the rest out.
 | Crate | Version | What it is | Depends on |
 |---|---|---|---|
 | `crisol-chem-core` | `1.2.0` | The egui-free document model, ids, selection bus, events, bridges, reactions, spectra, and background jobs | `serde` |
-| `crisol-chem-model` | `1.20.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
-| `crisol-chem2d` | `1.3.0` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-model`, `egui` |
-| `crisol-mol3d` | `1.2.0` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
+| `crisol-chem-model` | `1.21.0` | The stable model facade shared by the two views; re-exports `chem-core` | `chem-core` |
+| `crisol-chem2d` | `1.4.0` | A 2D structure editor, SMILES and molfile readers, properties, and SVG/PNG export | `chem-model`, `egui` |
+| `crisol-mol3d` | `1.3.0` | A 3D molecular, biomolecular, and crystal viewer with an offscreen renderer | `chem-model`, `egui` |
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.3"    # 2D editor; brings chem-model and chem-core
-crisol-mol3d = "1.2"     # add the `gpu` feature for the wgpu renderer
+crisol-chem2d = "1.4"    # 2D editor; brings chem-model and chem-core
+crisol-mol3d = "1.3"     # add the `gpu` feature for the wgpu renderer
 ```
 
 The views depend on `crisol-chem-model`, not on each other. A headless service can use the
