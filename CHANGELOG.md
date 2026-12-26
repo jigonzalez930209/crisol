@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-26
+
+egui 0.38. The crates with egui in their API that keep their own version move too:
+`crisol-chem2d` 1.4.0, `crisol-mol3d` 1.3.0 and `crisol-circuit` 1.2.0.
+
 ### Changed
 
 - **egui 0.38.1** replaces 0.37.0. The images of the documentation scenes are the same, pixel by

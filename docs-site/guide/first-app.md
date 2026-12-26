@@ -23,7 +23,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-crisol = "1.20"
+crisol = "1.21"
 ```
 
 ## 2. The model

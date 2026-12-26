@@ -6,7 +6,7 @@
 
 ```toml
 [dependencies]
-crisol-mol3d = "1.2"
+crisol-mol3d = "1.3"
 ```
 
 A 3D molecular, biomolecular, and crystallographic viewport for `crisol`, built on

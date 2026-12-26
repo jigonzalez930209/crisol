@@ -18,7 +18,7 @@ description: Add crisol to a new or existing Rust application from crates.io or 
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = "1.20"
+crisol = "1.21"
 ```
 
 ## Python
@@ -40,7 +40,7 @@ accessibility report are described in the
 
 ```toml
 [dependencies]
-crisol-extensions = "1.20"
+crisol-extensions = "1.21"
 ```
 
 The sandboxed WebAssembly runtime, manifest, capabilities, manager view, and examples are
@@ -51,8 +51,8 @@ Model are in [Extension SDK and registry](/guide/extensions-sdk).
 
 ```toml
 [dependencies]
-crisol-chem2d = "1.3"   # 2D structure editor
-crisol-mol3d = "1.2"    # 3D molecular and crystal viewer
+crisol-chem2d = "1.4"   # 2D structure editor
+crisol-mol3d = "1.3"    # 3D molecular and crystal viewer
 ```
 
 `crisol-chem-core` and `crisol-chem-model` come in through either one. The library does not depend on
@@ -81,7 +81,7 @@ For the declarative host (spec, patches, protocol, sidecar), add the separate cr
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol-host = { version = "1.20", features = ["full"] }
+crisol-host = { version = "1.21", features = ["full"] }
 ```
 
 Or follow the repository's `main` branch:
@@ -117,7 +117,7 @@ only the pieces it uses:
 
 ```toml [Cargo.toml]
 [dependencies]
-crisol = { version = "1.20", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.21", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 ## Headless data and reports
@@ -128,8 +128,8 @@ can read them without a window:
 ```toml [Cargo.toml]
 [dependencies]
 crisol-core = { version = "1.7", features = ["polars", "hdf5", "netcdf", "zarr"] }
-crisol-plot-core = "1.20"
-crisol-plot-render = "1.20"
+crisol-plot-core = "1.21"
+crisol-plot-render = "1.21"
 ```
 
 See [Data formats and connectors](/app/data-formats) and
