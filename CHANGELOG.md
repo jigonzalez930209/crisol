@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Release workflow:** the crates are published only when every package is built, so a missing
+  machine no longer leaves a release half published. The docs are deployed after the crates.
+
 ## [1.20.0] - 2026-12-26
 
 The stereochemistry of `crisol-chem2d` 1.3.0 and `crisol-sciform` 1.0.1, and new versions of the
