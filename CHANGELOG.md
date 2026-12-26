@@ -9,8 +9,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **egui 0.38.1** replaces 0.37.0. The images of the documentation scenes are the same, pixel by
+  pixel.
 - **Release workflow:** the crates are published only when every package is built, so a missing
   machine no longer leaves a release half published. The docs are deployed after the crates.
+
+### Fixed
+
+- **egui 0.38** also stops a loop: a focused text field with an input method repainted without
+  pause on Linux with Wayland.
+
+### Migration
+
+- **egui 0.38:** every crate with a user interface moves from egui, eframe, `egui-wgpu` and
+  `egui_kittest` 0.37.0 to 0.38.1; wgpu stays at 30. If your application lists any of them, move
+  it too, or use `crisol::egui` and `crisol::eframe`. No signature of crisol changes, but the egui
+  types in them are those of 0.38. In egui, the fields of `ColorImage` are now methods, and
+  `TextureHandle::size` is `resolution`. The default vertical `item_spacing` of egui goes from 3
+  to 4 points; the themes of crisol already set 4, so only a UI without a theme changes.
 
 ## [1.20.0] - 2026-12-26
 

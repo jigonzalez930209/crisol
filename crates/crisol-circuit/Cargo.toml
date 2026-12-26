@@ -26,8 +26,8 @@ egui = ["dep:egui"]
 png = ["dep:resvg", "dep:tiny-skia", "dep:png", "dep:epaint_default_fonts"]
 
 [dependencies]
-egui = { version = "0.37", optional = true }
-epaint_default_fonts = { version = "0.37", optional = true }
+egui = { version = "0.38", optional = true }
+epaint_default_fonts = { version = "0.38", optional = true }
 png = { version = "0.18", optional = true }
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"], optional = true }
 serde = { version = "1", features = ["derive"] }
@@ -35,8 +35,8 @@ serde_json = "1"
 tiny-skia = { version = "0.12", optional = true }
 
 [dev-dependencies]
-eframe = { version = "0.37", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
-egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "wayland", "default_fonts", "clipboard"] }
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["png"] }
 # Goldens hold floats printed by JavaScript; parse them exactly.

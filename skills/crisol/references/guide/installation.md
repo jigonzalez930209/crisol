@@ -158,14 +158,14 @@ The typed guest crate is `crisol-extension-sdk`; the host runtime and registry a
 
 ## One copy of egui
 
-The crate builds on `egui` and `eframe` **0.37** from crates.io, with no patches or forks.
+The crate builds on `egui` and `eframe` **0.38** from crates.io, with no patches or forks.
 It re-exports both, so the simplest setup depends on nothing else:
 
 ```rust
 use crisol::{eframe, egui};
 ```
 
-If your application also lists `egui` or `eframe` directly, keep them on the same 0.37
+If your application also lists `egui` or `eframe` directly, keep them on the same 0.38
 minor version; Cargo then resolves a single copy. Two different minors compile, but the
 types do not match (`egui::Ui` from one is not the other's).
 

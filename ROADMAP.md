@@ -28,7 +28,7 @@ Crisol 0.1.3 is the renamed continuation of `egui-workbench` 1.3.0. It is a rena
 release with no behavior changes; the core split and the path to Crisol 1.0 are in
 [`ROADMAP_CORE.md`](ROADMAP_CORE.md).
 
-crisol is a desktop shell plus content components for egui 0.37: nine themes, an
+crisol is a desktop shell plus content components for egui 0.38: nine themes, an
 undecorated window with title bar and menus, tabs, explorer tree, dialogs, command
 palette, toasts, a shadcn-style component layer, 2,410 Lucide icons, the Material file
 icons, `Plot` (many chart families, legend animations, SVG/PNG export), `Plot3D`, a

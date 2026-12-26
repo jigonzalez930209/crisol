@@ -3,7 +3,7 @@
 > egui_kittest, AccessKit queries, snapshots, the harness clock, and end-to-end runs under Xvfb. Live page: <https://jigonzalez930209.github.io/crisol/reference/testing.html>
 
 The crate is tested at three levels: unit tests in `src/**`, component and runtime tests
-in `tests/`, and visual snapshots. All of them run through `egui_kittest` 0.37, the same
+in `tests/`, and visual snapshots. All of them run through `egui_kittest` 0.38, the same
 egui version as the library.
 
 ## Commands

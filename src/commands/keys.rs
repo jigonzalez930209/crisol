@@ -1,7 +1,7 @@
 //! The exhaustive `egui::Key` ↔ [`Key`] table.
 //!
 // spec: CORE-KEY-01
-//! Both matches list every egui 0.37 variant; adding one in egui without adding it
+//! Both matches list every egui 0.38 variant; adding one in egui without adding it
 //! here fails to compile (CORE-KEY-01).
 
 use crate::core::commands::Key;

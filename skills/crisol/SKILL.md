@@ -1,6 +1,6 @@
 ---
 name: crisol
-description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.37) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG/PDF export, a native Excel/CSV/TSV/text viewer, typed data formats (Polars, Arrow, HDF5, NetCDF, Zarr), projects and notebooks, extensions, chemistry, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
+description: Build native desktop applications in Rust with the crisol crate (an IDE-style shell for egui/eframe 0.38) - custom title bar and menus, document tabs, explorer tree, command palette, keymap, settings, dialogs, toasts, nine themes, interactive 2D and 3D plots with fits, six 2D chart families, orbit-camera surfaces and 3D bars, legend hover animations that bring the hovered series to the front, a streaming direction arrow, SVG/PNG/PDF export, a native Excel/CSV/TSV/text viewer, typed data formats (Polars, Arrow, HDF5, NetCDF, Zarr), projects and notebooks, extensions, chemistry, and shadcn-style components. Use this skill whenever the user wants a Rust desktop GUI, an egui or eframe app, a tool or editor or dashboard with a native window, or mentions crisol, WorkbenchApp, show_workbench, or the workbench components and plots, even if they only say "make me a desktop app in Rust".
 license: MIT OR Apache-2.0
 compatibility: Rust 1.95+ (edition 2024) with cargo; Linux needs the usual winit/OpenGL development packages.
 metadata:
@@ -12,7 +12,7 @@ metadata:
 
 # crisol
 
-`crisol` is the shell of a desktop application built on egui 0.37: undecorated
+`crisol` is the shell of a desktop application built on egui 0.38: undecorated
 window with its own title bar, menus, tab strip, explorer, status bar, command palette,
 keymap, close guard, settings dialog, toasts, plots (including pie, candles, heatmaps,
 radar, gauges, and waterfalls, with legend hover animations), 3D plots with an orbit
@@ -33,7 +33,7 @@ use crisol::{eframe, egui};   // never add a different egui/eframe minor version
 use crisol::components::prelude::*;
 ```
 
-If `Cargo.toml` already lists `egui` or `eframe`, they must be `0.37`; another minor
+If `Cargo.toml` already lists `egui` or `eframe`, they must be `0.38`; another minor
 compiles but `egui::Ui` from one copy is not the other's type, which produces confusing
 "expected `Ui`, found `Ui`" errors.
 

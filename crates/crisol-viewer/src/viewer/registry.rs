@@ -349,7 +349,7 @@ impl ViewerRegistry {
         }
         match &self.texture {
             Some(texture) => {
-                let size = texture.size_vec2();
+                let size = texture.resolution_vec2();
                 ScrollArea::both().show(ui, |ui| {
                     ui.add(egui::Image::new(texture).max_size(size));
                 });

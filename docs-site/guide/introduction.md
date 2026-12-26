@@ -8,7 +8,7 @@ description: What crisol is, what it deliberately leaves out, and how its layers
 `crisol` is a Rust library for building desktop applications with the visual
 language of an IDE: a custom title bar, menus, document tabs, an explorer, status bars,
 dialogs, a command palette, and a theme system. It is built on [`egui`](https://github.com/emilk/egui)
-0.37 and `eframe` from crates.io, with no forks or patches.
+0.38 and `eframe` from crates.io, with no forks or patches.
 
 The crate is the shell, not the content. The model, the file format, the editor, and the
 renderer stay in your application. That boundary is what makes the shell reusable: a
@@ -80,7 +80,7 @@ of chrome and nothing of their domain.
 
 ## A frame in the runtime
 
-eframe 0.37 splits each frame into `logic` and `ui`:
+eframe 0.38 splits each frame into `logic` and `ui`:
 
 1. `App::logic` syncs the theme, checks the close guard, updates the window title, and
    consumes a shortcut when no modal is open.

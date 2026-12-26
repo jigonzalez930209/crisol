@@ -6,7 +6,7 @@ we follow on the 1.x line.
 
 ## On the 1.x line
 
-- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.37"`). A patch release may
+- `crisol` names one egui minor in `Cargo.toml` (`egui = "0.38"`). A patch release may
   move to a later patch of the same egui minor.
 - A new egui minor ships as its own `1.x` release with a **Migration** section. It does
   not share a release with an unrelated feature that changes the workbench API.
@@ -25,7 +25,10 @@ we follow on the 1.x line.
 1. Read egui's changelog and migration notes; list every type that reaches our public
    API.
 2. Bump `egui`, `eframe`, `egui_kittest`, and the web crate in the same change; run
-   `cargo update -p egui` and commit `Cargo.lock`.
+   `cargo update -p egui` and commit `Cargo.lock`. `cargo xtask check` does not build the
+   projects outside the workspace, so build them too: `crates/crisol-platform-probe` (with
+   `--features "wgpu headless"`), `crates/crisol-circuit/web`, `crates/crisol-wasm`, `web`
+   and `fuzz`.
 3. `cargo xtask check`, `cargo test --workspace --all-features`, and the three-desktop
    matrix.
 4. Run the IME and HiDPI pass in [`PLATFORMS.md`](PLATFORMS.md) on the platforms whose

@@ -161,4 +161,4 @@ cargo test
 - [ ] Files stay under 500 lines.
 - [ ] Icon-only buttons have tooltips and AccessKit names.
 - [ ] `Esc` closes the top overlay; `Enter` runs the primary action.
-- [ ] Any direct `egui`/`eframe` dependency is on the same 0.37 minor as `crisol`.
+- [ ] Any direct `egui`/`eframe` dependency is on the same 0.38 minor as `crisol`.
