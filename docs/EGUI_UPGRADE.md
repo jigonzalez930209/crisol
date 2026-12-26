@@ -15,8 +15,10 @@ we follow on the 1.x line.
 - The upgrade release runs the full desktop matrix, the MSRV job, the benchmark baseline,
   `cargo xtask core-check`, and `cargo xtask check`. A regression in the CPU or GPU path
   blocks it.
-- `cargo xtask snapshots` runs on the reference Linux machine. A pixel change is reviewed
-  like an API change; font or anti-aliasing noise is called out separately.
+- `cargo xtask pixels` and `cargo xtask egui-compare <previous release>` run on the
+  reference Linux machine. A pixel change is reviewed like an API change; font or
+  anti-aliasing noise is called out separately. `cargo xtask snapshots` rewrites the
+  references, so run it only after that review.
 
 ## Checklist for an upgrade
 
@@ -28,7 +30,12 @@ we follow on the 1.x line.
    matrix.
 4. Run the IME and HiDPI pass in [`PLATFORMS.md`](PLATFORMS.md) on the platforms whose
    input or window code changed.
-5. Run the benchmark baseline and compare with the previous release.
+5. Run `cargo xtask egui-compare <revision with the previous egui>`. It draws the docs
+   scenes with both versions at 1× and 2× and times their frames, and it fails when a pixel
+   changes or a frame gets over 10 % slower in two measurements. Read
+   `target/egui-compare/report.html`, and explain in the changelog every change you accept.
+   It uses the software renderer on Linux; for Windows and macOS run the *Platform pixels*
+   workflow.
 6. Add the changelog entry with the egui versions before and after and a Migration
    section for every changed signature.
 7. Tag the release. The release workflow publishes it and creates the GitHub release.

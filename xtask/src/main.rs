@@ -25,6 +25,7 @@ mod dependency_graph;
 mod docs;
 mod doctor;
 mod egui_check;
+mod egui_compare;
 mod fuzz;
 mod golden;
 mod headless;
@@ -59,6 +60,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             )
         }
         "egui-check" => egui_check::run(),
+        "egui-compare" => {
+            let revision = arguments.next().ok_or("egui-compare needs the base revision")?;
+            egui_compare::run(&revision)
+        }
         "headless" => headless::run(),
         "core-check" => {
             let options: Vec<String> = arguments.collect();
@@ -293,6 +298,7 @@ fn usage() {
          core-check [--allow-missing]                   the core guard, feature matrix, wasm, docs, deny, dry-run publish\n\
          headless                                       test the GPU-free crates and run the second headless app\n\
          egui-check                                     headless crates must not pull egui, eframe, or the paint stack\n\
+         egui-compare <rev>                             images and frame times against another revision\n\
          api-lint                                       public API rules over rustdoc JSON\n\
          module-tree                                    every .rs file under src/ is reached by a mod declaration\n\
          dependency-graph                               no upward edges between crisol crates\n\
