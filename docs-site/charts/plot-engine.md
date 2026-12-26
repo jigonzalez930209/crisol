@@ -14,7 +14,7 @@ instrument data needs.
 Enable the `gpu` feature and pick the renderer per plot:
 
 ```toml [Cargo.toml]
-crisol = { version = "1.19", features = ["gpu"] }
+crisol = { version = "1.20", features = ["gpu"] }
 ```
 
 ```rust

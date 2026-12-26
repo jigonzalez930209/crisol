@@ -11,21 +11,21 @@ new state, data, and client layers that fit the application.
 The original package is archived. The current package is `crisol`:
 
 ```toml
-crisol = "1.19"
+crisol = "1.20"
 ```
 
 A minimal build skips the icon packs and the plot stack:
 
 ```toml
-crisol = { version = "1.19", default-features = false, features = ["lucide-icons", "serde"] }
+crisol = { version = "1.20", default-features = false, features = ["lucide-icons", "serde"] }
 ```
 
 The host, extensions, and agent crates are separate and headless by default:
 
 ```toml
-crisol-host = { version = "1.19", features = ["full"] }
-crisol-extensions = "1.19"
-crisol-agent = "1.19"
+crisol-host = { version = "1.20", features = ["full"] }
+crisol-extensions = "1.20"
+crisol-agent = "1.20"
 ```
 
 ## State and commands

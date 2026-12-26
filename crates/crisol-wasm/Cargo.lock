@@ -722,7 +722,7 @@ dependencies = [
 
 [[package]]
 name = "crisol"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "arrow",
  "crisol-core",
@@ -741,7 +741,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-core"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "arrow",
  "calamine",
@@ -754,7 +754,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-geo"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -762,7 +762,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-host"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "crisol",
  "crisol-core",
@@ -774,7 +774,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "crisol-core",
  "crisol-plot-core",
@@ -787,7 +787,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-plot-core"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "crisol-core",
  "jiff",
@@ -796,7 +796,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-ui-kit"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "crisol-core",
  "egui",
@@ -809,7 +809,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-viewer"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "calamine",
  "crisol-core",
@@ -826,7 +826,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-wasm"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "console_error_panic_hook",
  "crisol",
@@ -842,7 +842,7 @@ dependencies = [
 
 [[package]]
 name = "crisol-window"
-version = "1.19.0"
+version = "1.20.0"
 dependencies = [
  "raw-window-handle",
  "windows-sys 0.52.0",
