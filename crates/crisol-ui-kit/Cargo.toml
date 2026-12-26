@@ -31,7 +31,7 @@ lucide-icons = ["svg"]
 serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde"]
 
 [dependencies]
-egui = { version = "0.37", features = ["default_fonts"] }
+egui = { version = "0.38", features = ["default_fonts"] }
 crisol-core = { path = "../crisol-core", version = "=1.6.0", default-features = false, features = ["data", "state", "storage"] }
 rust-embed = "8"
 resvg = { version = "0.51", optional = true }

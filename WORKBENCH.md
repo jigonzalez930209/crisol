@@ -61,7 +61,7 @@ drifting from the look, or to rebuild it on another toolkit.
 | Piece | Choice |
 |---|---|
 | Language | Rust 2024 edition, toolchain pinned (`rust-toolchain.toml`, 1.97.1) |
-| UI | `egui = "=0.37"` and `eframe 0.37` (features `glow`, `x11`, `wayland`, `default_fonts`, `clipboard`) |
+| UI | `egui = "=0.38"` and `eframe 0.38` (features `glow`, `x11`, `wayland`, `default_fonts`, `clipboard`) |
 | Renderer | `eframe::Renderer::Glow` |
 | SVG icons | `resvg`/`usvg` `0.51`, embedded with `rust-embed 8` |
 | File icons | VS Code Material Icon Theme (MIT), embedded (~5 MB, feature `material-icons`) |
@@ -76,7 +76,7 @@ Applications add one dependency; egui and eframe come from crates.io and are re-
 crisol = "0.1.3"
 ```
 
-egui 0.37's API differs from older egui releases in a few places you will meet:
+egui 0.38's API differs from older egui releases in a few places you will meet:
 `egui::Panel::top/left/bottom(...).show(ui, …)` (panels nest inside the root `Ui`),
 `App::logic(&mut self, ctx, frame)` before `App::ui(&mut self, ui, frame)`,
 `Id::unique(…)` for global ids (`Id::new` is deprecated), `ui.scope_id()` (not
@@ -853,7 +853,7 @@ Components are generic over your command type (`PaletteItem<T>`, `MenuGroup<T>`,
 ## 15. Testing the shell
 
 The crate has over 200 tests (`cargo test`, including doctests). Each component is driven through `egui_kittest`
-(0.37, features `wgpu` and `snapshot`). Tests find widgets by their AccessKit
+(0.38, features `wgpu` and `snapshot`). Tests find widgets by their AccessKit
 role and name, click them, press keys, drag, and assert both the events returned and
 the geometry.
 

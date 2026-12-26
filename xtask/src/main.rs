@@ -346,7 +346,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
         return Err(format!("template not found at {}", template.display()).into());
     }
     let workbench = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").canonicalize()?;
-    copy_tree(&template, &destination)?;
+    util::copy_tree(&template, &destination)?;
     // The template manifest configures cargo-generate; a generated app does not use it.
     let template_manifest = destination.join("cargo-generate.toml");
     if template_manifest.is_file() {
@@ -360,7 +360,7 @@ fn new(mut arguments: impl Iterator<Item = String>) -> Result<(), Box<dyn Error>
     }
     let workbench_path = workbench.to_string_lossy().replace('\\', "/");
     let dependency = format!("path = \"{workbench_path}\", ");
-    replace_tree(
+    util::replace_tree(
         &destination,
         &[
             ("__APP_NAME__", &crate_name),
@@ -433,43 +433,6 @@ fn default_title(name: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-fn copy_tree(source: &Path, destination: &Path) -> Result<(), Box<dyn Error>> {
-    fs::create_dir_all(destination)?;
-    for entry in fs::read_dir(source)? {
-        let entry = entry?;
-        let name = entry.file_name();
-        let from = entry.path();
-        let to = destination.join(&name);
-        if entry.file_type()?.is_dir() {
-            copy_tree(&from, &to)?;
-        } else {
-            fs::copy(&from, &to)?;
-        }
-    }
-    Ok(())
-}
-
-fn replace_tree(directory: &Path, replacements: &[(&str, &str)]) -> Result<(), Box<dyn Error>> {
-    for entry in fs::read_dir(directory)? {
-        let entry = entry?;
-        let path = entry.path();
-        if entry.file_type()?.is_dir() {
-            replace_tree(&path, replacements)?;
-            continue;
-        }
-        let bytes = fs::read(&path)?;
-        let Ok(text) = String::from_utf8(bytes) else {
-            continue;
-        };
-        let mut replaced = text;
-        for (from, to) in replacements {
-            replaced = replaced.replace(from, to);
-        }
-        fs::write(&path, replaced)?;
-    }
-    Ok(())
 }
 
 fn check_template() -> Result<(), Box<dyn Error>> {

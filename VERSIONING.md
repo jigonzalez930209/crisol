@@ -39,8 +39,8 @@ version published; it never skips a minor or opens a major.
 
 ## egui and Rust
 
-`crisol 1.19.0` targets egui/eframe `0.37` and one following egui minor; egui patch
-releases are not pinned. The MSRV is Rust `1.95`, checked before a tag by
+`crisol 1.19.0` targets egui/eframe `0.37` and one following egui minor; the next release
+moves to `0.38`. egui patch releases are not pinned. The MSRV is Rust `1.95`, checked before a tag by
 `cargo xtask check` and `cargo xtask core-check`. Raising it requires a minor release and
 a changelog note. A new egui minor is its own release with a Migration section.
 

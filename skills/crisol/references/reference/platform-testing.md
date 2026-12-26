@@ -22,7 +22,7 @@ Hosted coverage:
 | `windows-2022` | Windows 10-era Server kernel, DPI, undecorated windows |
 | `windows-2025` | Windows 11 kernel |
 | `windows-11-arm` | Windows 11 Arm64 |
-| `macos-13`, `macos-14`, `macos-15` | Intel and Apple Silicon, old and current macOS hosted images |
+| `macos-15-intel`, `macos-15`, `macos-26` | macOS 15 on Intel and Apple Silicon, macOS 26 on Apple Silicon |
 | `ubuntu-22.04`, `ubuntu-24.04` | X11 with Xvfb |
 | `ubuntu-24.04` + weston headless | Wayland protocol and EGL |
 
@@ -50,7 +50,8 @@ the matrix spends no hosted minutes when you do not need it.
 GitHub-hosted Windows and macOS runners are non-interactive and have no desktop GPU, so
 they run the **headless wgpu** probe: the same title bar and grid, rendered through
 `egui_kittest`, saved as PNG + JSON. A comparison job fails if the hosted Windows (or
-macOS, or Linux X11) images differ byte-for-byte. Hosted Linux X11 also runs the native
+macOS, or Linux X11) images differ byte-for-byte; on macOS it compares hosts of the same
+CPU, because Intel and Apple Silicon round a few channels differently. Hosted Linux X11 also runs the native
 window under Xvfb; Weston runs native Wayland headless. For native hit testing and the
 title-bar/DPI strip, use an interactive self-hosted runner with a logged-in desktop
 session. Each group is capped at three runners and 20 minutes.
@@ -85,13 +86,13 @@ survive the initial window creation.
 
 ## Support boundary
 
-- **Windows 10 and 11** are supported by 1.x with Rust 1.95 and egui 0.37.
+- **Windows 10 and 11** are supported by 1.x with Rust 1.95 and egui 0.38.
 - **Windows 7/8.1** are not supported by this stack: Rust 1.78 raised the Windows minimum
   to Windows 10, and winit 0.30 uses Windows 10 APIs. A Win7 build needs a frozen legacy
   toolchain and egui version as a separate product, not a flag on 1.x. The self-hosted
   `win7` label exists so the failure is visible and measured, not assumed away.
-- **macOS 13+** (Ventura or newer) is the supported line; `macos-13` is the oldest hosted
-  image, with macOS 14/15 covering Apple Silicon and current APIs. Older macOS needs the
+- **macOS 13+** (Ventura or newer) is the supported line. The oldest hosted image is
+  macOS 15, so macOS 13 and 14 need a self-hosted runner. Older macOS needs the
   same legacy-stack decision as Windows 7.
 - **Linux:** X11 and Wayland (GNOME, KDE, Sway, weston) are the supported desktop
   surface.

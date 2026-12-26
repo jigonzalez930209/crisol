@@ -262,7 +262,7 @@ mod tests {
         let ctx = Context::default();
         for name in ["save", "lucide-save", "trash-2", "heart", "circle-help"] {
             let texture = icons.texture(&ctx, name).unwrap_or_else(|| panic!("{name}"));
-            assert!(texture.size()[0] > 0, "{name}");
+            assert!(texture.resolution()[0] > 0, "{name}");
         }
     }
 
@@ -274,8 +274,8 @@ mod tests {
         for name in names {
             let file = UiAssets::get(&format!("{name}.svg")).expect("asset");
             let image = rasterize(&file.data, GLYPH_PIXELS).unwrap_or_else(|| panic!("{name}"));
-            assert_eq!(image.size, [48, 48], "{name}");
-            assert!(image.pixels.iter().any(|pixel| pixel.a() > 0), "{name} is empty");
+            assert_eq!(image.resolution(), [48, 48], "{name}");
+            assert!(image.pixels().iter().any(|pixel| pixel.a() > 0), "{name} is empty");
         }
     }
 

@@ -14,9 +14,9 @@ categories = ["science", "gui"]
 include = ["/src/**", "/README.md"]
 
 [dependencies]
-egui = "0.37"
+egui = "0.38"
 crisol-chem-core = { package = "crisol-chem-model", path = "../crisol-chem-model", version = "1.19.0" }
-epaint_default_fonts = "0.37"
+epaint_default_fonts = "0.38"
 resvg = { version = "0.51", default-features = false, features = ["text", "system-fonts"] }
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
@@ -24,5 +24,5 @@ serde = { version = "1", features = ["derive"] }
 [dev-dependencies]
 crisol-mol3d = { path = "../crisol-mol3d", features = ["gpu"] }
 crisol-sciform = { path = "../crisol-sciform", default-features = false }
-eframe = { version = "0.37", default-features = false, features = ["glow", "wgpu", "x11", "wayland", "default_fonts", "clipboard"] }
+eframe = { version = "0.38", default-features = false, features = ["glow", "wgpu", "x11", "wayland", "default_fonts", "clipboard"] }
 serde_json = "1"

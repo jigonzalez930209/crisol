@@ -264,8 +264,8 @@ crisol = "1.19.0"
 # crisol = { git = "https://github.com/jigonzalez930209/crisol" }
 ```
 
-The crate builds on egui and eframe **0.37** from crates.io and re-exports both
-(`crisol::egui`, `crisol::eframe`); use the re-exports, or the same 0.37
+The crate builds on egui and eframe **0.38** from crates.io and re-exports both
+(`crisol::egui`, `crisol::eframe`); use the re-exports, or the same 0.38
 versions, so your app links one copy. Disable the ~5 MB Material file icons with
 `default-features = false` if your app has no files, and add the `plot`, `plot3d`,
 `viewer`, `serde`, and data-connector features you use. CSV, workbook, ring, and channel

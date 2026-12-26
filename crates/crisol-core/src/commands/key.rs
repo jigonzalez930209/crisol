@@ -1,6 +1,6 @@
 //! Logical keys and modifiers that do not depend on egui.
 //!
-//! [`Key`] mirrors every variant of `egui::Key` 0.37 and [`Modifiers`] mirrors the
+//! [`Key`] mirrors every variant of `egui::Key` 0.38 and [`Modifiers`] mirrors the
 //! pressed set. The UI adapter is exhaustive: adding a key in egui without adding it
 //! here fails to compile (CORE-KEY-01).
 //!

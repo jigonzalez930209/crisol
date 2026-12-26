@@ -6,7 +6,7 @@ description: egui_kittest, AccessKit queries, snapshots, the harness clock, and 
 # Testing
 
 The crate is tested at three levels: unit tests in `src/**`, component and runtime tests
-in `tests/`, and visual snapshots. All of them run through `egui_kittest` 0.37, the same
+in `tests/`, and visual snapshots. All of them run through `egui_kittest` 0.38, the same
 egui version as the library.
 
 ## Commands
