@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-26
+
+The stereochemistry of `crisol-chem2d` 1.3.0 and `crisol-sciform` 1.0.1, and new versions of the
+dependencies, which also bring `crisol-core` 1.7.0 and `crisol-circuit` 1.1.1.
+
 ### Added
 
 - **`crisol-chem2d`:** `stereo_descriptors` applies the CIP rules 3, 4 and 5 as well, so arms that

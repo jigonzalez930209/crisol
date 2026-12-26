@@ -10,10 +10,11 @@ We aim to acknowledge within five working days.
 
 ## Supported versions
 
-The current UI line is `crisol 1.18.0`, with `crisol-core 1.6.0`, `crisol-extension-sdk
-1.12.0`, `crisol-chem-core` and `crisol-chem2d` `1.1.0`, and `crisol-mol3d` `1.1.0`. Security fixes land on the latest 1.x line; the
-archived `legacy package 1.3.0` package receives no changes. The complete remediation
-record for the 2026 audit is `SECURITY_AUDIT.md` (section 10).
+The current UI line is `crisol 1.20.0`, with `crisol-core 1.7.0`, `crisol-extension-sdk
+1.12.0`, `crisol-chem2d` `1.3.0`, and `crisol-chem-core` and `crisol-mol3d` `1.2.0`.
+Security fixes land on the latest 1.x line; the archived `legacy package 1.3.0` package
+receives no changes. The complete remediation record for the 2026 audit is
+`SECURITY_AUDIT.md` (section 10).
 
 ## Scope
 

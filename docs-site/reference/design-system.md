@@ -20,7 +20,7 @@ egui application without the workbench.
 
 ```toml
 [dependencies]
-crisol-ui-kit = "1.19"
+crisol-ui-kit = "1.20"
 ```
 
 Components take `&mut` state and return the change in the same frame; the caller owns the
