@@ -125,3 +125,40 @@ pub fn skip(step: &str, tool: &str, skipped: &mut Vec<String>) {
     println!("xtask: skipping {step} ({tool} not found)");
     skipped.push(format!("{step} ({tool})"));
 }
+
+pub fn copy_tree(source: &Path, destination: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(destination)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        let from = entry.path();
+        let to = destination.join(&name);
+        if entry.file_type()?.is_dir() {
+            copy_tree(&from, &to)?;
+        } else {
+            fs::copy(&from, &to)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn replace_tree(directory: &Path, replacements: &[(&str, &str)]) -> Result<(), Box<dyn Error>> {
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            replace_tree(&path, replacements)?;
+            continue;
+        }
+        let bytes = fs::read(&path)?;
+        let Ok(text) = String::from_utf8(bytes) else {
+            continue;
+        };
+        let mut replaced = text;
+        for (from, to) in replacements {
+            replaced = replaced.replace(from, to);
+        }
+        fs::write(&path, replaced)?;
+    }
+    Ok(())
+}

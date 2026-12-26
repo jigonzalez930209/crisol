@@ -127,6 +127,7 @@ jobs:
         run: |
           cargo fmt --all --check
           xvfb-run -a cargo test --workspace --lib
+          cargo test --test line_limit
       - name: 3D viewer features
         run: |
           cargo test -p crisol-mol3d --all-features
