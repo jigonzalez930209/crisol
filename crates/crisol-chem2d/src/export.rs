@@ -1,6 +1,6 @@
 //! Publication SVG and PNG export for a 2D document.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::OnceLock;
 
 use egui::{Pos2, Rect, Vec2, pos2};
 
@@ -204,10 +204,10 @@ fn text_width(text: &str, size: f32) -> f32 {
 const MAX_PIXELS: u64 = 100_000_000;
 
 /// The fonts of the system, and one of our own for where there are none, as in a browser.
-fn fonts() -> Arc<resvg::usvg::fontdb::Database> {
-    static FONTS: OnceLock<Arc<resvg::usvg::fontdb::Database>> = OnceLock::new();
-    FONTS
-        .get_or_init(|| {
+fn fonts() -> &'static resvg::usvg::FontdbResolver {
+    static FONTS: OnceLock<resvg::usvg::FontdbResolver> = OnceLock::new();
+    FONTS.get_or_init(|| {
+        resvg::usvg::FontdbResolver::new(|| {
             let mut database = resvg::usvg::fontdb::Database::new();
             database.load_system_fonts();
             // The name an SVG viewer falls back to must be a family this machine has.
@@ -223,9 +223,9 @@ fn fonts() -> Arc<resvg::usvg::fontdb::Database> {
                 });
             database.load_font_data(epaint_default_fonts::UBUNTU_LIGHT.to_vec());
             database.set_sans_serif_family(present.unwrap_or("Ubuntu"));
-            Arc::new(database)
+            database
         })
-        .clone()
+    })
 }
 
 /// Render the document as a PNG at `dpi` (96 DPI is 1x).
@@ -234,13 +234,16 @@ fn fonts() -> Arc<resvg::usvg::fontdb::Database> {
 /// When the SVG cannot be rasterized or encoded.
 pub fn to_png(document: &ChemDocument, options: ExportOptions, dpi: u32) -> Result<Vec<u8>, String> {
     let svg = to_svg(document, options);
-    let mut usvg_options = resvg::usvg::Options::default();
+    let mut resolvers = resvg::usvg::Resolvers {
+        // Without this, the resolver has no fonts.
+        font: fonts(),
+        ..Default::default()
+    };
     // The SVG is generated here, but its labels come from the document: never let one pull
     // in a file through an `href`.
-    usvg_options.image_href_resolver.resolve_string = Box::new(|_, _| None);
-    // `usvg::Options::default` ships an empty font database.
-    usvg_options.fontdb = fonts();
-    let tree = resvg::usvg::Tree::from_str(&svg, &usvg_options).map_err(|error| error.to_string())?;
+    resolvers.image_href.resolve_string = Box::new(|_, _, _| None);
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default(), &resolvers)
+        .map_err(|error| error.to_string())?;
     // `dpi` and the size are caller-controlled: u32::MAX would ask for terapixels.
     let scale = dpi.clamp(72, 1_200) as f32 / 96.0;
     let width = (options.width as f32 * scale).round().max(1.0) as u32;

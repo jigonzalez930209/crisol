@@ -20,8 +20,8 @@ crisol-core = { path = "../crisol-core", version = "=1.6.0", default-features = 
 crisol-host = { path = "../crisol-host", version = "1.19.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-base64 = "0.22"
-sha2 = "0.10"
+base64 = "0.23"
+sha2 = "0.11"
 
 [[bin]]
 name = "crisol-mcp"

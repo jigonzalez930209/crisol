@@ -77,11 +77,11 @@ impl Walk {
         if cx.images >= MAX_IMAGE_DEPTH {
             return Err(limit("embedded SVG images are nested too deeply", MAX_IMAGE_DEPTH));
         }
-        let bytes = cx.layer * 4.0;
+        let bytes = area(cx.layer) * 4.0;
         self.need(cx.live + bytes, || "an embedded SVG image".to_string())?;
         let nested = Cx {
             live: cx.live + bytes,
-            cap: 25.0 * cx.layer,
+            cap: cx.layer.map(|side| 5.0 * side),
             depth: cx.depth + 1,
             images: cx.images + 1,
             nest: cx.nest + 1,
@@ -134,13 +134,27 @@ impl Walk {
         if cx.nest >= MAX_NEST {
             return Err(limit("groups are nested too deeply", MAX_NEST));
         }
-        let Some(bb) = g.layer_bounding_box().transform(ts) else {
+        let (ts, cap) = if g.filters().is_empty() {
+            (ts, cx.cap)
+        } else {
+            let Some(unturned) = filter::unturned(ts, cx.cap) else {
+                return Ok(Profile::default());
+            };
+            unturned
+        };
+        // A group without a size, or none at this transform, is not drawn.
+        let Some(bb) = g.layer_bounding_box().and_then(|bb| bb.transform(ts)) else {
             return Ok(Profile::default());
         };
-        let own = px((f64::from(bb.width()).ceil() + 4.0) * (f64::from(bb.height()).ceil() + 4.0)).min(cx.cap);
+        let layer = [
+            (f64::from(bb.width()).ceil() + 4.0).min(cap[0]),
+            (f64::from(bb.height()).ceil() + 4.0).min(cap[1]),
+        ];
+        let own = area(layer);
         let inner = Cx {
             live: cx.live + own * 4.0,
-            layer: own,
+            layer,
+            cap,
             depth: cx.depth + 1,
             nest: cx.nest + 1,
             ..cx
@@ -160,7 +174,7 @@ impl Walk {
             ..Profile::default()
         };
         for filter in g.filters() {
-            profile = profile.max(self.filter(filter, ts, cx, own)?);
+            profile = profile.max(self.filter(filter, ts, cx, layer)?);
         }
         let mut mask_ref = g.mask();
         let mut link = 1.0;
@@ -245,76 +259,6 @@ impl Walk {
         Ok(n)
     }
 
-    /// A filter keeps a result per primitive, each as large as the filter region or the layer it
-    /// filters, whichever is larger (usvg makes the layer the union of all of a group's filter
-    /// regions, and `SourceGraphic` clones the whole layer). `own` is the size of that layer.
-    pub(super) fn filter(
-        &mut self,
-        f: &usvg::filter::Filter,
-        ts: Transform,
-        cx: Cx,
-        own: f64,
-    ) -> Result<Profile, Refusal> {
-        use usvg::filter::Kind;
-        let prims = f.primitives().len();
-        if prims > MAX_PRIMITIVES {
-            return Err(limit("a filter has too many primitives", MAX_PRIMITIVES));
-        }
-        let Some(region) = f.rect().transform(ts) else {
-            return Ok(Profile::default());
-        };
-        let region = px(f64::from(region.width()).ceil() * f64::from(region.height()).ceil());
-        let slot = region.max(own) * 4.0;
-        // Buffers a primitive allocates beside its result (resvg 0.45.1 `filter/`): a blur works
-        // on one copy, an IIR blur (sigma under 2 after scaling) also on f64 scratch; blend,
-        // composite and displacement map convert two inputs; a drop shadow holds the input, its
-        // blur, the shadow and the result.
-        let (sx, sy) = ts.get_scale();
-        let transient = |kind: &Kind| match kind {
-            Kind::GaussianBlur(b) if b.std_dev_x().get() * sx >= 2.0 || b.std_dev_y().get() * sy >= 2.0 => 1.0,
-            Kind::GaussianBlur(_) => 2.0,
-            Kind::Blend(_) | Kind::Composite(_) | Kind::DisplacementMap(_) => 2.0,
-            // A tile of the source graphic converts and tiles two copies.
-            Kind::Tile(t) if matches!(t.input(), usvg::filter::Input::SourceGraphic) => 2.0,
-            Kind::DropShadow(_) => 4.0,
-            _ => 1.0,
-        };
-        let most = f.primitives().iter().map(|p| transient(p.kind())).fold(0.0, f64::max);
-        let extra = own * 4.0 + slot * (prims as f64 + most);
-        self.need(cx.live + extra, || {
-            format!(
-                "a filter with {prims} primitives over a region of {} px",
-                region.min(1e18) as u64
-            )
-        })?;
-        let mut profile = Profile {
-            extra,
-            ..Profile::default()
-        };
-        for (i, primitive) in f.primitives().iter().enumerate() {
-            if let Kind::Image(fe) = primitive.kind() {
-                // What an feImage draws sees the results kept so far.
-                let bytes = own * 4.0 + slot * (i + 1) as f64;
-                let (sx, sy) = ts.get_scale();
-                let scaled = Transform::from_scale(sx, sy);
-                let nested = Cx {
-                    live: cx.live + bytes,
-                    layer: region,
-                    cap: region,
-                    depth: cx.depth + 1,
-                    nest: cx.nest + 1,
-                    ..cx
-                };
-                deeper(nested)?;
-                let inside = self.shared(key(std::ptr::from_ref(fe) as usize, scaled, nested), nested, |w| {
-                    w.nodes(fe.root().children(), scaled, nested)
-                })?;
-                profile = profile.max(inside.under(bytes, [1, 0, 0, 1]));
-            }
-        }
-        Ok(profile)
-    }
-
     /// A pattern tile is `width × height × scale` pixels, whatever the target.
     pub(super) fn pattern(&mut self, pattern: &usvg::Pattern, ts: Transform, cx: Cx) -> Result<Profile, Refusal> {
         let (sx, sy) = ts.pre_concat(pattern.transform()).get_scale();
@@ -335,14 +279,17 @@ impl Walk {
         }
         let nested = Cx {
             live: cx.live + bytes,
-            layer: tile,
+            layer: [tw, th],
+            // Layers in the tile are clamped to the tile, which can be larger than the target's clamp.
+            cap: [cx.cap[0].max(tw), cx.cap[1].max(th)],
             depth: cx.depth + 1,
             patterns: cx.patterns + 1,
             nest: cx.nest + 1,
             ..cx
         };
         deeper(nested)?;
-        let inner_ts = Transform::from_scale(sx, sy);
+        // resvg scales the content to the whole pixels of the tile.
+        let inner_ts = Transform::from_scale(tw as f32 / rect.width(), th as f32 / rect.height());
         let inside = self.shared(
             key(std::ptr::from_ref(pattern) as usize, inner_ts, nested),
             nested,

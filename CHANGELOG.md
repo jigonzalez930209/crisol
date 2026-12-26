@@ -23,6 +23,32 @@ All notable changes to this project are documented here. The format follows
 - **`crisol-sciform`:** a double bond inside a ring gets in 3D the sides that the drawing gives it.
   They could be lost without a word; now `embed` keeps them, or fails when the ring cannot have
   them. It needs `sci-form` 3.5.
+- **`crisol-ui-kit`:** `svg::tree::draw::check` follows how resvg 0.51 draws filters. A group with
+  a filter and a strong skew needs a far larger layer than before, and it is now counted.
+
+### Changed
+
+- Dependencies are up to date: `resvg` and `usvg` 0.51, `calamine` 0.41, `rusqlite` 0.44,
+  `schemars` 1, `rfd` 0.18, `toml` 1, `sha1` and `sha2` 0.11, `base64` 0.23, and the compatible
+  releases of the rest. `wasmtime` stays at 48, the last one for Rust 1.95.
+- The JSON Schema of `HostSpec` is still draft 7 and says the same. The `kind` of a widget is
+  written with `const` instead of an `enum` of one value.
+
+### Migration
+
+- **`crisol-ui-kit`, feature `svg-tree`:** `svg::tree::parse` and `parse_text` take usvg's
+  `Resolvers` as a last argument, because usvg moved the fonts and the image resolver there from
+  `Options`:
+
+  ```rust
+  let resolvers = usvg::Resolvers {
+      image_href: image_resolver(limits),
+      ..Default::default()
+  };
+  let tree = parse(bytes, &limits, &usvg::Options::default(), &resolvers)?;
+  ```
+
+- **`crisol-core`, feature `schema`:** the spec types implement `JsonSchema` of `schemars` 1.
 
 ## [1.19.0] - 2026-12-25
 

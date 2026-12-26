@@ -1,7 +1,6 @@
 //! SVG and PNG export from the same scene the screen draws.
 
 use std::fmt::Write as _;
-use std::sync::Arc;
 
 use egui::{Color32, Pos2};
 
@@ -302,15 +301,22 @@ const MAX_PIXELS: u64 = 100_000_000;
 /// Rasterize an SVG produced by [`svg`] at `scale` pixels per point, with egui's
 /// default fonts registered for the text.
 pub(super) fn png(svg: &str, scale: f32) -> Result<Vec<u8>, String> {
-    let mut options = usvg::Options::default();
-    {
-        let database = Arc::make_mut(&mut options.fontdb);
+    let fonts = usvg::FontdbResolver::new(|| {
+        let mut database = usvg::fontdb::Database::new();
         for data in egui::FontDefinitions::default().font_data.values() {
             database.load_font_data((*data.font).as_ref().to_vec());
         }
-    }
-    options.font_family = "Ubuntu".to_owned();
-    let tree = usvg::Tree::from_str(svg, &options).map_err(|error| format!("invalid SVG: {error}"))?;
+        database
+    });
+    let options = usvg::Options {
+        font_family: "Ubuntu".to_owned(),
+        ..Default::default()
+    };
+    let resolvers = usvg::Resolvers {
+        font: &fonts,
+        ..Default::default()
+    };
+    let tree = usvg::Tree::from_str(svg, &options, &resolvers).map_err(|error| format!("invalid SVG: {error}"))?;
     let size = tree.size();
     let scale = scale.clamp(0.25, 8.0);
     let width = (size.width() * scale).round().max(1.0) as u32;

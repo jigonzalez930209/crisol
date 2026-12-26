@@ -91,7 +91,7 @@
           "default": 0,
           "description": "Active tab index.",
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "id": {
@@ -117,7 +117,7 @@
           "default": 0,
           "description": "Active group index.",
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "direction": {
@@ -414,9 +414,7 @@
           "description": "A label.",
           "properties": {
             "kind": {
-              "enum": [
-                "label"
-              ],
+              "const": "label",
               "type": "string"
             },
             "size": {
@@ -439,10 +437,10 @@
           },
           "required": [
             "kind",
-            "size",
-            "strong",
             "text",
-            "tone"
+            "size",
+            "tone",
+            "strong"
           ],
           "type": "object"
         },
@@ -458,9 +456,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "button"
-              ],
+              "const": "button",
               "type": "string"
             },
             "label": {
@@ -473,11 +469,11 @@
             }
           },
           "required": [
-            "enabled",
-            "id",
             "kind",
+            "id",
             "label",
-            "variant"
+            "variant",
+            "enabled"
           ],
           "type": "object"
         },
@@ -493,9 +489,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "text_field"
-              ],
+              "const": "text_field",
               "type": "string"
             },
             "label": {
@@ -508,11 +502,11 @@
             }
           },
           "required": [
-            "hint",
-            "id",
             "kind",
+            "id",
             "label",
-            "value"
+            "value",
+            "hint"
           ],
           "type": "object"
         },
@@ -528,9 +522,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "checkbox"
-              ],
+              "const": "checkbox",
               "type": "string"
             },
             "label": {
@@ -539,10 +531,10 @@
             }
           },
           "required": [
-            "checked",
-            "id",
             "kind",
-            "label"
+            "id",
+            "label",
+            "checked"
           ],
           "type": "object"
         },
@@ -554,9 +546,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "switch"
-              ],
+              "const": "switch",
               "type": "string"
             },
             "label": {
@@ -569,8 +559,8 @@
             }
           },
           "required": [
-            "id",
             "kind",
+            "id",
             "label",
             "on"
           ],
@@ -584,9 +574,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "select"
-              ],
+              "const": "select",
               "type": "string"
             },
             "label": {
@@ -603,13 +591,13 @@
             "selected": {
               "description": "Selected index.",
               "format": "uint",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             }
           },
           "required": [
-            "id",
             "kind",
+            "id",
             "label",
             "options",
             "selected"
@@ -624,9 +612,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "slider"
-              ],
+              "const": "slider",
               "type": "string"
             },
             "label": {
@@ -655,13 +641,13 @@
             }
           },
           "required": [
-            "id",
             "kind",
+            "id",
             "label",
-            "max",
             "min",
-            "step",
-            "value"
+            "max",
+            "value",
+            "step"
           ],
           "type": "object"
         },
@@ -669,9 +655,7 @@
           "description": "A horizontal rule.",
           "properties": {
             "kind": {
-              "enum": [
-                "separator"
-              ],
+              "const": "separator",
               "type": "string"
             }
           },
@@ -689,15 +673,13 @@
               "type": "number"
             },
             "kind": {
-              "enum": [
-                "spacer"
-              ],
+              "const": "spacer",
               "type": "string"
             }
           },
           "required": [
-            "height",
-            "kind"
+            "kind",
+            "height"
           ],
           "type": "object"
         },
@@ -717,16 +699,14 @@
               "type": "number"
             },
             "kind": {
-              "enum": [
-                "row"
-              ],
+              "const": "row",
               "type": "string"
             }
           },
           "required": [
+            "kind",
             "children",
-            "gap",
-            "kind"
+            "gap"
           ],
           "type": "object"
         },
@@ -746,16 +726,14 @@
               "type": "number"
             },
             "kind": {
-              "enum": [
-                "column"
-              ],
+              "const": "column",
               "type": "string"
             }
           },
           "required": [
+            "kind",
             "children",
-            "gap",
-            "kind"
+            "gap"
           ],
           "type": "object"
         },
@@ -770,9 +748,7 @@
               "type": "array"
             },
             "kind": {
-              "enum": [
-                "card"
-              ],
+              "const": "card",
               "type": "string"
             },
             "title": {
@@ -781,9 +757,9 @@
             }
           },
           "required": [
-            "children",
             "kind",
-            "title"
+            "title",
+            "children"
           ],
           "type": "object"
         },
@@ -793,7 +769,7 @@
             "active": {
               "description": "Active index.",
               "format": "uint",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             },
             "children": {
@@ -811,9 +787,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "tabs"
-              ],
+              "const": "tabs",
               "type": "string"
             },
             "tabs": {
@@ -825,11 +799,11 @@
             }
           },
           "required": [
-            "active",
-            "children",
-            "id",
             "kind",
-            "tabs"
+            "id",
+            "tabs",
+            "active",
+            "children"
           ],
           "type": "object"
         },
@@ -841,9 +815,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "tree"
-              ],
+              "const": "tree",
               "type": "string"
             },
             "nodes": {
@@ -862,8 +834,8 @@
             }
           },
           "required": [
-            "id",
             "kind",
+            "id",
             "nodes"
           ],
           "type": "object"
@@ -885,17 +857,15 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "data_grid"
-              ],
+              "const": "data_grid",
               "type": "string"
             }
           },
           "required": [
-            "dataset",
-            "height",
+            "kind",
             "id",
-            "kind"
+            "dataset",
+            "height"
           ],
           "type": "object"
         },
@@ -912,9 +882,7 @@
               "type": "string"
             },
             "kind": {
-              "enum": [
-                "plot"
-              ],
+              "const": "plot",
               "type": "string"
             },
             "renderer": {
@@ -934,12 +902,12 @@
             }
           },
           "required": [
-            "height",
-            "id",
             "kind",
-            "renderer",
+            "id",
+            "title",
             "series",
-            "title"
+            "height",
+            "renderer"
           ],
           "type": "object"
         },
@@ -947,9 +915,7 @@
           "description": "A Rust extension widget registered with `Host::register_custom`.",
           "properties": {
             "kind": {
-              "enum": [
-                "custom"
-              ],
+              "const": "custom",
               "type": "string"
             },
             "props": {
@@ -962,8 +928,8 @@
           },
           "required": [
             "kind",
-            "props",
-            "widget"
+            "widget",
+            "props"
           ],
           "type": "object"
         }
@@ -1115,7 +1081,7 @@
       "default": 1,
       "description": "Specification version. A host rejects a newer version.",
       "format": "uint32",
-      "minimum": 0.0,
+      "minimum": 0,
       "type": "integer"
     },
     "widgets": {

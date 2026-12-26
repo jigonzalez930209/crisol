@@ -21,9 +21,9 @@ fn deep(svg: &str) -> bool {
         .is_none()
 }
 
-fn options() -> usvg::Options<'static> {
-    usvg::Options {
-        image_href_resolver: image_resolver(Limits::default()),
+fn resolvers() -> usvg::Resolvers<'static> {
+    usvg::Resolvers {
+        image_href: image_resolver(Limits::default()),
         ..Default::default()
     }
 }
@@ -37,7 +37,7 @@ fn shallow() -> Limits {
 }
 
 fn try_parse(svg: &str, limits: &Limits) -> Result<usvg::Tree, Error> {
-    parse(svg.as_bytes(), limits, &options())
+    parse(svg.as_bytes(), limits, &usvg::Options::default(), &resolvers())
 }
 
 /// Every image in the tree, as whether it is an SVG document, nested ones after their parent.
@@ -78,11 +78,17 @@ fn an_svg_and_an_svgz_parse_to_the_same_tree() {
     let tree = try_parse(&text, &shallow()).unwrap();
     assert_eq!((tree.size().width(), tree.size().height()), (10.0, 10.0));
     assert_eq!(tree.root().children().len(), 1);
-    let packed = parse(&svgz::compress(text.as_bytes()), &shallow(), &options()).unwrap();
+    let packed = parse(
+        &svgz::compress(text.as_bytes()),
+        &shallow(),
+        &usvg::Options::default(),
+        &resolvers(),
+    )
+    .unwrap();
     assert_eq!(packed.root().children().len(), 1);
     assert_eq!(super::text(text.as_bytes(), &shallow()).unwrap(), text);
     assert_eq!(
-        parse_text(&text, &shallow(), &options())
+        parse_text(&text, &shallow(), &usvg::Options::default(), &resolvers())
             .unwrap()
             .root()
             .children()
@@ -104,10 +110,19 @@ fn every_limit_refuses_the_file_past_it() {
         Some(Error::Text(svgz::Error::TooLarge(text.len() - 1)))
     );
     assert_eq!(
-        parse(&svgz::compress(text.as_bytes()), &small, &options()).err(),
+        parse(
+            &svgz::compress(text.as_bytes()),
+            &small,
+            &usvg::Options::default(),
+            &resolvers()
+        )
+        .err(),
         Some(Error::Text(svgz::Error::TooLarge(text.len() - 1)))
     );
-    assert!(matches!(parse_text(&text, &small, &options()), Err(Error::Text(_))));
+    assert!(matches!(
+        parse_text(&text, &small, &usvg::Options::default(), &resolvers()),
+        Err(Error::Text(_))
+    ));
     assert!(
         try_parse(
             &text,
@@ -212,7 +227,7 @@ fn every_limit_refuses_the_file_past_it() {
     assert!(matches!(try_parse("<svg", &shallow()), Err(Error::Xml(_))));
     assert!(matches!(try_parse("<html/>", &shallow()), Err(Error::Parse(_))));
     assert!(matches!(
-        parse(&[0xfe, 0xff, 0xd8], &shallow(), &options()),
+        parse(&[0xfe, 0xff, 0xd8], &shallow(), &usvg::Options::default(), &resolvers()),
         Err(Error::Text(svgz::Error::Encoding))
     ));
 }

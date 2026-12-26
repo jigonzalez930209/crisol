@@ -5,9 +5,11 @@
 //! a failed allocation aborts the process rather than returning an error:
 //! - a layer for every isolated group (opacity, blend mode, clip, mask, filter), clamped to 5 × 5
 //!   times the target, and one more per link of a clip-path chain, per clip child that has its own
-//!   clip-path, and per link of a mask-on-mask chain;
-//! - for a filter, a result per primitive (all kept until the filter ends) and a clone of the layer.
-//!   The filter region is NOT clamped: `x`, `y`, `width` and `height` in the file set the size;
+//!   clip-path, and per link of a mask-on-mask chain. A group with a filter is drawn without its
+//!   rotation and skew, and the clamp is what covers the same area there: a strong skew makes it
+//!   far larger than 5 × 5 targets;
+//! - for a filter, the results that a later primitive still reads, each at most as large as the
+//!   layer, a copy of one in the other color space, and what a primitive works on;
 //! - a pattern tile of `width × height × scale`;
 //! - for an embedded SVG image or an `feImage`, a pixmap of the current layer or filter region with
 //!   a nested drawing inside.
@@ -16,15 +18,15 @@
 //! the layers of its ancestors (which are alive while it is drawn) and nothing else, and each
 //! shared definition is walked once per size class, so the walk is linear in the file.
 //!
-//! The allocation counts were read from resvg 0.45.1 (PhotoCraft's `svg/limits.rs`, where this
-//! comes from). This crate does not depend on resvg; a caller that draws with another version
-//! should treat the byte figures as an estimate with the same shape.
+//! The allocation counts were read from resvg 0.51.0 and the filtra 0.1.1 it filters with (the
+//! check comes from PhotoCraft's `svg/limits.rs`). A caller that draws with another version should
+//! treat the byte figures as an estimate with the same shape.
 
 use std::collections::HashMap;
 
 use usvg::Transform;
 
-/// Filter primitives per filter. A result of every primitive is kept; real filters have 1 to 12
+/// Filter primitives per filter. Real filters have 1 to 12
 /// (Inkscape's drop shadow has 5), and 64 leaves headroom for generated ones.
 const MAX_PRIMITIVES: usize = 64;
 /// Links of one clip-path chain, mask-on-mask chain or nested clip children with their own
@@ -94,10 +96,10 @@ pub fn px(v: f64) -> f64 {
 struct Cx {
     /// Bytes held by the target and the layers of the ancestors.
     live: f64,
-    /// Pixels of the pixmap being drawn on.
-    layer: f64,
-    /// Pixels of the largest group layer resvg makes in it (5 × 5 times its first target).
-    cap: f64,
+    /// Width and height in pixels of the pixmap being drawn on.
+    layer: [f64; 2],
+    /// Width and height of the largest group layer resvg makes in it (5 × 5 times its first target).
+    cap: [f64; 2],
     /// Nested layers (isolated groups, patterns, embedded images, filter images).
     depth: usize,
     patterns: usize,
@@ -144,15 +146,20 @@ impl Profile {
     }
 }
 
+/// The pixels of a width and a height.
+fn area([width, height]: [f64; 2]) -> f64 {
+    px(width * height)
+}
+
 /// A shared definition at one linear transform, layer size and clamp.
-type Key = (usize, [u32; 4], u64, u64);
+type Key = (usize, [u32; 4], [u64; 2], [u64; 2]);
 
 fn key(ptr: usize, ts: Transform, cx: Cx) -> Key {
     (
         ptr,
         [ts.sx.to_bits(), ts.kx.to_bits(), ts.ky.to_bits(), ts.sy.to_bits()],
-        cx.layer.to_bits(),
-        cx.cap.to_bits(),
+        cx.layer.map(f64::to_bits),
+        cx.cap.map(f64::to_bits),
     )
 }
 
@@ -165,6 +172,7 @@ struct Walk {
     masks: HashMap<usize, usize>,
 }
 
+mod filter;
 mod walk;
 
 /// Check that drawing `nodes` at `ts` onto a `width × height` pixmap keeps the RGBA8 buffers alive
@@ -178,11 +186,11 @@ pub fn check(
     held: u64,
     budget: u64,
 ) -> Result<(), Refusal> {
-    let target = f64::from(width) * f64::from(height);
+    let target = [f64::from(width), f64::from(height)];
     let cx = Cx {
-        live: held as f64 + target * 4.0,
+        live: held as f64 + area(target) * 4.0,
         layer: target,
-        cap: 25.0 * target,
+        cap: target.map(|side| 5.0 * side),
         depth: 0,
         patterns: 0,
         images: 0,

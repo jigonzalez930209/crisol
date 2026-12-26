@@ -85,16 +85,16 @@ const MAX_PNG_SIDE: f32 = 8192.0;
 /// The labels are monospace; the font is embedded, so a PNG is the same on every machine
 /// and in a browser, where there are no system fonts to load.
 #[cfg(feature = "png")]
-fn fonts() -> std::sync::Arc<resvg::usvg::fontdb::Database> {
-    static FONTS: std::sync::OnceLock<std::sync::Arc<resvg::usvg::fontdb::Database>> = std::sync::OnceLock::new();
-    FONTS
-        .get_or_init(|| {
+fn fonts() -> &'static resvg::usvg::FontdbResolver {
+    static FONTS: std::sync::OnceLock<resvg::usvg::FontdbResolver> = std::sync::OnceLock::new();
+    FONTS.get_or_init(|| {
+        resvg::usvg::FontdbResolver::new(|| {
             let mut database = resvg::usvg::fontdb::Database::new();
             database.load_font_data(epaint_default_fonts::HACK_REGULAR.to_vec());
             database.set_monospace_family("Hack");
-            std::sync::Arc::new(database)
+            database
         })
-        .clone()
+    })
 }
 
 /// Rasterize an SVG circuit string into PNG bytes at `scale` (e.g. `2.0` for 2× DPI).
@@ -104,11 +104,15 @@ fn fonts() -> std::sync::Arc<resvg::usvg::fontdb::Database> {
 #[cfg(feature = "png")]
 pub fn render_circuit_png(svg: &str, scale: f32) -> Result<Vec<u8>, String> {
     let options = resvg::usvg::Options {
-        fontdb: fonts(),
         font_family: "Hack".to_owned(),
         ..resvg::usvg::Options::default()
     };
-    let tree = resvg::usvg::Tree::from_str(&standalone_svg(svg), &options).map_err(|err| err.to_string())?;
+    let resolvers = resvg::usvg::Resolvers {
+        font: fonts(),
+        ..Default::default()
+    };
+    let tree =
+        resvg::usvg::Tree::from_str(&standalone_svg(svg), &options, &resolvers).map_err(|err| err.to_string())?;
     let size = tree.size();
     let scale = scale
         .clamp(0.5, 8.0)

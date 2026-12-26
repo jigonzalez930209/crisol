@@ -34,8 +34,8 @@ serde = ["dep:serde", "dep:serde_json", "egui/serde", "crisol-core/serde"]
 egui = { version = "0.37", features = ["default_fonts"] }
 crisol-core = { path = "../crisol-core", version = "=1.6.0", default-features = false, features = ["data", "state", "storage"] }
 rust-embed = "8"
-resvg = { version = "0.48", optional = true }
-usvg = { version = "0.48", optional = true }
+resvg = { version = "0.51", optional = true }
+usvg = { version = "0.51", optional = true }
 roxmltree = { version = "0.21.2", optional = true }
 flate2 = { version = "1", default-features = false, features = ["rust_backend"], optional = true }
 thiserror = { version = "2", optional = true }

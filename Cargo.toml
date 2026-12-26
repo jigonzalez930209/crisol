@@ -122,7 +122,7 @@ geo = ["plot", "dep:crisol-geo", "crisol-plot/geo"]
 wgpu-renderer = ["eframe/wgpu"]
 
 [dependencies]
-# Caret ranges: applications may pick any 0.37.x / 0.48.x patch release.
+# Caret ranges: applications may pick any 0.37.x / 0.51.x patch release.
 egui = "0.37"
 crisol-core = { path = "crates/crisol-core", version = "=1.6.0", default-features = false, features = ["data", "storage", "state", "threads"] }
 crisol-plot-core = { path = "crates/crisol-plot-core", version = "=1.19.0", default-features = false, optional = true }
@@ -139,7 +139,7 @@ serde_json = { version = "1", optional = true }
 arrow = { version = "60", optional = true, default-features = false, features = ["ipc"] }
 parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }
 bytes = { version = "1", optional = true }
-rusqlite = { version = "0.41", optional = true, features = ["bundled"] }
+rusqlite = { version = "0.44", optional = true, features = ["bundled"] }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -155,9 +155,9 @@ unreachable = "deny"
 
 [dev-dependencies]
 egui_kittest = { version = "0.37", features = ["wgpu", "snapshot"] }
-criterion = "0.5"
+criterion = "0.8"
 rayon = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 
 [[bench]]
 name = "large_tree"

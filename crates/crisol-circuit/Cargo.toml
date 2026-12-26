@@ -29,7 +29,7 @@ png = ["dep:resvg", "dep:tiny-skia", "dep:png", "dep:epaint_default_fonts"]
 egui = { version = "0.37", optional = true }
 epaint_default_fonts = { version = "0.37", optional = true }
 png = { version = "0.18", optional = true }
-resvg = { version = "0.48", default-features = false, features = ["text"], optional = true }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tiny-skia = { version = "0.12", optional = true }

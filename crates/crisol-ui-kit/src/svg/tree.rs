@@ -114,16 +114,27 @@ pub fn text<'a>(bytes: &'a [u8], limits: &Limits) -> Result<Cow<'a, str>, Error>
     Ok(text)
 }
 
-/// The tree of an SVG or SVGZ file, within `limits`. `options` are usvg's: fonts, the default
-/// size, and the image resolver ([`image_resolver`] unless the caller reads linked files).
-pub fn parse(bytes: &[u8], limits: &Limits, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
-    parse_text(&svgz::text(bytes, limits.bytes)?, limits, options)
+/// The tree of an SVG or SVGZ file, within `limits`. `options` and `resolvers` are usvg's: the
+/// default size and font family, and the fonts and the image resolver ([`image_resolver`] unless
+/// the caller reads linked files).
+pub fn parse(
+    bytes: &[u8],
+    limits: &Limits,
+    options: &usvg::Options,
+    resolvers: &usvg::Resolvers<'_>,
+) -> Result<usvg::Tree, Error> {
+    parse_text(&svgz::text(bytes, limits.bytes)?, limits, options, resolvers)
 }
 
 /// [`parse`] for SVG text the caller already holds.
-pub fn parse_text(svg: &str, limits: &Limits, options: &usvg::Options<'_>) -> Result<usvg::Tree, Error> {
+pub fn parse_text(
+    svg: &str,
+    limits: &Limits,
+    options: &usvg::Options,
+    resolvers: &usvg::Resolvers<'_>,
+) -> Result<usvg::Tree, Error> {
     let xml = checked(svg, limits)?;
-    usvg::Tree::from_xmltree(&xml, options).map_err(|e| Error::Parse(e.to_string()))
+    usvg::Tree::from_xmltree(&xml, options, resolvers).map_err(|e| Error::Parse(e.to_string()))
 }
 
 /// Every check on SVG text, cheapest first; the XML it parses to on the way.
@@ -310,7 +321,13 @@ fn raster(data: &[u8]) -> bool {
 }
 
 /// An embedded SVG document, if the budgets allow it.
-fn embedded(used: &Used, limits: &Limits, data: &[u8], options: &usvg::Options<'_>) -> Option<usvg::ImageKind> {
+fn embedded(
+    used: &Used,
+    limits: &Limits,
+    data: &[u8],
+    options: &usvg::Options,
+    resolvers: &usvg::Resolvers<'_>,
+) -> Option<usvg::ImageKind> {
     if used.depth.load(Ordering::Relaxed) >= limits.embedded_depth {
         return None;
     }
@@ -327,12 +344,12 @@ fn embedded(used: &Used, limits: &Limits, data: &[u8], options: &usvg::Options<'
     used.bytes.fetch_add(text.len(), Ordering::Relaxed);
     let xml = checked(&text, limits).ok()?;
     used.depth.fetch_add(1, Ordering::Relaxed);
-    let tree = usvg::Tree::from_xmltree(&xml, options);
+    let tree = usvg::Tree::from_xmltree(&xml, options, resolvers);
     used.depth.fetch_sub(1, Ordering::Relaxed);
     tree.ok().map(usvg::ImageKind::SVG)
 }
 
-/// An image resolver for `usvg::Options::image_href_resolver` that reads `<image>` data URLs
+/// An image resolver for `usvg::Resolvers::image_href` that reads `<image>` data URLs
 /// only: raster images as they are (PNG, JPEG, GIF, WebP), SVG documents (SVGZ too) through the
 /// same checks as [`parse`] and within [`Limits::embedded_bytes`] in all and
 /// [`Limits::embedded_depth`] inside one another. An image past a limit is left out. Linked
@@ -343,22 +360,22 @@ pub fn image_resolver(limits: Limits) -> usvg::ImageHrefResolver<'static> {
         depth: AtomicUsize::new(0),
     });
     usvg::ImageHrefResolver {
-        resolve_data: Box::new(move |mime, data, options| match mime {
+        resolve_data: Box::new(move |mime, data, options, resolvers| match mime {
             "image/jpg" | "image/jpeg" => Some(usvg::ImageKind::JPEG(data)),
             "image/png" => Some(usvg::ImageKind::PNG(data)),
             "image/gif" => Some(usvg::ImageKind::GIF(data)),
             "image/webp" => Some(usvg::ImageKind::WEBP(data)),
-            "image/svg+xml" => embedded(&used, &limits, &data, options),
+            "image/svg+xml" => embedded(&used, &limits, &data, options, resolvers),
             "text/plain" if raster(&data) => match data.first() {
                 Some(0x89) => Some(usvg::ImageKind::PNG(data)),
                 Some(0xff) => Some(usvg::ImageKind::JPEG(data)),
                 Some(b'G') => Some(usvg::ImageKind::GIF(data)),
                 _ => Some(usvg::ImageKind::WEBP(data)),
             },
-            "text/plain" => embedded(&used, &limits, &data, options),
+            "text/plain" => embedded(&used, &limits, &data, options, resolvers),
             _ => None,
         }),
-        resolve_string: Box::new(|_, _| None),
+        resolve_string: Box::new(|_, _, _| None),
     }
 }
 
