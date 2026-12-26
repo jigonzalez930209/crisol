@@ -155,6 +155,22 @@ Records the wasm bundle size and a criterion `--quick` run in
 [the performance dashboard](/reference/performance). The release workflow runs the first
 form after building the demo wasm and before building the docs site.
 
+## egui-compare
+
+```bash
+cargo xtask egui-compare v1.19.0
+```
+
+Shows what an egui upgrade changes. It builds the documentation scenes from the given
+revision and from the working tree, each with its own `Cargo.lock`, draws them with the
+software renderer at 1× and 2×, and times their frames. It fails when a pixel changes, or
+when a frame is over 10 % slower in two measurements. The images, their differences, and
+the times are in `target/egui-compare/report.html`. The committed references are not
+touched.
+
+Close other programs first, since they disturb the times. The first run makes two release
+builds and needs several gigabytes of disk. It runs on Linux with Mesa's lavapipe.
+
 ## CI
 
 Two lanes run on every push and pull request, plus a snapshot lane that only starts when a
