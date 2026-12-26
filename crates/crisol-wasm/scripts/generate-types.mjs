@@ -20,6 +20,7 @@ const primitive = { string: "string", number: "number", integer: "number", boole
 function typeOf(value) {
   if (!value) return "unknown";
   if (value.$ref) return value.$ref.split("/").pop();
+  if (value.const !== undefined) return JSON.stringify(value.const);
   if (value.enum) return value.enum.map((item) => JSON.stringify(item)).join(" | ");
   if (value.oneOf) return value.oneOf.map(typeOf).join(" | ");
   if (value.anyOf) return value.anyOf.map(typeOf).join(" | ");

@@ -87,10 +87,13 @@ impl Default for HostSpec {
 }
 
 impl HostSpec {
-    /// The JSON Schema generated from these Rust types.
+    /// The JSON Schema (draft 7) generated from these Rust types.
     #[cfg(feature = "schema")]
     pub fn schema() -> serde_json::Value {
-        serde_json::to_value(schemars::schema_for!(HostSpec)).unwrap_or(serde_json::Value::Null)
+        schemars::generate::SchemaSettings::draft07()
+            .into_generator()
+            .into_root_schema_for::<HostSpec>()
+            .to_value()
     }
 
     /// Parse a spec, rejecting a newer version.

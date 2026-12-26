@@ -209,12 +209,17 @@ fn a_style_sheet_that_names_elements_and_cannot_be_read_is_refused() {
 fn embedded_svgs_are_read_within_their_budgets() {
     let inner = svg("<rect width='1' height='1'/>");
     let found = |text: &str, limits: Limits| {
-        let options = usvg::Options {
-            image_href_resolver: image_resolver(limits),
+        let resolvers = usvg::Resolvers {
+            image_href: image_resolver(limits),
             ..Default::default()
         };
         let mut out = vec![];
-        images(parse(text.as_bytes(), &limits, &options).unwrap().root(), &mut out);
+        images(
+            parse(text.as_bytes(), &limits, &usvg::Options::default(), &resolvers)
+                .unwrap()
+                .root(),
+            &mut out,
+        );
         out
     };
     let one = svg(&embed(&inner));
@@ -326,14 +331,50 @@ mod draw_checks {
     }
 
     #[test]
-    fn a_filter_region_the_file_sets_is_charged_whatever_the_target() {
+    fn a_filter_is_charged_up_to_the_clamp_of_its_layer() {
         let body = "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='40000' height='40000'><feGaussianBlur stdDeviation='1'/></filter>
             <rect width='8' height='8' filter='url(#f)'/>";
-        let refusal = check(body, GIB).unwrap_err();
+        // resvg draws no more than 5 × 5 targets of it.
+        assert_eq!(check(body, 16 << 20), Ok(()));
+        let refusal = check(body, 1 << 20).unwrap_err();
         assert!(
             refusal.memory && !refusal.complex && refusal.message.contains("filter"),
             "{refusal:?}"
         );
+    }
+
+    #[test]
+    fn a_skewed_filter_is_charged_at_the_size_it_is_drawn_unskewed() {
+        let body = |skew: f32| {
+            format!(
+                "<filter id='f' x='-9' y='-9' width='19' height='19'><feGaussianBlur stdDeviation='1'/></filter>
+                <g transform='skewX({skew})'><rect width='3000' height='3000' filter='url(#f)'/></g>"
+            )
+        };
+        assert_eq!(check(&body(0.0), 16 << 20), Ok(()));
+        let refusal = check(&body(89.9), GIB).unwrap_err();
+        assert!(refusal.memory, "{refusal:?}");
+    }
+
+    #[test]
+    fn results_no_primitive_reads_again_are_not_charged() {
+        let chain = |n: usize| {
+            format!(
+                "<filter id='f'>{}</filter><rect width='90' height='90' filter='url(#f)'/>",
+                "<feOffset dx='1'/>".repeat(n)
+            )
+        };
+        assert_eq!(check(&chain(64), 1 << 20), Ok(()));
+        let kept = |n: usize| {
+            let results: String = (0..n)
+                .map(|i| format!("<feOffset in='SourceGraphic' dx='1' result='r{i}'/>"))
+                .collect();
+            let merged: String = (0..n).map(|i| format!("<feMergeNode in='r{i}'/>")).collect();
+            format!(
+                "<filter id='f'>{results}<feMerge>{merged}</feMerge></filter><rect width='90' height='90' filter='url(#f)'/>"
+            )
+        };
+        assert!(check(&kept(60), 1 << 20).unwrap_err().memory);
     }
 
     #[test]

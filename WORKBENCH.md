@@ -63,7 +63,7 @@ drifting from the look, or to rebuild it on another toolkit.
 | Language | Rust 2024 edition, toolchain pinned (`rust-toolchain.toml`, 1.97.1) |
 | UI | `egui = "=0.37"` and `eframe 0.37` (features `glow`, `x11`, `wayland`, `default_fonts`, `clipboard`) |
 | Renderer | `eframe::Renderer::Glow` |
-| SVG icons | `resvg`/`usvg` `=0.48.1`, embedded with `rust-embed 8` |
+| SVG icons | `resvg`/`usvg` `0.51`, embedded with `rust-embed 8` |
 | File icons | VS Code Material Icon Theme (MIT), embedded (~5 MB, feature `material-icons`) |
 | Lints | `unsafe_code = "forbid"`; clippy `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `unreachable` denied; `-D warnings` |
 | Format | `rustfmt.toml`: `max_width = 120` |

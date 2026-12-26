@@ -34,8 +34,8 @@ mod error;
 mod host_api;
 mod types;
 
+use crate::registry::hex;
 pub use error::ExtensionError;
-use types::hex;
 pub use types::{
     CommandContribution, DatasetView, ExtensionInfo, PanelContribution, PlotContribution, PluginLog,
     ViewerContribution, dataset_views,

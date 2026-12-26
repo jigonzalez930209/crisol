@@ -109,7 +109,7 @@ pub fn sha256_file(path: &Path) -> Result<String, Box<dyn Error>> {
 /// SHA-256 of a byte slice, as lowercase hex.
 pub fn sha256_bytes(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
-    format!("{digest:x}")
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// A path relative to the repository root, with forward slashes.

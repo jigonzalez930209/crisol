@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the HyperFrames check on every film and prints errors and warnings by code.
-S="npx --yes hyperframes@0.10.28"
+S="npx --yes hyperframes@0.10.72"
 cd "$(dirname "$0")/.."
 for d in . films/classic films/versus films/kinetic; do
   (cd $d && $S check --json >/dev/null 2>&1)

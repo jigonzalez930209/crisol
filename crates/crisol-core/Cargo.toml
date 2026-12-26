@@ -73,23 +73,23 @@ zarr = ["data", "threads", "dep:serde_json"]
 thiserror = "2"
 serde = { version = "1", features = ["derive", "rc"], optional = true }
 serde_json = { version = "1", optional = true }
-calamine = { version = "0.39", default-features = false, optional = true }
+calamine = { version = "0.41", default-features = false, optional = true }
 zip = { version = "9", default-features = false, optional = true }
 arrow = { version = "60", optional = true, default-features = false, features = ["ipc"] }
 parquet = { version = "60", optional = true, default-features = false, features = ["arrow", "snap", "flate2-zlib-rs"] }
 bytes = { version = "1", optional = true }
-rusqlite = { version = "0.41", optional = true, features = ["bundled", "hooks"] }
+rusqlite = { version = "0.44", optional = true, features = ["bundled", "hooks"] }
 polars-core = { version = "0.55", optional = true, default-features = false }
 hdf5-pure = { version = "0.48", optional = true }
 netcdf-reader = { version = "0.13", optional = true, default-features = false, features = ["netcdf4"] }
-schemars = { version = "0.8", optional = true }
+schemars = { version = "1", optional = true }
 sys-locale = { version = "0.3", optional = true }
 toml_edit = { version = "0.25", optional = true, features = ["serde"] }
 
 [dev-dependencies]
 rayon = "1"
 netcdf-writer = { version = "0.13", default-features = false }
-sha2 = "0.10"
+sha2 = "0.11"
 tempfile = "3"
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]

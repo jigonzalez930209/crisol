@@ -35,7 +35,7 @@ fn workspace() -> Workspace {
 
 fn hash(json: &str) -> String {
     let digest = Sha256::digest(json.as_bytes());
-    format!("{digest:x}")
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 // spec: CORE-DET-01

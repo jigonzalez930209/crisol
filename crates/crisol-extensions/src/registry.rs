@@ -76,7 +76,7 @@ impl ExtensionRegistry {
     /// # Errors
     /// When the hash does not match.
     pub fn verify(&self, entry: &RegistryEntry, bytes: &[u8]) -> Result<(), ExtensionError> {
-        let actual = format!("{:x}", Sha256::digest(bytes));
+        let actual = hex(&Sha256::digest(bytes));
         if actual.eq_ignore_ascii_case(&entry.sha256) {
             Ok(())
         } else {
@@ -115,6 +115,15 @@ fn version_key(version: &str) -> Option<(u64, u64, u64)> {
     Some((major, rest()?, rest()?))
 }
 
+/// Lowercase hexadecimal.
+pub(crate) fn hex(bytes: &[u8]) -> String {
+    let mut text = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        text.push_str(&format!("{byte:02x}"));
+    }
+    text
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -125,7 +134,7 @@ mod tests {
             name: "Hello".to_owned(),
             version: "1.0.0".to_owned(),
             url: "https://example.invalid/hello.wasm".to_owned(),
-            sha256: format!("{:x}", Sha256::digest(b"module")),
+            sha256: hex(&Sha256::digest(b"module")),
             signature: None,
             description: String::new(),
         }
