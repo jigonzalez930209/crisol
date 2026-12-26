@@ -42,7 +42,8 @@ All notable changes to this project are documented here. The format follows
   `egui_kittest` 0.37.0 to 0.38.1; wgpu stays at 30. If your application lists any of them, move
   it too, or use `crisol::egui` and `crisol::eframe`. No signature of crisol changes, but the egui
   types in them are those of 0.38. In egui, the fields of `ColorImage` are now methods, and
-  `TextureHandle::size` is `resolution`.
+  `TextureHandle::size` is `resolution`. The default vertical `item_spacing` of egui goes from 3
+  to 4 points; the themes of crisol already set 4, so only a UI without a theme changes.
 - **`crisol-ui-kit`, feature `svg-tree`:** `svg::tree::parse` and `parse_text` take usvg's
   `Resolvers` as a last argument, because usvg moved the fonts and the image resolver there from
   `Options`:
