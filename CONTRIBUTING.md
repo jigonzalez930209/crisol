@@ -82,8 +82,8 @@ is a bug in the test.
 6. Add a section to `examples/catalog` and a row to `docs/COMPONENTS.md`. If the docs
    page should show it live, add or extend a scene in `examples/scenes` and embed it with
    `<LiveDemo>` (see `docs-site/README.md`), then refresh the reference frames with
-   `UPDATE_SNAPSHOTS=1 cargo test --test doc_scenes` and the bundle with
-   `npm run build:demo`.
+   `UPDATE_SNAPSHOTS=1 cargo test --test doc_scenes`, once as is and once with
+   `CRISOL_SNAPSHOT_SCALE=2`, and the bundle with `npm run build:demo`.
 7. Re-export it from `src/components/mod.rs` and the prelude; update `WORKBENCH.md` §13.1.
 8. Update `README.md` if the new component changes the starter application.
 

@@ -230,18 +230,16 @@ fn draw_icon_browser(ui: &mut egui::Ui, state: &mut IconBrowser) {
 }
 
 fn icon_browser<'a>(id: ThemeId) -> egui_kittest::Harness<'a, IconBrowser> {
-    egui_kittest::Harness::builder()
-        .with_size(egui::vec2(720.0, 480.0))
-        .with_max_steps(64)
-        .with_context_setup(move |ctx| crisol::theme::apply_id(ctx, id))
-        .build_ui_state(
-            draw_icon_browser,
-            IconBrowser {
-                icons: Icons::new(),
-                names: Icons::lucide_search("file").into_iter().take(24).collect(),
-                selected: None,
-            },
-        )
+    common::themed(
+        id,
+        [720.0, 480.0],
+        IconBrowser {
+            icons: Icons::new(),
+            names: Icons::lucide_search("file").into_iter().take(24).collect(),
+            selected: None,
+        },
+        draw_icon_browser,
+    )
 }
 
 #[test]
