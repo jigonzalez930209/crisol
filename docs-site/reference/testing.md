@@ -21,9 +21,12 @@ cargo xtask perf             # benchmark and wasm dashboard
 cargo xtask template-check   # generate the starter and compile/test it
 UPDATE_SNAPSHOTS=1 cargo test --test snapshots
 UPDATE_SNAPSHOTS=1 cargo test --test snapshots_components
-UPDATE_SNAPSHOTS=1 cargo test --test snapshots_plot
+UPDATE_SNAPSHOTS=1 cargo test -p crisol-plot --test snapshots_plot
 UPDATE_SNAPSHOTS=1 cargo test --test doc_scenes   # first frames of the docs' live demos
 ```
+
+Every reference exists at 1× and 2×, and CI compares both. Run each command again with
+`CRISOL_SNAPSHOT_SCALE=2` to refresh the `@2x` images.
 
 Review every changed PNG before committing. A snapshot update without an intended visual
 change is a bug in the test.

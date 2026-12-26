@@ -12,6 +12,11 @@ fn pngs(directory: &Path) -> Vec<PathBuf> {
         .expect("snapshot directory")
         .map(|entry| entry.expect("entry").path())
         .filter(|path| path.extension().is_some_and(|extension| extension == "png"))
+        // egui_kittest leaves these beside a reference that failed or was updated.
+        .filter(|path| {
+            let name = stem(path);
+            ![".new", ".old", ".diff"].iter().any(|suffix| name.ends_with(suffix))
+        })
         .collect();
     files.sort();
     files
@@ -24,10 +29,21 @@ fn stem(path: &Path) -> String {
         .to_owned()
 }
 
+/// Width and height from the PNG header.
+fn size(path: &Path) -> [u32; 2] {
+    let bytes = std::fs::read(path).expect("snapshot");
+    let read = |at: usize| u32::from_be_bytes(bytes[at..at + 4].try_into().expect("PNG header"));
+    [read(16), read(20)]
+}
+
 // spec: PIX-03
 #[test]
 fn every_snapshot_has_a_hidpi_pair() {
-    for directory in ["tests/snapshots", "tests/snapshots/doc-scenes"] {
+    for directory in [
+        "tests/snapshots",
+        "tests/snapshots/doc-scenes",
+        "crates/crisol-plot/tests/snapshots",
+    ] {
         let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join(directory);
         let files = pngs(&directory);
         assert!(!files.is_empty(), "{} has no snapshots", directory.display());
@@ -40,6 +56,12 @@ fn every_snapshot_has_a_hidpi_pair() {
             assert!(doubles.is_file(), "{} has no @2x pair", file.display());
             let bytes = std::fs::metadata(&doubles).expect("metadata").len();
             assert!(bytes > 0, "{} is empty", doubles.display());
+            assert_eq!(
+                size(&doubles),
+                size(file).map(|side| side * 2),
+                "{} is not twice the size of its 1x reference",
+                doubles.display()
+            );
         }
     }
 }

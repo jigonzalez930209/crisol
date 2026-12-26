@@ -301,12 +301,14 @@ jobs:
       - name: Snapshot suite
         id: tests
         continue-on-error: true
-        run: cargo test --test snapshots --test snapshots_components --test snapshots_plot --test doc_scenes
+        run: cargo test --no-fail-fast -p crisol -p crisol-plot --test snapshots --test snapshots_components --test snapshots_plot --test doc_scenes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: snapshot-diffs-${{ matrix.os }}
-          path: tests/snapshots/**/*.diff.png
+          path: |
+            tests/snapshots/**/*.diff.png
+            crates/crisol-plot/tests/snapshots/**/*.diff.png
           if-no-files-found: ignore
       - name: Fail when the suite failed
         if: steps.tests.outcome != 'success'

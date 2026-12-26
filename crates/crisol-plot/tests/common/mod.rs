@@ -6,10 +6,11 @@ use crisol_plot::egui::{self, Event, Modifiers, PointerButton, Pos2, ViewportCom
 use crisol_plot::{ThemeId, theme};
 use egui_kittest::{Harness, SnapshotOptions};
 
-/// The one snapshot policy: no per-pixel tolerance and no failed pixels (PIX-01).
+/// The one snapshot policy, read from `kittest.toml`: no per-pixel tolerance and no failed
+/// pixels (PIX-01). `platform-pixels.yml` relaxes that file outside the reference (PIX-02).
 // spec: PIX-01, PIX-ENV-02, PIX-ENV-03
 pub fn snapshot_options() -> SnapshotOptions {
-    SnapshotOptions::new().threshold(0.0).max_failed_pixels(0)
+    SnapshotOptions::new()
 }
 
 /// The scale of the snapshot pass: `1` for the reference, `2` for the HiDPI pass.
