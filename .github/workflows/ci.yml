@@ -158,7 +158,14 @@ jobs:
           shared-key: snapshots
       - name: Snapshot suites
         run: |
-          xvfb-run -a cargo test --test snapshots --test snapshots_components --test doc_scenes
+          xvfb-run -a cargo test --no-fail-fast --test snapshots --test snapshots_components --test doc_scenes
+          xvfb-run -a cargo test -p crisol-plot --test snapshots_plot
+      - name: Snapshot suites at 2x
+        env:
+          CRISOL_SNAPSHOT_SCALE: "2"
+        run: |
+          xvfb-run -a cargo test --no-fail-fast --test snapshots --test snapshots_components --test doc_scenes
+          xvfb-run -a cargo test -p crisol-plot --test snapshots_plot
 
   docs:
     name: documentation
