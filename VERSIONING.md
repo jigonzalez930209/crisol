@@ -48,7 +48,8 @@ a changelog note. A new egui minor is its own release with a Migration section.
 
 A `vX.Y.Z` tag runs one cached workflow: the version/changelog gate, tests, the reusable
 Docs workflow, npm, crates, Linux x86_64/aarch64 wheels, macOS universal2, Windows amd64,
-PyPI, npm, and the GitHub release. The crates job publishes the UI line, extension SDK,
+PyPI, npm, and the GitHub release. Nothing is published until every package is built.
+The crates job publishes the UI line, extension SDK,
 and chemistry patches; `crisol-core` and chemistry still accept their own
 `crisol-core-v*` tags. Strict checks run locally before the tag.
 

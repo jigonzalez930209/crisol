@@ -11,6 +11,13 @@ All notable changes to this project are documented here. The format follows
 
 - **egui 0.38.1** replaces 0.37.0. The images of the documentation scenes are the same, pixel by
   pixel.
+- **Release workflow:** the crates are published only when every package is built, so a missing
+  machine no longer leaves a release half published. The docs are deployed after the crates.
+
+### Fixed
+
+- **egui 0.38** also stops a loop: a focused text field with an input method repainted without
+  pause on Linux with Wayland.
 
 ### Migration
 
