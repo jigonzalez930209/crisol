@@ -254,8 +254,11 @@ default stays.
 
 ### Release workflow
 
-`release.yml` runs its independent jobs in parallel (version gate, checks, docs and npm,
-crates, wheels per OS and architecture) and `publish` waits for all of them. Linux aarch64
+`release.yml` runs its independent jobs in parallel (version gate, checks, npm, wheels per
+OS and architecture). The crates are published only when all of them pass, because a
+version on crates.io cannot be replaced; the docs and `publish` (PyPI, npm, GitHub release)
+follow. If GitHub has no machine for a job, rerun it with `gh run rerun <run> --failed`:
+nothing is published until it passes. Linux aarch64
 and macOS x86_64 wheels build on native runners, which are free for this public repository,
 instead of cross-compiling or building `universal2` in series. The last release before this
 change took 26 min, with `macos universal2` (26 min), the Linux wheels (17 min), and the

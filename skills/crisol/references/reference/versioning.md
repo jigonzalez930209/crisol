@@ -31,7 +31,7 @@ egui.
 
 A `vX.Y.Z` tag runs one cached workflow: basic tests on one OS, docs, npm, crates, Linux
 x86_64/aarch64 wheels, macOS universal2, Windows amd64, PyPI, npm, and the GitHub
-release. The crates job publishes the UI line, extension SDK, and chemistry patches;
+release. Nothing is published until every package is built. The crates job publishes the UI line, extension SDK, and chemistry patches;
 core and chemistry still accept their own tags. Strict checks run locally before the
 tag. CI runs a GPU-free headless lane on every push and a UI lane with snapshots only when
 a UI path changed.
